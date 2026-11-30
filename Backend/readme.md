@@ -1,0 +1,3 @@
+dotnet ef database update -c AnalyticsDbContext -p ..\..\Modules\Analytics\Estudaki.Modules.Analytics.Infrastructure\Estudaki.Modules.Analytics.Infrastructure.csproj -s .\Estudaki.Api.csproj
+
+dotnet ef migrations add InitAnalytics -c AnalyticsDbContext -p ..\..\Modules\Analytics\Estudaki.Modules.Analytics.Infrastructure\Estudaki.Modules.Analytics.Infrastructure.csproj -s .\Estudaki.Api.csproj -o Migrations

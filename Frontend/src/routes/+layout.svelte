@@ -5,8 +5,13 @@
 	import favicon from '$lib/assets/favicon.ico';
 	import AppBar from '$lib/components/layout/AppBar.svelte';
 	import Footer from '$lib/components/layout/Footer.svelte';
+	import { initializeAnalyticsSession } from '$lib/analytics/analytics.service';
 	
 	let { children } = $props();
+
+	$effect(() => {
+		void initializeAnalyticsSession();
+	});
 </script>
 
 <svelte:head>

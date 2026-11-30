@@ -13,6 +13,11 @@
     <Project Path="Modules/AI/Estudaki.Modules.Ai.Domain/Estudaki.Modules.Ai.Domain.csproj" />
     <Project Path="Modules/AI/Estudaki.Modules.Ai.Infrastructure/Estudaki.Modules.Ai.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/Modules/Analytics/">
+    <Project Path="Modules/Analytics/Estudaki.Modules.Analytics.Application/Estudaki.Modules.Analytics.Application.csproj" />
+    <Project Path="Modules/Analytics/Estudaki.Modules.Analytics.Domain/Estudaki.Modules.Analytics.Domain.csproj" />
+    <Project Path="Modules/Analytics/Estudaki.Modules.Analytics.Infrastructure/Estudaki.Modules.Analytics.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/Modules/Comunications/">
     <Project Path="Modules/Comunications/Estudaki.Modules.Comunications.Application/Estudaki.Modules.Comunications.Application.csproj" />
     <Project Path="Modules/Comunications/Estudaki.Modules.Comunications.Domain/Estudaki.Modules.Comunications.Domain.csproj" />

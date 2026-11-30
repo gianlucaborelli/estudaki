@@ -88,7 +88,7 @@
 <Seo {title} {description} {keywords} {canonicalUrl} {jsonLd} />
 
 <box gap={4}>
-	<QuestionRender class="question" {question} />
+	<QuestionRender class="question" {question} viewContext="Direct" />
 </box>
 
 <style>
