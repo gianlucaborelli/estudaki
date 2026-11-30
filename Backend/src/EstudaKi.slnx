@@ -3,6 +3,7 @@
     <Project Path="Core/Estudaki.Commons.Core/Estudaki.Commons.Core.csproj" />
   </Folder>
   <Folder Name="/Infrastructure/">
+    <Project Path="Estudaki.Infrastructure.Messaging/Estudaki.Infrastructure.Messaging.csproj" Id="b7977025-d1c1-4c60-940c-c9abea7b93b5" />
     <Project Path="Infrastructure/Estudaki.Infrastructure.Crosscutting/Estudaki.Infrastructure.Crosscutting.csproj" />
     <Project Path="Infrastructure/Estudaki.Infrastructure.Observability/Estudaki.Infrastructure.Observability.csproj" />
   </Folder>
