@@ -2,7 +2,8 @@ import { Routes } from '@angular/router';
 import { SignInComponent } from './modules/login/view/sign-in.component/sign-in.component';
 import { BaseLayout } from './shared/layouts/base.layout/base.layout';
 import { Home } from './modules/home/views/home/home';
-import { authGuard, guestGuard } from './core/guards/auth.guard';
+import { authGuard, backofficeGuard, guestGuard } from './core/guards/auth.guard';
+import { AnalyticsDashboard } from './modules/analytics/views/analytics-dashboard/analytics-dashboard';
 import { ExamList } from './modules/exams/views/exam-list/exam-list';
 import { ExamDetails } from './modules/exams/views/exam-details/exam-details';
 
@@ -19,6 +20,11 @@ export const routes: Routes = [
     children: [
       {
         path: '',
+        component: AnalyticsDashboard,
+        pathMatch: 'full'
+      },
+      {
+        path: 'home',
         component: Home,
         pathMatch: 'full'
       },
@@ -30,6 +36,11 @@ export const routes: Routes = [
       {
         path: 'exams/:id',
         component: ExamDetails
+      },
+      {
+        path: 'backoffice/analytics',
+        component: AnalyticsDashboard,
+        canActivate: [backofficeGuard]
       },
     ]
   }

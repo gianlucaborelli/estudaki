@@ -29,7 +29,8 @@ public class IdentityController(ICommandDispatcher commandDispatcher, IQueryDisp
         return Ok(new
         {
             IsAuthenticated = true,
-            UserId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            UserId = User.FindFirstValue(ClaimTypes.NameIdentifier),
+            Roles = User.FindAll(ClaimTypes.Role).Select(claim => claim.Value).ToArray()
         });
     }
 

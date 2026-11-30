@@ -1,5 +1,6 @@
 using Estudaki.Modules.Analytics.Domain.Entities;
 using Estudaki.Modules.Analytics.Domain.Enums;
+using Estudaki.Modules.Analytics.Domain.ReadModels;
 using Estudaki.Modules.Analytics.Domain.Repositories;
 using Microsoft.EntityFrameworkCore;
 
@@ -150,4 +151,184 @@ public sealed class AnalyticsRepository(AnalyticsDbContext db) : IAnalyticsRepos
                        session.EndedAt == null &&
                        DateTime.UtcNow - session.LastActivityAt <= SessionTimeout,
             cancellationToken);
+
+    public async Task<AnalyticsVisitsReadModel> GetVisitsAnalyticsAsync(
+        DateTime? from,
+        DateTime? to,
+        CancellationToken cancellationToken = default)
+    {
+        var (start, end) = NormalizeRange(from, to);
+        var sessions = db.VisitorSessions.AsNoTracking()
+            .Where(session => session.StartedAt >= start && session.StartedAt < end);
+
+        var visitorSessionCounts = await sessions
+            .GroupBy(session => session.VisitorId)
+            .Select(group => new
+            {
+                VisitorId = group.Key,
+                SessionCount = group.Count()
+            })
+            .ToListAsync(cancellationToken);
+
+        var uniqueVisitors = visitorSessionCounts.Count;
+        var totalSessions = visitorSessionCounts.Sum(item => item.SessionCount);
+        var newVisitors = await sessions
+            .Where(session => session.Visitor.CreatedAt >= start && session.Visitor.CreatedAt < end)
+            .Select(session => session.VisitorId)
+            .Distinct()
+            .CountAsync(cancellationToken);
+
+        var returningVisitors = from.HasValue
+            ? await sessions
+                .Where(session => session.Visitor.Sessions.Any(previous =>
+                    previous.StartedAt < start))
+                .Select(session => session.VisitorId)
+                .Distinct()
+                .CountAsync(cancellationToken)
+            : visitorSessionCounts.Count(item => item.SessionCount > 1);
+
+        var sessionsByDayRaw = await sessions
+            .GroupBy(session => session.StartedAt.Date)
+            .Select(group => new { Date = group.Key, Count = group.Count() })
+            .ToListAsync(cancellationToken);
+
+        var sessionsByDay = sessionsByDayRaw
+            .OrderBy(item => item.Date)
+            .Select(item => new AnalyticsDailyCount(item.Date, item.Count))
+            .ToList();
+
+        var visitorsByDayRaw = await sessions
+            .GroupBy(session => session.StartedAt.Date)
+            .Select(group => new
+            {
+                Date = group.Key,
+                Count = group.Select(session => session.VisitorId).Distinct().Count()
+            })
+            .ToListAsync(cancellationToken);
+
+        var visitorsByDay = visitorsByDayRaw
+            .OrderBy(item => item.Date)
+            .Select(item => new AnalyticsDailyCount(item.Date, item.Count))
+            .ToList();
+
+        var viewsPerSession = await sessions
+            .Select(session => session.QuestionViews.Count(view =>
+                view.CreatedAt >= start && view.CreatedAt < end))
+            .ToListAsync(cancellationToken);
+
+        var sessionsPerVisitor = visitorSessionCounts
+            .GroupBy(item => item.SessionCount)
+            .Select(group => new AnalyticsSessionDistribution(group.Key, group.Count()))
+            .OrderBy(item => item.SessionCount)
+            .ToList();
+
+        return new AnalyticsVisitsReadModel(
+            uniqueVisitors,
+            totalSessions,
+            newVisitors,
+            returningVisitors,
+            uniqueVisitors == 0 ? 0 : (double)totalSessions / uniqueVisitors,
+            uniqueVisitors == 0 ? 0 : (double)returningVisitors / uniqueVisitors * 100,
+            viewsPerSession.Count == 0 ? 0 : viewsPerSession.Average(),
+            visitorsByDay,
+            sessionsByDay,
+            sessionsPerVisitor);
+    }
+
+    public async Task<AnalyticsQuestionsReadModel> GetQuestionsAnalyticsAsync(
+        DateTime? from,
+        DateTime? to,
+        CancellationToken cancellationToken = default)
+    {
+        var (start, end) = NormalizeRange(from, to);
+        var views = db.QuestionViews.AsNoTracking()
+            .Where(view => view.CreatedAt >= start && view.CreatedAt < end);
+        var attempts = db.QuestionAttempts.AsNoTracking()
+            .Where(attempt => attempt.CreatedAt >= start && attempt.CreatedAt < end);
+
+        var totalViews = await views.CountAsync(cancellationToken);
+        var totalAttempts = await attempts.CountAsync(cancellationToken);
+        var distinctViewedQuestions = await views.Select(view => view.QuestionId)
+            .Distinct()
+            .CountAsync(cancellationToken);
+        var distinctAttemptedQuestions = await attempts.Select(attempt => attempt.QuestionId)
+            .Distinct()
+            .CountAsync(cancellationToken);
+
+        var viewedPairs = views
+            .Select(view => new { view.SessionId, view.QuestionId })
+            .Distinct();
+        var attemptedPairs = attempts
+            .Select(attempt => new { attempt.SessionId, attempt.QuestionId })
+            .Distinct();
+        var matchedPairs = await viewedPairs
+            .Join(
+                attemptedPairs,
+                view => new { view.SessionId, view.QuestionId },
+                attempt => new { attempt.SessionId, attempt.QuestionId },
+                (_, _) => 1)
+            .CountAsync(cancellationToken);
+        var totalViewedPairs = await viewedPairs.CountAsync(cancellationToken);
+
+        var viewsByDay = await views
+            .GroupBy(view => view.CreatedAt.Date)
+            .OrderBy(group => group.Key)
+            .Select(group => new AnalyticsDailyCount(group.Key, group.Count()))
+            .ToListAsync(cancellationToken);
+        var attemptsByDay = await attempts
+            .GroupBy(attempt => attempt.CreatedAt.Date)
+            .OrderBy(group => group.Key)
+            .Select(group => new AnalyticsDailyCount(group.Key, group.Count()))
+            .ToListAsync(cancellationToken);
+
+        var topViewed = await views
+            .GroupBy(view => view.QuestionId)
+            .OrderByDescending(group => group.Count())
+            .ThenBy(group => group.Key)
+            .Take(10)
+            .Select(group => new AnalyticsQuestionRanking(group.Key, group.Count()))
+            .ToListAsync(cancellationToken);
+        var topAttempted = await attempts
+            .GroupBy(attempt => attempt.QuestionId)
+            .OrderByDescending(group => group.Count())
+            .ThenBy(group => group.Key)
+            .Take(10)
+            .Select(group => new AnalyticsQuestionRanking(group.Key, group.Count()))
+            .ToListAsync(cancellationToken);
+        var topAttemptedQuestionIds = topAttempted.Select(item => item.QuestionId).ToArray();
+        var answerBreakdowns = await attempts
+            .Where(attempt => topAttemptedQuestionIds.Contains(attempt.QuestionId))
+            .GroupBy(attempt => new { attempt.QuestionId, attempt.OptionSelected })
+            .OrderBy(group => group.Key.QuestionId)
+            .ThenByDescending(group => group.Count())
+            .Select(group => new AnalyticsQuestionAnswerBreakdown(
+                group.Key.QuestionId,
+                group.Key.OptionSelected,
+                group.Count()))
+            .ToListAsync(cancellationToken);
+
+        return new AnalyticsQuestionsReadModel(
+            totalViews,
+            totalAttempts,
+            distinctViewedQuestions,
+            distinctAttemptedQuestions,
+            totalViewedPairs == 0 ? 0 : (double)matchedPairs / totalViewedPairs * 100,
+            viewsByDay,
+            attemptsByDay,
+            answerBreakdowns,
+            topViewed,
+            topAttempted);
+    }
+
+    private static (DateTime Start, DateTime End) NormalizeRange(DateTime? from, DateTime? to)
+    {
+        var start = from?.Date ?? DateTime.MinValue;
+        var end = to?.Date.AddDays(1) ?? DateTime.MaxValue;
+
+        if (end <= start)
+            throw new ArgumentException("The analytics period must have a positive duration.");
+
+        return (DateTime.SpecifyKind(start, DateTimeKind.Utc),
+            DateTime.SpecifyKind(end, DateTimeKind.Utc));
+    }
 }

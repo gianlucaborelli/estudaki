@@ -1,5 +1,6 @@
 using Estudaki.Commons.Core.CQRS.Extensions;
 using Estudaki.Modules.Analytics.Application.Commands;
+using Estudaki.Modules.Analytics.Application.Queries;
 using Estudaki.Modules.Analytics.Infrastructure.Data;
 using Estudaki.Modules.Analytics.Infrastructure.Data.Repositories;
 using Estudaki.Modules.Analytics.Domain.Repositories;
@@ -21,6 +22,7 @@ public static class ServiceCollectionExtensions
         services.AddDbContextFactory<AnalyticsDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<IAnalyticsRepository, AnalyticsRepository>();
         services.AddCQRSHandlers(typeof(CreateOrRetrieveVisitorSessionCommandHandler).Assembly);
+        services.AddCQRSHandlers(typeof(GetAnalyticsVisitsQueryHandler).Assembly);
         return services;
     }
 }
