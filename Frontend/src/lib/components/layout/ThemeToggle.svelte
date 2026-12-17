@@ -19,7 +19,8 @@
 	}
 </script>
 
-<Button class="theme-toggle"
+<Button
+	class="theme-toggle"
 	onclick={toggleTheme}
 	aria-label={dark ? 'Ativar tema claro' : 'Ativar tema escuro'}
 >
@@ -48,5 +49,4 @@
 	:global(.theme-toggle:focus-visible) {
 		--tw-ring-shadow: 0 0 transparent;
 	}
-
 </style>

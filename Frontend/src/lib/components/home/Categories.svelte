@@ -1,10 +1,10 @@
 <script lang="ts">
-    import { resolve } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import {
 		BookOpenOutline,
 		GraduationCapOutline,
 		BriefcaseOutline,
-		ArrowRightOutline,
+		ArrowRightOutline
 	} from 'flowbite-svelte-icons';
 </script>
 
@@ -18,10 +18,7 @@
 			<div>
 				<span class="category-label">VESTIBULARES</span>
 				<h3>Entre na universidade</h3>
-				<p>
-					Pratique questões de vestibulares e prepare-se para as principais
-					provas.
-				</p>
+				<p>Pratique questões de vestibulares e prepare-se para as principais provas.</p>
 			</div>
 
 			<ArrowRightOutline class="category-arrow" />
@@ -35,10 +32,7 @@
 			<div>
 				<span class="category-label">CONCURSOS</span>
 				<h3>Conquiste sua vaga</h3>
-				<p>
-					Estude para concursos públicos praticando questões de diferentes
-					bancas.
-				</p>
+				<p>Estude para concursos públicos praticando questões de diferentes bancas.</p>
 			</div>
 
 			<ArrowRightOutline class="category-arrow" />
@@ -52,9 +46,7 @@
 			<div>
 				<span class="category-label">OAB</span>
 				<h3>Prepare-se para a prova</h3>
-				<p>
-					Pratique questões da OAB e fortaleça seu conhecimento para o exame.
-				</p>
+				<p>Pratique questões da OAB e fortaleça seu conhecimento para o exame.</p>
 			</div>
 
 			<ArrowRightOutline class="category-arrow" />
@@ -63,22 +55,21 @@
 </section>
 
 <style>
-    :global(body) {        
+	:global(body) {
 		overflow-x: hidden;
 	}
 
-    .section {
+	.section {
 		padding: 15px 0px 50px;
 		margin: 0 20px;
 	}
 
-    .categories {
+	.categories {
 		display: grid;
 		grid-template-columns: repeat(3, 1fr);
 		gap: 18px;
 	}
 
-    
 	.category-card {
 		position: relative;
 		min-height: 280px;

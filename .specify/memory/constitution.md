@@ -1,0 +1,319 @@
+# EstudaKi Constitution
+
+## Core Principles
+
+> Cada princípio indica seu escopo: **(Backend)**, **(Frontend)**, **(Backoffice)** ou, quando
+> não marcado, **global** — vale para todas as aplicações. Regras de stack específicas de cada
+> aplicação ficam em "Stack e Restrições Técnicas".
+
+### I. Monólito Modular com Fronteiras Rígidas (Backend)
+
+O backend é um monólito modular. Cada módulo (`Questions`, `Identity`, `AI`, `Analytics`,
+`Comunications` e futuros) é uma unidade isolada de negócio.
+
+- Um projeto de um módulo MUST NOT referenciar projetos de outro módulo.
+- A integração entre módulos MUST ocorrer por eventos publicados no `IMessageBus` ou por
+  contratos neutros em `Estudaki.Commons.*`.
+- Cada módulo MUST possuir seu próprio `DbContext`/coleções e suas próprias migrations;
+  um módulo MUST NOT ler ou escrever tabelas/coleções de outro.
+- Apenas os projetos de composição (`Estudaki.Api`, `Estudaki.Infrastructure.Crosscutting`)
+  MAY referenciar vários módulos, exclusivamente para registro de DI e hospedagem.
+
+**Racional**: fronteiras rígidas mantêm os módulos substituíveis e permitem extrair um módulo
+para um serviço próprio no futuro sem reescrever o domínio.
+
+### II. Arquitetura em Camadas, DDD e CQRS (Backend)
+
+Cada módulo segue as camadas `Domain` → `Application` → `Infrastructure`/`Adapter`.
+
+- `Domain` MUST NOT depender de EF Core, MongoDB, RabbitMQ, HTTP ou qualquer infraestrutura;
+  contém entidades, value objects, eventos de domínio e interfaces de repositório.
+- Toda operação de escrita MUST ser um `ICommand` com seu `ICommandHandler`; toda leitura
+  MUST ser um `IQuery` com seu `IQueryHandler`, despachados pelos dispatchers de
+  `Estudaki.Commons.Core.CQRS`.
+- Entradas de commands MUST ser validadas (FluentValidation) antes de alterar estado.
+- Controllers MUST ser finos: traduzem HTTP ↔ command/query e não contêm regra de negócio.
+- Integrações externas (IA, IndexNow, storage, e-mail) MUST ficar atrás de uma interface
+  definida na `Application`/`Domain` e implementada em um projeto `Adapter`.
+
+**Racional**: regras de negócio testáveis sem infraestrutura e um padrão único que qualquer
+pessoa (ou agente) reconhece em qualquer módulo.
+
+### III. Comunicação Assíncrona Confiável (Backend)
+
+- Eventos de integração MUST ser publicados via `IMessageBus`
+  (`Estudaki.Infrastructure.Messaging`); módulos MUST NOT usar `RabbitMQ.Client`/EasyNetQ
+  diretamente.
+- Consumidores MUST ser idempotentes: reprocessar a mesma mensagem não pode duplicar efeitos.
+- Toda operação que combine persistência e publicação sem transação MUST documentar o
+  comportamento em falha parcial e oferecer um caminho de reexecução (ex.: reenviar a
+  publicação pelo backoffice).
+- Chamadas a serviços externos MUST ter timeout e política de resiliência explícita (Polly)
+  ou justificar a ausência de retentativa.
+
+**Racional**: falhas parciais são inevitáveis em fluxos distribuídos; idempotência e
+reexecução manual tornam essas falhas recuperáveis sem intervenção no banco.
+
+### IV. Testes Pragmáticos
+
+- Regras de domínio (entidades, value objects, invariantes) MUST ter testes unitários.
+- Command handlers que alteram estado e consumidores de eventos MUST ter testes cobrindo
+  caminho feliz e principais falhas.
+- Integrações externas (adapters) MUST ter testes com o cliente externo simulado,
+  verificando o mapeamento de respostas (ex.: 200 vs 202 vs erro do IndexNow).
+- Correções de bug SHOULD incluir um teste que reproduz o defeito.
+- Componentes de UI (Frontend/Backoffice) SHOULD ter testes quando contiverem lógica além
+  de apresentação; testes puramente visuais são opcionais.
+- Testes do backend usam xUnit em `Backend/src/Tests/`; o Backoffice usa Vitest.
+
+**Racional**: concentrar o esforço de testes onde o risco de regressão e o custo de um erro
+são maiores, sem burocracia em código de apresentação.
+
+### V. Conteúdo Público e SEO em Primeiro Lugar (Frontend)
+
+O Frontend público (SvelteKit) existe para ser encontrado por estudantes via mecanismos de
+busca.
+
+- Páginas públicas de conteúdo (questões, listagens, páginas institucionais) MUST ser
+  renderizadas no servidor (SSR) com `title`, `meta description` e URLs canônicas estáveis.
+- URLs públicas já indexadas MUST NOT mudar sem redirecionamento permanente (301).
+- O `sitemap.xml` MUST refletir o conteúdo publicado; publicações MUST notificar o IndexNow.
+- Todo HTML vindo de usuários/backoffice MUST ser sanitizado (`sanitize-html`) antes de ser
+  renderizado; fórmulas são renderizadas com KaTeX.
+- Conteúdo não publicado MUST NOT ser acessível nem listado no Frontend público.
+
+**Racional**: tráfego orgânico é o principal canal de aquisição; quebrar SSR, URLs ou
+sanitização afeta diretamente o produto e a segurança.
+
+### VI. Segurança e Configuração
+
+- Segredos (connection strings, chaves de API, chaves JWT) MUST NOT ser commitados; vêm de
+  user-secrets em desenvolvimento e de variáveis de ambiente/secrets em produção.
+- Endpoints do backoffice MUST exigir autenticação JWT e autorização adequada; endpoints
+  públicos MUST expor apenas dados publicados.
+- A API é interna ao container (loopback); somente Frontend e Backoffice são expostos.
+- Uploads MUST validar tipo e tamanho de arquivo antes do armazenamento.
+
+**Racional**: a aplicação é implantada automaticamente a cada push na `main`; um segredo
+vazado ou um endpoint aberto chega à produção imediatamente.
+
+### VII. Observabilidade
+
+- Toda a telemetria MUST passar por `Estudaki.Infrastructure.Observability`
+  (OpenTelemetry: logs, traces e métricas).
+- Logs MUST ser estruturados (templates com parâmetros nomeados, nunca concatenação) e
+  MUST NOT conter segredos, tokens ou dados pessoais sensíveis.
+- Fluxos assíncronos (publicação → mensageria → worker → integração externa) MUST propagar
+  contexto de trace/correlação ponta a ponta.
+- Falhas em integrações externas MUST ser registradas com a resposta recebida e o
+  identificador da entidade afetada.
+
+**Racional**: sem observabilidade, falhas silenciosas em workers e integrações (como
+respostas 202 do IndexNow) passam despercebidas.
+
+### VIII. Simplicidade (YAGNI)
+
+- Implemente apenas o que a especificação atual exige; abstrações para requisitos
+  hipotéticos MUST NOT ser criadas.
+- Novos projetos, módulos, bancos, filas ou dependências externas MUST ser justificados no
+  plano da feature (seção de Complexity Tracking).
+- Prefira os padrões e bibliotecas já presentes no repositório antes de introduzir novos.
+
+**Racional**: o projeto é mantido por uma equipe pequena; cada peça nova é custo permanente
+de manutenção, deploy e aprendizado.
+
+### IX. Idioma: Código em Inglês, Cliente em Português
+
+**Código e mensagens internas (global)**
+
+- Nomes de arquivos, pastas de código, projetos, namespaces, classes, interfaces, métodos,
+  funções, variáveis, componentes e demais identificadores MUST ser em inglês.
+- Mensagens de log e mensagens de erro/exceção internas (incluindo mensagens de validação e
+  erros retornados pela API) MUST ser em inglês.
+- Exceções a esta regra: textos exibidos ao usuário final (ver abaixo), conteúdo de domínio
+  (questões, editais, nomes de bancas) e documentação/commits, que seguem em português.
+
+**Textos ao usuário (Frontend e Backoffice)**
+
+- Todo texto apresentado ao usuário (rótulos, botões, mensagens de sucesso e de erro) MUST
+  ser em português.
+- Erros vindos do backend MUST NOT ser exibidos crus ao usuário: cada aplicação MUST ter um
+  handler central de erros que traduz o erro da API para uma mensagem em português.
+- Erros sem tradução conhecida MUST cair em uma mensagem genérica em português; o erro
+  original MAY ser registrado em log, mas MUST NOT aparecer na interface.
+- Os handlers MUST traduzir a partir do campo `code` do Problem Details retornado pela API
+  (ver "Erros da API" em Stack e Restrições Técnicas), não a partir do texto da mensagem.
+
+**Racional**: inglês no código mantém consistência com o ecossistema (.NET, TypeScript,
+bibliotecas) e com a stack; o público do produto é brasileiro, e mensagens técnicas em
+inglês expostas na interface prejudicam a experiência e podem vazar detalhes internos.
+
+## Stack e Restrições Técnicas
+
+A stack abaixo é a padrão. Trocar uma tecnologia listada (ou adicionar uma nova da mesma
+categoria) MUST passar por emenda desta constituição (MINOR). Atualizar versões dentro da
+mesma major é livre; subir de major MUST ser registrado no plano da feature.
+
+### Backend
+
+- **Runtime**: .NET 10 (`net10.0`), ASP.NET Core Web API; solução `Backend/src/EstudaKi.slnx`.
+- **Persistência**: PostgreSQL via EF Core (Npgsql) para dados relacionais e MongoDB para
+  documentos; migrations MUST ser geradas por `DbContext` de módulo, nunca editadas à mão
+  depois de aplicadas em produção.
+- **Mensageria**: RabbitMQ via EasyNetQ, encapsulado em `Estudaki.Infrastructure.Messaging`.
+- **Validação e resiliência**: FluentValidation e Polly.
+- **Workers**: rodam hospedados no mesmo processo da API (`*.WorkerService`), registrados
+  pelo projeto de composição.
+- **Estrutura de módulo**: `Estudaki.Modules.<Módulo>.{Domain,Application,Infrastructure,Adapter[.<Integração>],WorkerService}`;
+  testes em `Backend/src/Tests/Estudaki.Modules.<Módulo>.<Assunto>.Tests`.
+- **Solução**: todo projeto do backend (classlib, API, worker ou testes) MUST estar
+  registrado em `Backend/src/EstudaKi.slnx`, na pasta de solução correspondente
+  (`/Core/`, `/Infrastructure/`, `/Modules/<Módulo>/`, `/Tests/`, `/Web/`).
+  - O registro SHOULD ser feito pela CLI, ex.:
+    `dotnet sln Backend/src/EstudaKi.slnx add <caminho>.csproj --solution-folder <Pasta>`.
+  - Agentes de IA MUST NOT editar o texto do `.slnx` diretamente nem inferir sua estrutura;
+    devem executar o comando da CLI ou indicá-lo para a pessoa executar.
+- **Erros da API (Problem Details — RFC 9457)**: toda resposta de erro (4xx/5xx) MUST seguir
+  o padrão Problem Details, com `Content-Type: application/problem+json`.
+  - Campos padrão `type`, `title`, `status`, `detail` e `instance`, com textos em inglês.
+  - Extensão `code` MUST estar presente: identificador estável e legível do erro
+    (ex.: `question.not_found`, `public_notice.already_published`); mudar um `code`
+    existente é quebra de contrato com Frontend e Backoffice.
+  - Extensão `traceId` MUST estar presente para correlação com a observabilidade.
+  - Erros de validação MUST usar o formato de validação (`errors` por campo), com
+    `code` = `validation.failed`.
+  - Exceções não tratadas MUST virar `500` genérico; stack trace e detalhes internos
+    MUST NOT ser expostos fora do ambiente de desenvolvimento.
+  - A geração MUST ser centralizada (`AddProblemDetails` + exception handler/middleware no
+    projeto de composição); controllers e handlers MUST NOT montar respostas de erro ad hoc.
+  - **Status**: ainda não implementado; até a adoção, endpoints novos ou alterados MUST
+    já seguir este formato.
+
+### Frontend (site público)
+
+- **Stack**: SvelteKit 2 + Svelte 5, TypeScript, Tailwind CSS 4, Flowbite Svelte,
+  `adapter-node`.
+- Componentes MUST usar a sintaxe de runes do Svelte 5 (`$state`, `$props`, `$derived`);
+  a sintaxe legada (`export let`, stores para estado local) MUST NOT ser introduzida.
+- Chamadas à API MUST acontecer no servidor (`+page.server.ts`, `+server.ts`, `lib/server`
+  ou services que usam `$env/static/private`); o navegador MUST NOT chamar a API diretamente.
+- Código MUST passar em `npm run check` e `npm run lint` (Prettier + ESLint).
+
+### Backoffice (painel administrativo)
+
+- **Stack**: Angular 22 (standalone components), Angular Material/CDK, SSR com
+  `@angular/ssr`, TipTap para edição de conteúdo, Vitest para testes.
+- Organização MUST seguir `core/` (guards, interceptors, serviços globais), `shared/`
+  (componentes, pipes, models reutilizáveis) e `modules/<feature>/{models,services,views}`.
+- `NgModule` MUST NOT ser introduzido; estado local SHOULD usar signals.
+- Acesso à API MUST passar por services do módulo; autenticação via interceptor e rotas
+  protegidas por guards.
+
+### Implantação
+
+- As três aplicações são publicadas em **uma única imagem Docker** (`Dockerfile` na raiz):
+  a API escuta apenas em loopback (`127.0.0.1:8080`) e Frontend/Backoffice a acessam
+  internamente.
+- Todo push na `main` dispara o build, a publicação no GHCR e o deploy via SSH
+  (`.github/workflows/deploy.yml`); portanto a `main` MUST estar sempre implantável.
+- Configuração de runtime MUST vir de variáveis de ambiente; valores embutidos em build
+  (ex.: `API_URL` do SvelteKit) MUST ser documentados no `Dockerfile`.
+
+## Fluxo de Desenvolvimento
+
+### Branches e Commits
+
+- Trabalho MUST ser feito em branches a partir da `main`: `feat/<descricao>`,
+  `fix/<descricao>`, `refact/<descricao>` ou `hotfix/<descricao>`; integração via Pull
+  Request. Commits diretos na `main` MUST NOT ocorrer, exceto `hotfix` com produção afetada.
+- Quando o trabalho tem issue no GitHub, o número MUST vir logo após o prefixo:
+  `feat/<issue>-<descricao>` (ex.: `feat/42-traducao-de-erros`).
+- Mensagens de commit MUST seguir Conventional Commits em português:
+  `<tipo>(<escopo opcional>): <descrição no imperativo>`.
+  Tipos aceitos: `feat`, `fix`, `refact`, `hotfix`, `docs`, `test`, `chore`.
+  O escopo SHOULD ser o módulo ou aplicação afetada (ex.: `feat(analytics):`,
+  `fix(front):`, `refact(Messaging):`).
+- Cada commit SHOULD conter uma mudança coesa; mudanças de schema MUST vir no mesmo commit
+  que a migration correspondente.
+
+### Fluxo Spec Kit
+
+- Features que alterem mais de uma aplicação, criem endpoints, eventos, entidades ou
+  integrações externas MUST seguir `/speckit-specify` → `/speckit-plan` →
+  `/speckit-tasks` → `/speckit-implement`.
+- Correções de bug, ajustes visuais e refatorações locais MAY dispensar o fluxo completo.
+- Todo `plan.md` MUST conter um *Constitution Check* listando os princípios afetados e
+  justificar qualquer violação na seção de Complexity Tracking.
+
+### Issues do GitHub como Backlog
+
+- As GitHub Issues são o backlog oficial do projeto. Toda feature que siga o fluxo Spec Kit
+  MUST nascer de uma issue, criada com o template de feature
+  (`.github/ISSUE_TEMPLATE/feature.yml`).
+- `/speckit-specify` MUST receber a issue como entrada (`#<número>` ou URL) e usar seu
+  conteúdo (título, descrição, critérios de aceite e comentários) como fonte da spec.
+- A pasta da spec MUST usar o número da issue com 3 dígitos: `specs/<NNN>-<descricao>`
+  (ex.: issue 42 → `specs/042-traducao-de-erros`), e o `spec.md` MUST referenciar a issue.
+- O status da issue MUST ser mantido pelas labels `status:backlog` → `status:spec` →
+  `status:in-progress` → `status:review`; a issue é fechada pelo merge do PR.
+- O PR MUST conter `Closes #<número>` na descrição.
+- Decisões relevantes tomadas durante spec/plan que alterem o escopo da issue SHOULD ser
+  registradas como comentário na própria issue.
+
+### Portões de Qualidade (antes do merge na `main`)
+
+Como todo push na `main` é implantado automaticamente, os itens abaixo MUST ser verificados
+antes do merge (localmente enquanto não houver CI de validação):
+
+1. **Backend**: `dotnet build Backend/src/EstudaKi.slnx` sem erros e `dotnet test` passando.
+2. **Frontend**: `npm run check`, `npm run lint` e `npm run build` passando.
+3. **Backoffice**: `npm run build` e `npm test` passando.
+4. **Migrations**: aplicáveis a partir do estado atual de produção, sem perda de dados não
+   planejada; migrations destrutivas MUST ser destacadas no PR.
+5. **Documentação**: novas variáveis de configuração, filas/eventos e comportamentos não
+   transacionais MUST ser documentados no `Backend/readme.md` (ou README da aplicação).
+
+### Revisão
+
+- Todo PR MUST descrever o que muda, como foi testado e quais princípios desta constituição
+  são impactados.
+- A revisão (humana ou assistida por IA) MUST verificar conformidade com os princípios;
+  violações sem justificativa registrada bloqueiam o merge.
+
+## Governance
+
+### Precedência
+
+- Esta constituição prevalece sobre qualquer outra prática, README, `CLAUDE.md` ou guia de
+  agente. Em caso de conflito, vale a constituição, e o documento divergente MUST ser
+  corrigido.
+- Guias operacionais (comandos, estrutura de pastas, convenções do dia a dia) ficam em
+  `CLAUDE.md` e nos READMEs de cada aplicação e MUST NOT contradizer estes princípios.
+
+### Emendas
+
+- Emendas MUST ser feitas via Pull Request usando `/speckit-constitution`, com o Sync Impact
+  Report revisado antes do merge (e removido do arquivo no commit final).
+- Uma emenda que torne código existente não conforme MUST incluir um plano de migração:
+  o que muda, o que fica como dívida registrada e quando será tratado.
+- Código anterior a uma regra não precisa ser corrigido imediatamente, mas MUST ser trazido
+  à conformidade quando for modificado ("deixe melhor do que encontrou").
+
+### Versionamento
+
+A versão segue versionamento semântico:
+
+- **MAJOR**: remoção ou redefinição incompatível de um princípio ou regra de governança.
+- **MINOR**: novo princípio ou seção, ampliação material de uma regra ou troca de tecnologia
+  da stack padrão.
+- **PATCH**: esclarecimentos, redação, correções de digitação, sem mudança semântica.
+
+### Conformidade
+
+- `/speckit-plan` MUST executar o *Constitution Check*; `/speckit-analyze` MUST tratar
+  violações de princípios como achados críticos.
+- Toda revisão de PR MUST verificar conformidade (ver "Revisão").
+- A constituição SHOULD ser revisada a cada trimestre, ou quando uma nova aplicação, módulo
+  ou tecnologia for adicionada, para confirmar que as regras ainda refletem o projeto.
+
+**Version**: 1.0.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-16
