@@ -32,8 +32,7 @@
 </svelte:head>
 
 <div class="flex min-h-[70vh] flex-col items-center justify-center text-center">
-
-	<span class="text-8xl font-extrabold text-primary-600">
+	<span class="text-primary-600 text-8xl font-extrabold">
 		{status}
 	</span>
 
@@ -45,8 +44,5 @@
 		{error.message}
 	</p>
 
-	<Button href="/" class="mt-6">
-		Voltar para o início
-	</Button>
-
+	<Button href="/" class="mt-6">Voltar para o início</Button>
 </div>

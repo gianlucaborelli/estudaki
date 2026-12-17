@@ -203,7 +203,7 @@
 </header>
 
 {#if showCopyToast}
-	<ToastContainer position="top-right" >
+	<ToastContainer position="top-right">
 		<Toast dismissable={true} transition={fly} params={{ x: 200 }}>
 			{#snippet icon()}
 				<ClipboardCheckOutline class="h-6 w-6" />
@@ -350,7 +350,7 @@
 		display: flex;
 		grid-area: actions;
 		align-items: center;
-		justify-content: space-between;		
+		justify-content: space-between;
 		flex-wrap: nowrap;
 	}
 
@@ -491,4 +491,3 @@
 		}
 	}
 </style>
-

@@ -1,0 +1,58 @@
+name: Feature
+description: Nova funcionalidade ou mudança de comportamento (entrada do /speckit-specify)
+title: "[Feature] "
+labels: ["enhancement", "status:backlog"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Esta issue é a fonte da especificação. Descreva **o quê** e **por quê**, não o como.
+        Quanto mais claros os critérios de aceite, menos perguntas no `/speckit-specify`.
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexto
+      description: Qual problema existe hoje? Quem é afetado (estudante, administrador do backoffice)?
+    validations:
+      required: true
+
+  - type: textarea
+    id: goal
+    attributes:
+      label: Objetivo
+      description: O que deve ser possível fazer quando a feature estiver pronta?
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Critérios de aceite
+      description: Condições verificáveis para considerar a feature concluída.
+      placeholder: |
+        - [ ] Dado ..., quando ..., então ...
+        - [ ] ...
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: apps
+    attributes:
+      label: Aplicações afetadas
+      options:
+        - label: Backend (API / workers)
+        - label: Frontend (site público)
+        - label: Backoffice
+
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Fora de escopo
+      description: O que explicitamente NÃO faz parte desta entrega.
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Referências e observações
+      description: Links, prints, regras de negócio, dependências de outras issues (#N).

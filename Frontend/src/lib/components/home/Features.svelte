@@ -1,9 +1,6 @@
 <script lang="ts">
-	import { Card } from 'flowbite-svelte';    
-	import {
-		BookOpenOutline,
-		CheckCircleOutline
-	} from 'flowbite-svelte-icons';
+	import { Card } from 'flowbite-svelte';
+	import { BookOpenOutline, CheckCircleOutline } from 'flowbite-svelte-icons';
 </script>
 
 <section class="section features-section">
@@ -15,10 +12,7 @@
 			<span>Mais prática.</span>
 		</h2>
 
-		<p>
-			Tudo o que você precisa para transformar tempo de estudo em prática de
-			verdade.
-		</p>
+		<p>Tudo o que você precisa para transformar tempo de estudo em prática de verdade.</p>
 	</div>
 
 	<div class="features">
@@ -29,10 +23,7 @@
 
 			<h3>Banco de questões</h3>
 
-			<p>
-				Encontre questões de diferentes provas e instituições em um único
-				lugar.
-			</p>
+			<p>Encontre questões de diferentes provas e instituições em um único lugar.</p>
 		</Card>
 
 		<Card class="feature-card">
@@ -42,10 +33,7 @@
 
 			<h3>Busca inteligente</h3>
 
-			<p>
-				Encontre rapidamente questões por assunto, disciplina, prova ou
-				instituição.
-			</p>
+			<p>Encontre rapidamente questões por assunto, disciplina, prova ou instituição.</p>
 		</Card>
 
 		<Card class="feature-card">
@@ -55,18 +43,15 @@
 
 			<h3>Acompanhe sua evolução</h3>
 
-			<p>
-				Entenda seu desempenho e descubra quais conteúdos precisam de mais
-				atenção.
-			</p>
+			<p>Entenda seu desempenho e descubra quais conteúdos precisam de mais atenção.</p>
 		</Card>
 	</div>
 </section>
 
 <style>
 	:global(body) {
-		overflow-x: hidden;        
-	}	
+		overflow-x: hidden;
+	}
 
 	.section {
 		max-width: 1440px;
@@ -78,7 +63,7 @@
 		max-width: 700px;
 		margin: 0 auto 55px;
 		text-align: center;
-	}	
+	}
 
 	.section-header h2 {
 		margin: 0;
@@ -97,7 +82,7 @@
 		margin-top: 18px;
 		color: var(--text-muted);
 		line-height: 1.7;
-	}		
+	}
 
 	.features {
 		display: grid;
@@ -127,6 +112,5 @@
 	.purple-icon {
 		background: color-mix(in srgb, var(--tertiary) 14%, transparent);
 		color: var(--tertiary);
-	}	
-	
+	}
 </style>

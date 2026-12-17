@@ -125,7 +125,12 @@
 	);
 </script>
 
-<section id="questions-filter-section" tabindex="-1" class="filter-container" aria-label="Filtros de questões">
+<section
+	id="questions-filter-section"
+	tabindex="-1"
+	class="filter-container"
+	aria-label="Filtros de questões"
+>
 	<div class="search-row">
 		<div class="primary-filters">
 			<CustomSelect
@@ -157,7 +162,10 @@
 			<ChevronDownOutline class="advanced-filters-icon" />
 			<span>Mais filtros</span>
 			{#if advancedFilterCount > 0}
-				<span class="advanced-filters-count" aria-label={`${advancedFilterCount} filtros avançados selecionados`}>
+				<span
+					class="advanced-filters-count"
+					aria-label={`${advancedFilterCount} filtros avançados selecionados`}
+				>
 					{advancedFilterCount}
 				</span>
 			{/if}
