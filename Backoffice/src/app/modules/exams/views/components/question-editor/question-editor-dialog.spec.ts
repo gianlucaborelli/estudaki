@@ -1,8 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { ExamService } from '../../../services/exam.service';
 import { QuestionEditorDialog } from './question-editor-dialog';
 import { QuestionEditorDialogData } from './question-editor-dialog-data';
+import { ContentEditor } from '../content-editor/content-editor';
 
 describe('QuestionEditorDialog', () => {
   let component: QuestionEditorDialog;
@@ -37,5 +39,23 @@ describe('QuestionEditorDialog', () => {
   it('opens in creation mode when no question is provided', () => {
     expect(component.isEditing).toBe(false);
     expect(component.dialogTitle).toBe('Adicionar questão');
+  });
+
+  // Issue #12: a new question must know its public notice, otherwise the image
+  // picker calls /api/exams//contents/images and fails.
+  it('creates the new question linked to the public notice and exam of the dialog', () => {
+    expect(component.question.publicNoticeId).toBe('notice-1');
+    expect(component.question.examId).toBe('exam-1');
+  });
+
+  it('passes the public notice of the dialog to every content editor of a new question', () => {
+    fixture.detectChanges();
+
+    const editors = fixture.debugElement
+      .queryAll(By.directive(ContentEditor))
+      .map(debugElement => debugElement.componentInstance as ContentEditor);
+
+    expect(editors.length).toBeGreaterThan(0);
+    editors.forEach(editor => expect(editor.publicNoticeId()).toBe('notice-1'));
   });
 });
