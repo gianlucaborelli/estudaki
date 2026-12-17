@@ -1,4 +1,4 @@
-using Estudaki.Commons.Core.CQRS;
+﻿using Estudaki.Commons.Core.CQRS;
 using Estudaki.Modules.Questions.Application.DTOs;
 using Estudaki.Modules.Questions.Application.Mappers;
 using Estudaki.Modules.Questions.Domain.Repositories;
@@ -25,12 +25,13 @@ public class GetQuestionByIdQueryHandler : IQueryHandler<GetQuestionByIdQuery, Q
     {
         var question = await _questionRepository.GetById(query.Id);
 
-        var publicNotice = question?.Exams.FirstOrDefault()?.PublicNoticeId != null
+        // Public endpoint: unpublished questions must look exactly like missing ones.
+        if (question is not { IsPublished: true })
+            return null;
+
+        var publicNotice = question.Exams.FirstOrDefault()?.PublicNoticeId != null
             ? await _publicNoticeRepository.GetById(question.Exams.First().PublicNoticeId)
             : null;
-
-        if (question == null)
-            return null;
 
         // Pegar o primeiro exame associado à questão
         var questionExam = question.Exams.FirstOrDefault();
