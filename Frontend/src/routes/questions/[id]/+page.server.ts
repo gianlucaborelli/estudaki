@@ -1,6 +1,8 @@
 import { error, fail } from '@sveltejs/kit';
 import { createQuestionIssue, getQuestionById } from '$lib/questions/service/question.service';
 import { sanitizeQuestionContent } from '$lib/server/sanitize-question-content';
+import { clientAddressHeaders } from '$lib/server/client-address';
+import { ApiRequestError, TOO_MANY_REQUESTS_MESSAGE } from '$lib/api/api-request-error';
 import {
 	QuestionIssueType,
 	QUESTION_ISSUE_DESCRIPTION_MAX_LENGTH
@@ -64,7 +66,7 @@ export const load: PageServerLoad = async ({ params, fetch }) => {
 };
 
 export const actions: Actions = {
-	signalizeQuestionIssue: async ({ request, params, fetch }) => {
+	signalizeQuestionIssue: async ({ request, params, fetch, getClientAddress }) => {
 		const formData = await request.formData();
 
 		const values: QuestionIssueFormValues = {
@@ -82,14 +84,27 @@ export const actions: Actions = {
 		}
 
 		try {
-			await createQuestionIssue(fetch, params.id, {
-				userName: values.userName,
-				userEmail: values.userEmail,
-				canBeReplied: values.canBeReplied,
-				type: values.type as QuestionIssueType,
-				description: values.description || undefined
-			});
+			await createQuestionIssue(
+				fetch,
+				params.id,
+				{
+					userName: values.userName,
+					userEmail: values.userEmail,
+					canBeReplied: values.canBeReplied,
+					type: values.type as QuestionIssueType,
+					description: values.description || undefined
+				},
+				clientAddressHeaders(getClientAddress)
+			);
 		} catch (err) {
+			if (err instanceof ApiRequestError && err.status === 429) {
+				const tooManyRequests: QuestionIssueFormErrors = { general: TOO_MANY_REQUESTS_MESSAGE };
+				return fail(429, {
+					errors: tooManyRequests,
+					values
+				});
+			}
+
 			console.error('Erro ao sinalizar questão:', err);
 
 			const serverError: QuestionIssueFormErrors = {

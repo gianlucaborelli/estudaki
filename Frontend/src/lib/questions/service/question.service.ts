@@ -2,6 +2,7 @@ import { API_URL } from '$env/static/private';
 import type { Question } from '$lib/questions/types/question';
 import type { QuestionFilters } from '$lib/questions/types/questionFilters';
 import type { CreateQuestionIssueRequest } from '$lib/questions/types/question-issue';
+import { ApiRequestError } from '$lib/api/api-request-error';
 import type { PaginatedResponse } from '$lib/shared/types/PaginatedResponse';
 
 function buildQuestionsQuery(filters: QuestionFilters): string {
@@ -110,15 +111,16 @@ export async function getQuestionById(
 export async function createQuestionIssue(
 	fetch: typeof globalThis.fetch,
 	questionId: string,
-	issue: CreateQuestionIssueRequest
+	issue: CreateQuestionIssueRequest,
+	forwardedHeaders: Record<string, string> = {}
 ): Promise<void> {
 	const response = await fetch(`${API_URL}/api/questions/${questionId}/issues`, {
 		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
+		headers: { 'Content-Type': 'application/json', ...forwardedHeaders },
 		body: JSON.stringify(issue)
 	});
 
 	if (!response.ok) {
-		throw new Error(`Erro ao sinalizar questão: ${response.status}`);
+		throw new ApiRequestError(`Erro ao sinalizar questão: ${response.status}`, response.status);
 	}
 }
