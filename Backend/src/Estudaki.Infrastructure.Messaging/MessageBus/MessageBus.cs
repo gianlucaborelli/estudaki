@@ -1,197 +1,179 @@
-﻿using System.Reflection;
-using EasyNetQ;
-using Microsoft.Extensions.DependencyInjection;
+﻿using System.Text;
+using System.Text.Json;
 using Estudaki.Commons.Core.Models;
 using Microsoft.Extensions.Logging;
-using Polly;
-using RabbitMQ.Client.Exceptions;
+using RabbitMQ.Client;
+using RabbitMQ.Client.Events;
 
 namespace Estudaki.Infrastructure.Messaging.MessageBus;
 
-public class MessageBus : IMessageBus, IDisposable
+/// <summary>
+/// Barramento de eventos sobre RabbitMQ.Client. A conexão é aberta sob demanda (nunca no construtor),
+/// então a API sobe mesmo com o broker fora do ar; a biblioteca recupera conexão, canais e consumidores
+/// automaticamente depois de uma queda.
+/// </summary>
+public sealed class MessageBus : IMessageBus, IAsyncDisposable
 {
-    private IBus _bus;
-    private ServiceProvider _serviceProvider;
-    private readonly string _connectionString;
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
+    private readonly ConnectionFactory _factory;
     private readonly ILogger<MessageBus> _logger;
+    private readonly SemaphoreSlim _connectionLock = new(1, 1);
+    private readonly SemaphoreSlim _publishLock = new(1, 1);
+    private readonly List<IChannel> _consumerChannels = [];
+    private IConnection? _connection;
+    private IChannel? _publishChannel;
 
     public MessageBus(string connectionString, ILogger<MessageBus> logger)
     {
         _logger = logger;
+        _factory = new ConnectionFactory
+        {
+            Uri = new Uri(connectionString),
+            AutomaticRecoveryEnabled = true,
+            TopologyRecoveryEnabled = true,
+            ClientProvidedName = "estudaki-api"
+        };
+    }
+
+    public bool IsConnected => _connection is { IsOpen: true };
+
+    public async Task PublishAsync<T>(T message, CancellationToken cancellationToken = default) where T : Event
+    {
+        var exchange = ExchangeName(typeof(T));
+        var body = JsonSerializer.SerializeToUtf8Bytes(message, JsonOptions);
+        var properties = new BasicProperties
+        {
+            Persistent = true,
+            ContentType = "application/json",
+            Type = typeof(T).Name
+        };
+
+        await _publishLock.WaitAsync(cancellationToken);
         try
         {
-            _connectionString = connectionString;          
-            TryConnect();
+            var channel = await GetPublishChannelAsync(cancellationToken);
+            await channel.ExchangeDeclareAsync(exchange, ExchangeType.Fanout, durable: true, autoDelete: false,
+                cancellationToken: cancellationToken);
+            await channel.BasicPublishAsync(exchange, routingKey: string.Empty, mandatory: false,
+                basicProperties: properties, body: body, cancellationToken: cancellationToken);
         }
-        catch (Exception ex)
+        finally
         {
-            _logger.LogError(ex, "Error while trying to create MessageBus");
-            throw;
+            _publishLock.Release();
         }
     }
 
-    public bool IsConnected => CheckConnection();
-    public IAdvancedBus AdvancedBus => _bus?.Advanced!;
-
-    public async Task PublishAsync<T>(T message) where T : Event
+    public async Task SubscribeAsync<T>(string subscriberName, Func<T, CancellationToken, Task> onMessage,
+        CancellationToken cancellationToken = default, ushort prefetchCount = 1) where T : Event
     {
-        TryConnect();
+        var exchange = ExchangeName(typeof(T));
+        var queue = $"{exchange} through the {subscriberName}";
+        var errorQueue = $"[Error] {queue}";
 
-        // Recovery type of message and message name
-        var messageType = typeof(T);
-        var messageTypeName = messageType.BaseType!.Name;
-        var messageName = messageType.Name;
+        var connection = await GetConnectionAsync(cancellationToken);
+        var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
+        await channel.ExchangeDeclareAsync(exchange, ExchangeType.Fanout, durable: true, autoDelete: false,
+            cancellationToken: cancellationToken);
+        await channel.QueueDeclareAsync(queue, durable: true, exclusive: false, autoDelete: false,
+            cancellationToken: cancellationToken);
+        await channel.QueueDeclareAsync(errorQueue, durable: true, exclusive: false, autoDelete: false,
+            cancellationToken: cancellationToken);
+        await channel.QueueBindAsync(queue, exchange, routingKey: string.Empty, cancellationToken: cancellationToken);
+        await channel.BasicQosAsync(prefetchSize: 0, prefetchCount: prefetchCount, global: false, cancellationToken);
 
-        // Declare exchange
-        var exchangeName = $"[{messageTypeName}] {messageName}";
-        var exchange = await _bus.Advanced.ExchangeDeclareAsync(exchangeName, ExchangeType.Fanout);
-
-        // Send message passing the exchange
-        var messageTosent = new EasyNetQ.Message<T>(message);
-        var serializationStrategy = _serviceProvider.GetRequiredService<IMessageSerializationStrategy>();
-        var serializedMessage = serializationStrategy.SerializeMessage(messageTosent);
-        await _bus.Advanced.PublishAsync(exchange, string.Empty, false, serializedMessage.Properties, serializedMessage.Body);
-    }
-
-    public async Task SubscribeAsync<T>(string handlerName, Func<T, CancellationToken, Task> onMessage,
-        CancellationToken cancellationToken, ushort refetchCount = 1) where T : Event
-    {
-        TryConnect();
-
-        // Recovery type of message, message name and service name
-        var messageType = typeof(T);
-        var messageTypeName = messageType.BaseType!.Name;
-        var messageName = messageType.Name;
-        var serviceName = Assembly.GetEntryAssembly()?.GetName().Name;
-
-        // Declare queue
-        var queueName = $"[{messageTypeName}] {messageName} through the {serviceName}";
-        var queue = await _bus.Advanced.QueueDeclareAsync(queueName, true, false, false);
-
-        // Declare exchange
-        var exchangeName = $"[{messageTypeName}] {messageName}";
-        var exchange = await _bus.Advanced.ExchangeDeclareAsync(exchangeName, ExchangeType.Fanout);
-
-        // Bind exchange with queue
-        await _bus.Advanced.BindAsync(exchange, queue, string.Empty);
-
-        _logger.LogInformation("Subscribed to {queueName} and the exchange {exchangeName}", queueName, exchangeName);
-
-        // Consume message
-        var consumer = _bus.Advanced.ConsumeAsync<T>(queue, async (message, info, token) =>
+        var consumer = new AsyncEventingBasicConsumer(channel);
+        consumer.ReceivedAsync += async (_, delivery) =>
         {
-            // Call the passed handler
-            await onMessage(message.Body, token).ConfigureAwait(false);
-            // Dont need to ack the message, the easynetq bus will do it for us
-        }, config =>
-        {
-            config.WithPrefetchCount(refetchCount);
-        });
-    }
-
-    public async Task SubscribeOnErrorQueueAsync<T>(Func<T, CancellationToken, Task> onMessage,
-        CancellationToken cancellationToken, ushort refetchCount = 1) where T : EasyNetQ.SystemMessages.Error
-    {
-        TryConnect();
-
-        // Declare queue
-        var queueName = _serviceProvider.GetRequiredService<IConventions>()
-            .ErrorQueueNamingConvention(new MessageReceivedInfo(string.Empty, 0, false, string.Empty, string.Empty, string.Empty));
-        var queue = await _bus.Advanced.QueueDeclareAsync(queueName, true, false, false);
-
-        _logger.LogInformation("Subscribed to {queueName}", queueName);
-
-        // Consume message
-        var consumer = _bus.Advanced.ConsumeAsync<T>(queue, async (message, info, token) =>
-        {
-            if (message.MessageType == typeof(EasyNetQ.SystemMessages.Error))
+            try
             {
-                // Call the passed handler
-                await onMessage(message.Body, cancellationToken).ConfigureAwait(false);
+                var message = JsonSerializer.Deserialize<T>(delivery.Body.Span, JsonOptions)
+                    ?? throw new JsonException($"Mensagem vazia na fila {queue}.");
+                await onMessage(message, delivery.CancellationToken);
+                await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false, delivery.CancellationToken);
             }
-        }, config =>
-        {
-            config.WithPrefetchCount(refetchCount);
-        });
-    }    
-    
-    // ############
-    // # Privates #
-    // ############
-    private void TryConnect()
+            catch (Exception ex) when (ex is not OperationCanceledException || !delivery.CancellationToken.IsCancellationRequested)
+            {
+                _logger.LogError(ex, "Falha ao processar mensagem da fila {Queue}; movendo para {ErrorQueue}.",
+                    queue, errorQueue);
+                await MoveToErrorQueueAsync(channel, delivery, errorQueue, ex);
+            }
+        };
+
+        await channel.BasicConsumeAsync(queue, autoAck: false, consumer, cancellationToken);
+        lock (_consumerChannels) _consumerChannels.Add(channel);
+        _logger.LogInformation("Assinando a fila {Queue} (exchange {Exchange}).", queue, exchange);
+    }
+
+    private async Task MoveToErrorQueueAsync(IChannel channel, BasicDeliverEventArgs delivery, string errorQueue,
+        Exception exception)
     {
         try
         {
-            if (IsConnected) return;
-
-            var policy = Policy
-                .Handle<EasyNetQException>()
-                .Or<BrokerUnreachableException>()
-                .Or<Exception>()
-                .WaitAndRetryForever(sleepDurationProvider: retryAttempt => TimeSpan.FromSeconds(10),
-                    onRetry: (exception, retryAttempt, timeSpan) =>
-                    {
-                        _logger.LogWarning(
-                            "Message bus connection attempt error. Waiting {TimeSpan} before next retry. Retry attempt {RetryCount}.",
-                            timeSpan, retryAttempt);
-                    });
-
-            policy.Execute(() =>
+            var properties = new BasicProperties
             {
-                // Create bus
-                var services = new ServiceCollection();
-                services.AddEasyNetQ(_connectionString).UseNewtonsoftJson();
-                _serviceProvider = services.BuildServiceProvider();
-                _bus = _serviceProvider.GetRequiredService<IBus>();
-
-                // Define events
-                _bus.Advanced.Disconnected += OnDisconnect;
-                _bus.Advanced.Connected += OnConnect;
-            });
+                Persistent = true,
+                ContentType = delivery.BasicProperties.ContentType,
+                Type = delivery.BasicProperties.Type,
+                Headers = new Dictionary<string, object?>
+                {
+                    ["x-exception"] = Encoding.UTF8.GetBytes(exception.GetType().FullName + ": " + exception.Message)
+                }
+            };
+            await channel.BasicPublishAsync(string.Empty, errorQueue, mandatory: false, properties, delivery.Body);
+            await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Could not connect to the message bus");
-            throw;
-
+            // Sem fila de erro disponível: devolve a mensagem para não perdê-la.
+            _logger.LogError(ex, "Não foi possível mover a mensagem para {ErrorQueue}; ela volta para a fila.", errorQueue);
+            await channel.BasicNackAsync(delivery.DeliveryTag, multiple: false, requeue: true);
         }
     }
 
-    private bool CheckConnection()
+    private async Task<IChannel> GetPublishChannelAsync(CancellationToken cancellationToken)
     {
+        if (_publishChannel is { IsOpen: true })
+            return _publishChannel;
+
+        var connection = await GetConnectionAsync(cancellationToken);
+        _publishChannel = await connection.CreateChannelAsync(
+            new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true),
+            cancellationToken);
+        return _publishChannel;
+    }
+
+    private async Task<IConnection> GetConnectionAsync(CancellationToken cancellationToken)
+    {
+        if (_connection is not null)
+            return _connection;
+
+        await _connectionLock.WaitAsync(cancellationToken);
         try
         {
-            if (_bus == null) return false;
-
-            _bus.Advanced.QueueDeclareAsync(nameof(CheckConnection), false, false, true);
-            return true;
+            _connection ??= await _factory.CreateConnectionAsync(cancellationToken);
+            return _connection;
         }
-        catch
+        finally
         {
-            return false;
+            _connectionLock.Release();
         }
     }
 
-    private void OnConnect(object s, EventArgs e)
+    private static string ExchangeName(Type messageType)
+        => $"[{messageType.BaseType!.Name}] {messageType.Name}";
+
+    public async ValueTask DisposeAsync()
     {
-        _logger.LogInformation("[MessageBus] Connected");
-    }
-
-    private void OnDisconnect(object s, EventArgs e)
-    {
-        _logger.LogWarning("[MessageBus] Disconnected");
-
-        var policy = Policy.Handle<EasyNetQException>()
-            .Or<BrokerUnreachableException>()
-            .Or<Exception>()
-            .RetryForever();
-
-        policy.Execute(TryConnect);
-    }
-
-    public void Dispose()
-    {
-        _serviceProvider?.Dispose();
+        List<IChannel> channels;
+        lock (_consumerChannels) channels = [.. _consumerChannels];
+        foreach (var channel in channels)
+            await channel.DisposeAsync();
+        if (_publishChannel is not null)
+            await _publishChannel.DisposeAsync();
+        if (_connection is not null)
+            await _connection.DisposeAsync();
+        _connectionLock.Dispose();
+        _publishLock.Dispose();
     }
 }

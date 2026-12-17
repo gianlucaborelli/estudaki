@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -7,11 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="EasyNetQ" Version="9.0.0-beta.2" />
-    <PackageReference Include="EasyNetQ.Serialization.NewtonsoftJson" Version="9.0.0-beta.2" />    
-    <PackageReference Include="Newtonsoft.Json" Version="14.0.1-beta2" />
-    <PackageReference Include="Polly" Version="8.9.1" />
-    <PackageReference Include="RabbitMQ.Client" Version="7.3.0" />
+    <PackageReference Include="RabbitMQ.Client" Version="7.3.1" />
   </ItemGroup>
 
   <ItemGroup>
