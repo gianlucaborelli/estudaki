@@ -1,4 +1,4 @@
-import { Component, inject, signal, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, inject, ViewChild } from '@angular/core';
 import { MATERIAL_MODULES } from '../../../../shared/imports/material.imports';
 import { ExamService } from '../../services/exam.service';
 import { PublicNotice } from '../../models/publicNotice';
@@ -9,32 +9,27 @@ import { RouterLink } from '@angular/router';
 import { ExamCategoryPipe } from '../../../../shared/pipes/exam-category.pipe';
 
 @Component({
-  imports: [
-    ...MATERIAL_MODULES,
-    RouterLink,
-    ExamCategoryPipe
-],
+  imports: [...MATERIAL_MODULES, RouterLink, ExamCategoryPipe],
   selector: 'app-exam-list',
   styleUrl: './exam-list.css',
   templateUrl: './exam-list.html',
 })
-export class ExamList {
+export class ExamList implements AfterViewInit {
   private examService = inject(ExamService);
   publicNotices = new MatTableDataSource<PublicNotice>([]);
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
-  displayedColumns: string[] =
-    [
-      'ExaminerOrganization',
-      'ContractingOrganization',
-      'Year',
-      'Number',
-      'ExamCategory',
-      'IsReviewed',
-      'IsPublished',
-      'actions',
-    ];
+  displayedColumns: string[] = [
+    'ExaminerOrganization',
+    'ContractingOrganization',
+    'Year',
+    'Number',
+    'ExamCategory',
+    'IsReviewed',
+    'IsPublished',
+    'actions',
+  ];
 
   ngAfterViewInit(): void {
     this.loadExams();
@@ -57,23 +52,18 @@ export class ExamList {
     const sortDirection = this.sort.direction || undefined;
 
     this.examService
-      .getPubicNoticeList(
-        pageNumber,
-        pageSize,
-        sortColumn,
-        sortDirection
-      )
+      .getPubicNoticeList(pageNumber, pageSize, sortColumn, sortDirection)
       .subscribe((data) => {
         this.publicNotices.data = data.items;
         this.paginator.length = data.totalItems;
       });
   }
 
-  editPublicNotice(publicNotice: PublicNotice) {
-
+  editPublicNotice(_publicNotice: PublicNotice) {
+    // Not implemented yet: the button exists but the action is pending.
   }
 
-  deletePublicNotice(publicNotice: PublicNotice) {
-
+  deletePublicNotice(_publicNotice: PublicNotice) {
+    // Not implemented yet: the button exists but the action is pending.
   }
 }

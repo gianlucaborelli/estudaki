@@ -8,21 +8,15 @@ import { ImagePickerDialogData } from './image-picker-dialog-data';
 import { ExamService } from '../../../services/exam.service';
 
 @Component({
-  imports: [
-    CommonModule,
-    ...MATERIAL_MODULES,
-    MatProgressSpinnerModule
-  ],
+  imports: [CommonModule, ...MATERIAL_MODULES, MatProgressSpinnerModule],
   selector: 'app-image-picker-dialog',
   styleUrl: './image-picker-dialog.css',
   templateUrl: './image-picker-dialog.html',
 })
 export class ImagePickerDialog implements OnInit {
-  private readonly dialogRef =
-    inject(MatDialogRef<ImagePickerDialog>);
+  private readonly dialogRef = inject(MatDialogRef<ImagePickerDialog>);
 
-  private readonly data =
-    inject<ImagePickerDialogData>(MAT_DIALOG_DATA);
+  private readonly data = inject<ImagePickerDialogData>(MAT_DIALOG_DATA);
 
   private readonly examService = inject(ExamService);
 
@@ -33,14 +27,11 @@ export class ImagePickerDialog implements OnInit {
 
   readonly selectedUrl = signal<string | null>(null);
 
-  readonly isUploading =
-    signal(false);
+  readonly isUploading = signal(false);
 
-  readonly isLoading =
-    signal(false);
+  readonly isLoading = signal(false);
 
-  readonly errorMessage =
-    signal<string | null>(null);
+  readonly errorMessage = signal<string | null>(null);
 
   ngOnInit(): void {
     this.loadImages();
@@ -51,11 +42,9 @@ export class ImagePickerDialog implements OnInit {
   }
 
   onFileSelected(event: Event): void {
-    const input =
-      event.target as HTMLInputElement;
+    const input = event.target as HTMLInputElement;
 
-    const file =
-      input.files?.[0];
+    const file = input.files?.[0];
 
     input.value = '';
 
@@ -65,8 +54,7 @@ export class ImagePickerDialog implements OnInit {
   }
 
   onPaste(event: ClipboardEvent): void {
-    const items =
-      event.clipboardData?.items;
+    const items = event.clipboardData?.items;
 
     if (!items) {
       return;
@@ -77,8 +65,7 @@ export class ImagePickerDialog implements OnInit {
         continue;
       }
 
-      const file =
-        item.getAsFile();
+      const file = item.getAsFile();
 
       if (file) {
         event.preventDefault();
@@ -98,9 +85,7 @@ export class ImagePickerDialog implements OnInit {
       return;
     }
 
-    this.dialogRef.close(
-      this.selectedUrl()
-    );
+    this.dialogRef.close(this.selectedUrl());
   }
 
   cancel(): void {
@@ -112,17 +97,15 @@ export class ImagePickerDialog implements OnInit {
     this.isUploading.set(true);
 
     this.examService.uploadImage(this.data.publicNoticeId, file).subscribe({
-      next: response => {
+      next: (response) => {
         this.isUploading.set(false);
         this.loadImages(response.fileUrl);
       },
       error: () => {
         this.isUploading.set(false);
 
-        this.errorMessage.set(
-          'Não foi possível enviar a imagem. Tente novamente.'
-        );
-      }
+        this.errorMessage.set('Não foi possível enviar a imagem. Tente novamente.');
+      },
     });
   }
 
@@ -130,32 +113,26 @@ export class ImagePickerDialog implements OnInit {
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
-    this.examService
-      .getImagesByPublicNoticeId(this.data.publicNoticeId)
-      .subscribe({
-        next: images => {
-          this.isLoading.set(false);
-          this.images.set(images);
+    this.examService.getImagesByPublicNoticeId(this.data.publicNoticeId).subscribe({
+      next: (images) => {
+        this.isLoading.set(false);
+        this.images.set(images);
 
-          if (selectUrl) {
-            const fileName = this.getFileName(selectUrl);
+        if (selectUrl) {
+          const fileName = this.getFileName(selectUrl);
 
-            const matchingImage = images.find(
-              image => this.getFileName(image) === fileName
-            );
+          const matchingImage = images.find((image) => this.getFileName(image) === fileName);
 
-            if (matchingImage) {
-              this.selectedUrl.set(matchingImage);
-            }
+          if (matchingImage) {
+            this.selectedUrl.set(matchingImage);
           }
-        },
-        error: () => {
-          this.isLoading.set(false);
-          this.errorMessage.set(
-            'Não foi possível carregar as imagens.'
-          );
         }
-      });
+      },
+      error: () => {
+        this.isLoading.set(false);
+        this.errorMessage.set('Não foi possível carregar as imagens.');
+      },
+    });
   }
 
   private getFileName(url: string): string {

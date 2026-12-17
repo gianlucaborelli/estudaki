@@ -1,4 +1,11 @@
-import { inject, Injectable, signal, makeStateKey, TransferState, PLATFORM_ID } from '@angular/core';
+import {
+  inject,
+  Injectable,
+  signal,
+  makeStateKey,
+  TransferState,
+  PLATFORM_ID,
+} from '@angular/core';
 import { isPlatformServer } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of, tap, map, catchError, shareReplay } from 'rxjs';
@@ -66,7 +73,7 @@ export class AuthService {
       shareReplay(1),
       tap(() => {
         this.ongoingCheck$ = undefined;
-      })
+      }),
     );
 
     return this.ongoingCheck$;
@@ -74,16 +81,12 @@ export class AuthService {
 
   login(email: string, password: string): Observable<LoginModel> {
     return this.http
-      .post<LoginModel>(
-        `/api/identity/login`,
-        { email, password },
-        { withCredentials: true }
-      )
+      .post<LoginModel>(`/api/identity/login`, { email, password }, { withCredentials: true })
       .pipe(
         tap(() => {
           this._currentUser.set(null);
           this.checkAuth().subscribe();
-        })
+        }),
       );
   }
 

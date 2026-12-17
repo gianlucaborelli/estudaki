@@ -1,9 +1,8 @@
 import { Component, inject, ViewChild } from '@angular/core';
-import { RouterOutlet } from "@angular/router";
+import { RouterOutlet } from '@angular/router';
 import { MATERIAL_MODULES } from '../../imports/material.imports';
 import { AuthService } from '../../../modules/login/auth.service';
 import { MatSidenav } from '@angular/material/sidenav';
-
 
 @Component({
   imports: [RouterOutlet, ...MATERIAL_MODULES],
@@ -20,6 +19,4 @@ export class BaseLayout {
   get isAuthenticated(): boolean {
     return this.authService.isAuthenticated();
   }
-
-
 }

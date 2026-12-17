@@ -14,9 +14,13 @@ const browserDistFolder = join(import.meta.dirname, '../browser');
 const app = express();
 const angularApp = new AngularNodeAppEngine({
   // Atrás do Traefik: confia apenas nos headers de proxy necessários
-  trustProxyHeaders: ['x-forwarded-host', 'x-forwarded-proto', 'x-forwarded-port', 'x-forwarded-for'],
+  trustProxyHeaders: [
+    'x-forwarded-host',
+    'x-forwarded-proto',
+    'x-forwarded-port',
+    'x-forwarded-for',
+  ],
 });
-
 
 const apiUrl = process.env['API_URL'];
 
@@ -30,7 +34,7 @@ app.use('/api', async (req, res) => {
     for (const [key, value] of Object.entries(req.headers)) {
       if (value !== undefined && key.toLowerCase() !== 'host') {
         if (Array.isArray(value)) {
-          value.forEach(v => headers.append(key, v));
+          value.forEach((v) => headers.append(key, v));
         } else {
           headers.set(key, value);
         }
@@ -42,8 +46,8 @@ app.use('/api', async (req, res) => {
     const response = await fetch(targetUrl, {
       method: req.method,
       headers,
-      // Node's fetch requires streamed request bodies to be typed as `any` and declare `duplex`
-      body: (hasBody ? req : undefined) as any,
+      // Node's fetch accepts the incoming request stream as body when `duplex` is declared
+      body: (hasBody ? req : undefined) as unknown as BodyInit | undefined,
       duplex: hasBody ? 'half' : undefined,
     } as RequestInit);
 
@@ -70,7 +74,6 @@ app.use('/api', async (req, res) => {
     const body = await response.arrayBuffer();
 
     res.send(Buffer.from(body));
-
   } catch (error) {
     console.error(error);
 
@@ -108,9 +111,7 @@ app.use(
 app.use((req, res, next) => {
   angularApp
     .handle(req)
-    .then((response) =>
-      response ? writeResponseToNodeResponse(response, res) : next(),
-    )
+    .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
     .catch(next);
 });
 

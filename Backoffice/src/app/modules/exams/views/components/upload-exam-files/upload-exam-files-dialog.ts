@@ -7,24 +7,17 @@ import { ExamService } from '../../../services/exam.service';
 import { UploadExamFilesDialogData } from './upload-exam-files-dialog-data';
 
 @Component({
-  imports: [
-    CommonModule,
-    ...MATERIAL_MODULES,
-    MatProgressSpinnerModule
-  ],
+  imports: [CommonModule, ...MATERIAL_MODULES, MatProgressSpinnerModule],
   selector: 'app-upload-exam-files-dialog',
   styleUrl: './upload-exam-files-dialog.css',
   templateUrl: './upload-exam-files-dialog.html',
 })
 export class UploadExamFilesDialog {
-  private readonly dialogRef =
-    inject(MatDialogRef<UploadExamFilesDialog>);
+  private readonly dialogRef = inject(MatDialogRef<UploadExamFilesDialog>);
 
-  private readonly data =
-    inject<UploadExamFilesDialogData>(MAT_DIALOG_DATA);
+  private readonly data = inject<UploadExamFilesDialogData>(MAT_DIALOG_DATA);
 
-  private readonly examService =
-    inject(ExamService);
+  private readonly examService = inject(ExamService);
 
   @ViewChild('examFileInput')
   private examFileInputRef!: ElementRef<HTMLInputElement>;
@@ -80,26 +73,21 @@ export class UploadExamFilesDialog {
     this.errorMessage.set(null);
     this.isUploading.set(true);
 
-    this.examService.uploadExamFiles(
-      this.data.publicNoticeId,
-      this.data.examId,
-      examFile,
-      answerKeyFile
-    ).subscribe({
-      next: () => {
-        this.isUploading.set(false);
-        this.dialogRef.close(true);
-      },
-      error: error => {
-        this.isUploading.set(false);
+    this.examService
+      .uploadExamFiles(this.data.publicNoticeId, this.data.examId, examFile, answerKeyFile)
+      .subscribe({
+        next: () => {
+          this.isUploading.set(false);
+          this.dialogRef.close(true);
+        },
+        error: (error) => {
+          this.isUploading.set(false);
 
-        this.errorMessage.set(
-          'Não foi possível enviar os arquivos. Tente novamente.'
-        );
+          this.errorMessage.set('Não foi possível enviar os arquivos. Tente novamente.');
 
-        console.error(error);
-      }
-    });
+          console.error(error);
+        },
+      });
   }
 
   cancel(): void {

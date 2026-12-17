@@ -14,10 +14,7 @@ describe('ExamList', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ExamList],
-      providers: [
-        provideRouter([]),
-        { provide: ExamService, useValue: examService },
-      ],
+      providers: [provideRouter([]), { provide: ExamService, useValue: examService }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ExamList);
@@ -30,6 +27,11 @@ describe('ExamList', () => {
   });
 
   it('loads the first page of public notices', () => {
-    expect(examService.getPubicNoticeList).toHaveBeenCalledWith(0, expect.any(Number), undefined, undefined);
+    expect(examService.getPubicNoticeList).toHaveBeenCalledWith(
+      0,
+      expect.any(Number),
+      undefined,
+      undefined,
+    );
   });
 });

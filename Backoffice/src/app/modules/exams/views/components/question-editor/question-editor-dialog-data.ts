@@ -1,4 +1,4 @@
-import { Question, QuestionSupport } from "../../../models/question";
+import { Question, QuestionSupport } from '../../../models/question';
 
 export interface QuestionEditorDialogData {
   question?: Question;

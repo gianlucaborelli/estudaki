@@ -51,5 +51,5 @@ export const MATERIAL_MODULES = [
   MatPaginatorModule,
   MatSort,
   MatSortModule,
-  MatTabsModule
+  MatTabsModule,
 ];

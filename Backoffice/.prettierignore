@@ -1,0 +1,8 @@
+# Temporary: these files are also changed by the feat/Identidade-de-usuários branch.
+# Formatting them here would conflict with it; remove these lines and run
+# `npm run format` once that branch is merged.
+src/app/app.routes.ts
+src/app/core/guards/auth.guard.ts
+src/app/modules/exams/services/exam.service.ts
+src/app/modules/exams/views/components/public-notice.component/public-notice.component.ts
+src/app/shared/layouts/base.layout/base.layout.html

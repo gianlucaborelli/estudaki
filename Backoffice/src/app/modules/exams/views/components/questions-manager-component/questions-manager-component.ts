@@ -1,4 +1,12 @@
-import { Component, inject, Input, OnChanges, SimpleChanges, signal, ViewChild } from '@angular/core';
+import {
+  Component,
+  inject,
+  Input,
+  OnChanges,
+  SimpleChanges,
+  signal,
+  ViewChild,
+} from '@angular/core';
 import { MATERIAL_MODULES } from '../../../../../shared/imports/material.imports';
 import { PublicNotice } from '../../../models/publicNotice';
 import { EducationLevelPipe } from '../../../../../shared/pipes/education-level.pipe';
@@ -21,7 +29,7 @@ import { ImagePickerDialog } from '../image-picker-dialog/image-picker-dialog';
     EducationLevelPipe,
     QuestionTypePipe,
     QuestionRender,
-    ContentRender
+    ContentRender,
   ],
   selector: 'app-questions-manager-component',
   styleUrl: './questions-manager-component.css',
@@ -45,18 +53,11 @@ export class QuestionsManagerComponent implements OnChanges {
 
   private readonly dialog = inject(MatDialog);
 
-  isLoading: boolean = false
+  isLoading = false;
 
-  questionDisplayedColumns = [
-    'QuestionNumber',
-    'ChoicesCount',
-    'CorrectChoicesCount'
-  ];
+  questionDisplayedColumns = ['QuestionNumber', 'ChoicesCount', 'CorrectChoicesCount'];
 
-  questionSupportDisplayedColumns = [
-    'id',
-    'contentsCount'
-  ];
+  questionSupportDisplayedColumns = ['id', 'contentsCount'];
 
   private questionPaginatorRef?: MatPaginator;
   private questionSortRef?: MatSort;
@@ -136,24 +137,26 @@ export class QuestionsManagerComponent implements OnChanges {
 
     this.isLoading = true;
 
-    this.examService.getQuestionsByExamId(
-      this.publicNotice.id,
-      this.selectedExam.id,
-      pageNumber,
-      pageSize,
-      sortColumn,
-      sortDirection
-    ).subscribe({
-      next: result => {
-        this.questionDataSource.set(result.items);
+    this.examService
+      .getQuestionsByExamId(
+        this.publicNotice.id,
+        this.selectedExam.id,
+        pageNumber,
+        pageSize,
+        sortColumn,
+        sortDirection,
+      )
+      .subscribe({
+        next: (result) => {
+          this.questionDataSource.set(result.items);
 
-        if (this.questionPaginatorRef) {
-          this.questionPaginatorRef.length = result.totalItems;
-        }
+          if (this.questionPaginatorRef) {
+            this.questionPaginatorRef.length = result.totalItems;
+          }
 
-        this.isLoading = false;
-      }
-    });
+          this.isLoading = false;
+        },
+      });
   }
 
   loadSupports(): void {
@@ -166,120 +169,111 @@ export class QuestionsManagerComponent implements OnChanges {
     const sortColumn = this.supportSortRef?.active || undefined;
     const sortDirection = this.supportSortRef?.direction || undefined;
 
-    this.examService.getQuestionSupportByPublicNoticeIdPaged(
-      this.publicNotice.id,
-      pageNumber,
-      pageSize,
-      sortColumn,
-      sortDirection
-    ).subscribe({
-      next: result => {
-        this.questionSupportDataSource.set(result.items);
+    this.examService
+      .getQuestionSupportByPublicNoticeIdPaged(
+        this.publicNotice.id,
+        pageNumber,
+        pageSize,
+        sortColumn,
+        sortDirection,
+      )
+      .subscribe({
+        next: (result) => {
+          this.questionSupportDataSource.set(result.items);
 
-        if (this.supportPaginatorRef) {
-          this.supportPaginatorRef.length = result.totalItems;
-        }
-      }
-    });
-  }
-
-  private loadImages(publicNoticeId: string) {
-    this.examService.getImagesByPublicNoticeId(
-      publicNoticeId).subscribe({
-        next: images => {
-          this.imageDataSource.set(images);
-        }
+          if (this.supportPaginatorRef) {
+            this.supportPaginatorRef.length = result.totalItems;
+          }
+        },
       });
   }
 
-  deleteQuestionSupport() { }
+  private loadImages(publicNoticeId: string) {
+    this.examService.getImagesByPublicNoticeId(publicNoticeId).subscribe({
+      next: (images) => {
+        this.imageDataSource.set(images);
+      },
+    });
+  }
+
+  deleteQuestionSupport() {
+    // Not implemented yet: the button exists but the action is pending.
+  }
 
   openQuestionSupportEditorModal(isEditorMode: boolean): void {
     if (!this.publicNotice) {
       return;
     }
 
-    const questionSupport = isEditorMode
-      ? this.selectedQuestionSupport
-      : undefined;
+    const questionSupport = isEditorMode ? this.selectedQuestionSupport : undefined;
 
-    const dialogRef = this.dialog.open(
-      QuestionSupportEditorDialog,
-      {
-        width: '1200px',
-        maxWidth: '95vw',
-        height: '85vh',
-        maxHeight: '95vh',
-        autoFocus: false,
-        data: {
-          publicNotice: this.publicNotice,
-          questionSupport
-        }
+    const dialogRef = this.dialog.open(QuestionSupportEditorDialog, {
+      width: '1200px',
+      maxWidth: '95vw',
+      height: '85vh',
+      maxHeight: '95vh',
+      autoFocus: false,
+      data: {
+        publicNotice: this.publicNotice,
+        questionSupport,
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((result?: QuestionSupport) => {
+      if (!result) {
+        return;
       }
-    );
-
-    dialogRef
-      .afterClosed()
-      .subscribe((result?: QuestionSupport) => {
-        if (!result) {
-          return;
-        }
-        this.loadSupports();
-        this.selectedQuestionSupport = result;
-      });
+      this.loadSupports();
+      this.selectedQuestionSupport = result;
+    });
   }
 
   onQuestionSupportRowClick(support: QuestionSupport): void {
     this.selectedQuestionSupport = support;
   }
 
-  deleteQuestion() { }
-
-  openQuestionEditorModal(question: Question | null): void {
-    const dialogRef =
-      this.dialog.open(
-        QuestionEditorDialog,
-        {
-          width: '1200px',
-          maxWidth: '95vw',
-          maxHeight: '95vh',
-          autoFocus: false,
-
-          data: {
-            question,
-            availableQuestionSupports:
-              this.questionSupportDataSource(),
-            examId: this.selectedExam?.id,
-            publicNoticeId: this.publicNotice?.id
-          }
-        }
-      );
-
-    dialogRef
-      .afterClosed()
-      .subscribe(
-        (result?: Question) => {
-          if (!result) {
-            return;
-          }
-
-          this.loadQuestions();
-          this.selectedQuestion = result;
-        }
-      );
+  deleteQuestion() {
+    // Not implemented yet: the button exists but the action is pending.
   }
 
-  openAddExistingQuestionIntoExamModal() { }
+  openQuestionEditorModal(question: Question | null): void {
+    const dialogRef = this.dialog.open(QuestionEditorDialog, {
+      width: '1200px',
+      maxWidth: '95vw',
+      maxHeight: '95vh',
+      autoFocus: false,
+
+      data: {
+        question,
+        availableQuestionSupports: this.questionSupportDataSource(),
+        examId: this.selectedExam?.id,
+        publicNoticeId: this.publicNotice?.id,
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((result?: Question) => {
+      if (!result) {
+        return;
+      }
+
+      this.loadQuestions();
+      this.selectedQuestion = result;
+    });
+  }
+
+  openAddExistingQuestionIntoExamModal() {
+    // Not implemented yet: the button exists but the action is pending.
+  }
 
   onQuestionRowClick(question: Question) {
-    this.selectedQuestion = question
+    this.selectedQuestion = question;
   }
 
   async addImage() {
     const dialogRef = this.dialog.open(ImagePickerDialog, {
       width: '640px',
       maxWidth: '95vw',
-      data: { publicNoticeId: this.publicNotice?.id }
+      data: { publicNoticeId: this.publicNotice?.id },
     });
 
     dialogRef.afterClosed().subscribe((imageUrl?: string) => {
@@ -287,11 +281,13 @@ export class QuestionsManagerComponent implements OnChanges {
         return;
       }
 
-      this.loadImages(this.publicNotice!.id)
+      this.loadImages(this.publicNotice!.id);
     });
   }
 
-  deleteImage() { }
+  deleteImage() {
+    // Not implemented yet: the button exists but the action is pending.
+  }
 
   onImageClick(image: string) {
     this.selectedImage = this.selectedImage === image ? null : image;

@@ -1,5 +1,5 @@
-import { ExamCategory } from "./exam-category";
-import { QuestionType } from "./question-type";
+import { ExamCategory } from './exam-category';
+import { QuestionType } from './question-type';
 
 export interface Question {
   questionId: string;
@@ -49,8 +49,8 @@ export interface ParagraphBlock {
   order: number;
   type: 'paragraph';
   text: string;
-  title: string,
-  source: string,
+  title: string;
+  source: string;
 }
 
 export interface ImageBlock {
