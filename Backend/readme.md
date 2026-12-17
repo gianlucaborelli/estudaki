@@ -4,6 +4,9 @@ dotnet ef migrations add InitAnalytics -c AnalyticsDbContext -p ..\..\Modules\An
 
 ## Analytics
 
+Guia completo da feature (uso, variáveis de ambiente e script SQL):
+[`docs/031-analytics-indexnow-cookies`](docs/031-analytics-indexnow-cookies/README.md).
+
 - **Consentimento**: os cookies `visitor_id` e `session_id` só são criados para quem aceita cookies de
   estatística no Frontend. Sem eles, visualizações e tentativas são gravadas sem sessão (`SessionId` null):
   entram nas contagens por questão, mas não nas métricas de visitas nem na taxa de interação.
@@ -28,6 +31,8 @@ as filas de novo a cada 30 segundos. Cada assinante tem uma fila durável
 `[Error] {fila}` com o erro no header `x-exception`.
 
 ## Publicação de questões com IndexNow
+
+Ver também [`docs/031-analytics-indexnow-cookies`](docs/031-analytics-indexnow-cookies/README.md).
 
 Configure `IndexNow:ApiKey` e `IndexNow:Host` (domínio público, sem `https://`) e disponibilize o arquivo
 de verificação da chave na raiz do frontend público (`Frontend/static/{chave}.txt`).
