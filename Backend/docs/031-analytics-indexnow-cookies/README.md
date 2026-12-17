@@ -1,6 +1,6 @@
 # 031 — Analytics, publicação no IndexNow e aviso de cookies
 
-**Issue**: #31 · **Branch**: `feat/Identidade-de-usuários`
+**Issue**: #31 · **Branch**: `feat/31-analytics-indexnow-cookies`
 
 ## Resumo
 
