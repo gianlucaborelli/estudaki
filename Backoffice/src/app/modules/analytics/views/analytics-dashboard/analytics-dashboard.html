@@ -133,8 +133,12 @@
       <mat-tab label="Questões">
         @if (questions(); as data) {
           <div class="cards">
-            <mat-card
-              ><span>Visualizações</span><strong>{{ data.totalViews }}</strong></mat-card
+            <mat-card matTooltip="Aberturas da página da questão"
+              ><span>Visualizações da questão</span><strong>{{ data.totalViews }}</strong></mat-card
+            >
+            <mat-card matTooltip="Questões exibidas na listagem da busca; não entram no ranking"
+              ><span>Impressões na busca</span
+              ><strong>{{ data.searchImpressions }}</strong></mat-card
             >
             <mat-card
               ><span>Tentativas</span><strong>{{ data.totalAttempts }}</strong></mat-card
@@ -148,6 +152,7 @@
               ><strong>{{ data.distinctAttemptedQuestions }}</strong></mat-card
             >
             <mat-card
+              matTooltip="Das questões abertas em uma sessão, quantas foram respondidas nela (só visitantes que aceitaram cookies)"
               ><span>Taxa de interação</span
               ><strong>{{ formatNumber(data.interactionRate) }}%</strong></mat-card
             >

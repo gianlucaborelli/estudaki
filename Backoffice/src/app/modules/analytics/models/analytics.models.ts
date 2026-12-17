@@ -20,7 +20,7 @@ export interface AnalyticsQuestionRanking {
   position: number;
   questionId: string;
   count: number;
-  year?: number;
+  year?: number | null;
   examCategory?: string;
   examinerOrganization?: string;
   contractingOrganization?: string;
@@ -31,7 +31,10 @@ export interface AnalyticsQuestionRanking {
 }
 
 export interface AnalyticsQuestions {
+  /** Visualizações da página da questão (contexto Direct). */
   totalViews: number;
+  /** Questões exibidas na listagem da busca (contexto Search). */
+  searchImpressions: number;
   totalAttempts: number;
   distinctViewedQuestions: number;
   distinctAttemptedQuestions: number;
