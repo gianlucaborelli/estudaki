@@ -480,3 +480,7 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Claude Code: configurações locais por máquina (as skills em .claude/skills são versionadas)
+.claude/settings.local.json
+.claude/worktrees/
