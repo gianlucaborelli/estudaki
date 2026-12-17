@@ -33,6 +33,7 @@
     <File Path=".editorconfig" />
   </Folder>
   <Folder Name="/Tests/">
+    <Project Path="Tests/Estudaki.Modules.Identity.Tests/Estudaki.Modules.Identity.Tests.csproj" />
     <Project Path="Tests/Estudaki.Modules.Questions.Tests/Estudaki.Modules.Questions.Tests.csproj" />
   </Folder>
   <Folder Name="/Web/">
