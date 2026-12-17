@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { AfterViewInit, Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { PublicNotice } from '../../models/publicNotice';
 import { ExamService } from '../../services/exam.service';
@@ -13,14 +13,14 @@ import { QuestionsManagerComponent } from '../components/questions-manager-compo
     ...MATERIAL_MODULES,
     PublicNoticeComponent,
     ExamDetailComponent,
-    QuestionsManagerComponent
+    QuestionsManagerComponent,
   ],
   selector: 'app-exam-details',
   styleUrl: './exam-details.css',
   templateUrl: './exam-details.html',
 })
-export class ExamDetails {
-  publicNoticeId: string = '';
+export class ExamDetails implements OnInit, AfterViewInit {
+  publicNoticeId = '';
   router = inject(ActivatedRoute);
   examService = inject(ExamService);
 
@@ -33,14 +33,14 @@ export class ExamDetails {
 
   ngAfterViewInit(): void {
     this.examService.getPubicNoticeById(this.publicNoticeId).subscribe({
-      next: publicNotice => {
+      next: (publicNotice) => {
         this.publicNotice = publicNotice;
-      }
+      },
     });
   }
 
   onExamSelected(exam: Exam): void {
     this.selectedExam = exam;
-    console.log(exam)
+    console.log(exam);
   }
 }

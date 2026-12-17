@@ -1,5 +1,6 @@
 ﻿using Estudaki.Commons.Core.Data.Context;
 using Estudaki.Commons.Core.Models;
+using MongoDB.Bson;
 using MongoDB.Driver;
 
 namespace Estudaki.Commons.Core.Data.Repository;
@@ -22,6 +23,11 @@ public abstract class MongoRepositoryBase<TEntity> : MongoDbHelper, IRepository<
 
     public virtual async Task<TEntity> GetById(string id)
     {
+        // Ids are stored as ObjectId: anything else can never match and would make
+        // the driver throw a FormatException, so it is treated as "not found".
+        if (!ObjectId.TryParse(id, out _))
+            return null!;
+
         var data = await DbSet.FindAsync(Builders<TEntity>.Filter.Eq(x => x.Id, id));
         return data.SingleOrDefault();
     }

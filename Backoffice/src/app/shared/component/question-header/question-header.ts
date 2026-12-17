@@ -4,10 +4,7 @@ import { MATERIAL_MODULES } from '../../imports/material.imports';
 import { ExamCategoryPipe } from '../../pipes/exam-category.pipe';
 
 @Component({
-  imports: [
-    ...MATERIAL_MODULES,
-    ExamCategoryPipe
-],
+  imports: [...MATERIAL_MODULES, ExamCategoryPipe],
   selector: 'app-question-header',
   styleUrl: './question-header.css',
   templateUrl: './question-header.html',

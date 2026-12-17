@@ -46,17 +46,17 @@
       </div>
 
       <div class="subarea-list">
-        <div class="subarea-chip" *ngFor="let subArea of question.subAreas; let i = index">
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label> Subárea {{ i + 1 }} </mat-label>
-
-            <input matInput [(ngModel)]="question.subAreas[i]" />
-
-            <button mat-icon-button matSuffix type="button" (click)="removeSubArea(i)">
-              <mat-icon> close </mat-icon>
-            </button>
-          </mat-form-field>
-        </div>
+        @for (subArea of question.subAreas; track $index; let i = $index) {
+          <div class="subarea-chip">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label> Subárea {{ i + 1 }} </mat-label>
+              <input matInput [(ngModel)]="question.subAreas[i]" />
+              <button mat-icon-button matSuffix type="button" (click)="removeSubArea(i)">
+                <mat-icon> close </mat-icon>
+              </button>
+            </mat-form-field>
+          </div>
+        }
       </div>
     </div>
 
@@ -72,7 +72,7 @@
       <section class="section tab-section">
         <app-content-editor
           [(content)]="question.statement"
-          [publicNoticeId]="question.publicNoticeId"
+          [publicNoticeId]="data.publicNoticeId"
           placeholder="Digite o enunciado da questão..."
         >
         </app-content-editor>
@@ -90,47 +90,41 @@
           </button>
         </div>
 
-        <div
-          class="choice"
-          [class.choice-correct]="choice.isCorrect"
-          *ngFor="let choice of question.choices; let i = index"
-        >
-          <div class="choice-header">
-            <div class="choice-option">{{ choice.option }}</div>
-
-            <mat-checkbox [(ngModel)]="choice.isCorrect"> Resposta correta </mat-checkbox>
-
-            <div class="choice-actions">
-              <button mat-icon-button type="button" [disabled]="i === 0" (click)="moveChoiceUp(i)">
-                <mat-icon> arrow_upward </mat-icon>
-              </button>
-
-              <button
-                mat-icon-button
-                type="button"
-                [disabled]="i === question.choices.length - 1"
-                (click)="moveChoiceDown(i)"
-              >
-                <mat-icon> arrow_downward </mat-icon>
-              </button>
-
-              <button
-                mat-icon-button
-                type="button"
-                (click)="removeChoice(i)"
-              >
-                <mat-icon> delete </mat-icon>
-              </button>
+        @for (choice of question.choices; track choice; let i = $index) {
+          <div class="choice" [class.choice-correct]="choice.isCorrect">
+            <div class="choice-header">
+              <div class="choice-option">{{ choice.option }}</div>
+              <mat-checkbox [(ngModel)]="choice.isCorrect"> Resposta correta </mat-checkbox>
+              <div class="choice-actions">
+                <button
+                  mat-icon-button
+                  type="button"
+                  [disabled]="i === 0"
+                  (click)="moveChoiceUp(i)"
+                >
+                  <mat-icon> arrow_upward </mat-icon>
+                </button>
+                <button
+                  mat-icon-button
+                  type="button"
+                  [disabled]="i === question.choices.length - 1"
+                  (click)="moveChoiceDown(i)"
+                >
+                  <mat-icon> arrow_downward </mat-icon>
+                </button>
+                <button mat-icon-button type="button" (click)="removeChoice(i)">
+                  <mat-icon> delete </mat-icon>
+                </button>
+              </div>
             </div>
+            <app-content-editor
+              [(content)]="choice.explanation"
+              [publicNoticeId]="data.publicNoticeId"
+              [placeholder]="'Digite a alternativa ' + choice.option + '...'"
+            >
+            </app-content-editor>
           </div>
-
-          <app-content-editor
-            [(content)]="choice.explanation"
-            [publicNoticeId]="question.publicNoticeId"
-            [placeholder]="'Digite a alternativa ' + choice.option + '...'"
-          >
-          </app-content-editor>
-        </div>
+        }
       </section>
     </mat-tab>
 
@@ -138,22 +132,21 @@
     <mat-tab label="Suporte de questões">
       <section class="section tab-section">
         <div class="support-list">
-          <label
-            class="support-item"
-            [class.support-item-selected]="isSupportSelected(support)"
-            *ngFor="let support of data.availableQuestionSupports"
-          >
-            <mat-checkbox [checked]="isSupportSelected(support)" (change)="toggleSupport(support)">
-            </mat-checkbox>
+          @for (support of data.availableQuestionSupports; track support.id) {
+            <label class="support-item" [class.support-item-selected]="isSupportSelected(support)">
+              <mat-checkbox
+                [checked]="isSupportSelected(support)"
+                (change)="toggleSupport(support)"
+              >
+              </mat-checkbox>
+              <mat-icon>description</mat-icon>
+              <span>{{ support.id }}</span>
+            </label>
+          }
 
-            <mat-icon>description</mat-icon>
-
-            <span>{{ support.id }}</span>
-          </label>
-
-          <div class="empty-support" *ngIf="!data.availableQuestionSupports?.length">
-            Nenhum suporte de questão disponível.
-          </div>
+          @if (!data.availableQuestionSupports?.length) {
+            <div class="empty-support">Nenhum suporte de questão disponível.</div>
+          }
         </div>
       </section>
     </mat-tab>

@@ -5,11 +5,7 @@ import { QuestionHeader } from '../question-header/question-header';
 import { ContentRender } from '../content-render/content-render';
 
 @Component({
-  imports: [
-    ...MATERIAL_MODULES,
-    QuestionHeader,
-    ContentRender
-  ],
+  imports: [...MATERIAL_MODULES, QuestionHeader, ContentRender],
   selector: 'app-question-render',
   styleUrl: './question-render.css',
   templateUrl: './question-render.html',
@@ -19,14 +15,12 @@ export class QuestionRender {
 
   selectedChoices = signal<string[]>([]);
 
-  hasSelection = computed(
-    () => this.selectedChoices().length > 0
-  );
+  hasSelection = computed(() => this.selectedChoices().length > 0);
 
   toggleChoice(option: string): void {
-    this.selectedChoices.update(selected => {
+    this.selectedChoices.update((selected) => {
       if (selected.includes(option)) {
-        return selected.filter(value => value !== option);
+        return selected.filter((value) => value !== option);
       }
 
       return [...selected, option];

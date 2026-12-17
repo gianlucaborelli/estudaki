@@ -1,4 +1,4 @@
-using Estudaki.Commons.Core.CQRS;
+﻿using Estudaki.Commons.Core.CQRS;
 using Estudaki.Modules.Questions.Application.Commands.CreateQuestionIssue;
 using Estudaki.Modules.Questions.Application.DTOs;
 using Estudaki.Modules.Questions.Application.Queries.GetFilterParameters;
@@ -7,6 +7,8 @@ using Estudaki.Modules.Questions.Application.Queries.SearchQuestions;
 using Estudaki.Modules.Questions.Domain.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Estudaki.Api.Security;
 
 namespace Estudaki.Api.Controllers;
 
@@ -20,6 +22,9 @@ public class QuestionsController (ICommandDispatcher commandDispatcher, IQueryDi
     [HttpGet]
     public async Task<IActionResult> GetQuestions([FromQuery] FilterParameters query)
     {
+        if (query.Page < 1)
+            return BadRequest("Page must be greater than or equal to 1.");
+
         var queryRequest = new SearchQuestionsPaginatedQuery(query);
         var result = await QueryDispatcher.DispatchAsync<SearchQuestionsPaginatedQuery, PagedResult<QuestionDto>>(queryRequest);
         return Ok(result);
@@ -43,6 +48,7 @@ public class QuestionsController (ICommandDispatcher commandDispatcher, IQueryDi
     }
 
     [HttpPost("{id}/issues")]
+    [EnableRateLimiting(RateLimitPolicies.PublicWrite)]
     public async Task<IActionResult> CreateIssue([FromRoute] string id, [FromBody] CreateQuestionIssueCommand command)
     {
         command.QuestionId = id;

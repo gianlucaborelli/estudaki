@@ -3,20 +3,17 @@ import { EducationLevel } from '../../modules/exams/models/education-level';
 
 @Pipe({
   name: 'educationLevel',
-  standalone: true
+  standalone: true,
 })
 export class EducationLevelPipe implements PipeTransform {
-
   private readonly labels: Record<EducationLevel, string> = {
     [EducationLevel.Elementary]: 'Ensino fundamental',
     [EducationLevel.HighSchool]: 'Ensino médio',
     [EducationLevel.Undergraduate]: 'Ensino superior',
-    [EducationLevel.Technical]: 'Ensino técnico'
+    [EducationLevel.Technical]: 'Ensino técnico',
   };
 
-  transform(
-    value: EducationLevel | null | undefined
-  ): string {
+  transform(value: EducationLevel | null | undefined): string {
     if (!value) {
       return 'Não definido';
     }

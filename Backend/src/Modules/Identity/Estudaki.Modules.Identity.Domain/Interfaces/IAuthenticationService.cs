@@ -1,4 +1,4 @@
-using Estudaki.Commons.Core.Models;
+﻿using Estudaki.Commons.Core.Models;
 using Estudaki.Modules.Identity.Domain.Entities;
 
 namespace Estudaki.Modules.Identity.Domain.Interfaces;
@@ -16,7 +16,7 @@ public interface IAuthenticationService
     /// <summary>
     /// Logout de um usuário, removendo seu cookie de autenticação.
     /// </summary>
-    Task LogoutAsync(ApplicationUser user, CancellationToken cancellationToken = default);
+    Task LogoutAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Registra um novo usuário.

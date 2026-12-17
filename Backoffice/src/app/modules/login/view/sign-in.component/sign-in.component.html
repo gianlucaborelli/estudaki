@@ -21,13 +21,18 @@
         />
       </mat-form-field>
 
+      @if (errorMessage()) {
+        <p class="login-error" role="alert">{{ errorMessage() }}</p>
+      }
+
       <button
         style="margin-top: 20px"
         (click)="login(userName.value, userPassword.value)"
+        [disabled]="isSubmitting()"
         mat-raised-button
         color="accent"
       >
-        Login
+        {{ isSubmitting() ? 'Entrando...' : 'Login' }}
       </button>
     </div>
   </mat-card-content>

@@ -41,7 +41,9 @@
     <File Path=".editorconfig" />
   </Folder>
   <Folder Name="/Tests/">
+    <Project Path="Tests/Estudaki.Modules.Identity.Tests/Estudaki.Modules.Identity.Tests.csproj" />
     <Project Path="Tests/Estudaki.Modules.Questions.Publication.Tests/Estudaki.Modules.Questions.Publication.Tests.csproj" />
+    <Project Path="Tests/Estudaki.Modules.Questions.Tests/Estudaki.Modules.Questions.Tests.csproj" />
   </Folder>
   <Folder Name="/Web/">
     <Project Path="Web/Estudaki.Api/Estudaki.Api.csproj" Id="4cc8b8e3-1578-4e47-99e7-37946a739093" />

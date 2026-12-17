@@ -70,9 +70,11 @@ jobs:
           cache: npm
           cache-dependency-path: Backoffice/package-lock.json
 
-      # npm install (não npm ci): o lockfile gerado no Windows nem sempre traz os
-      # bindings nativos opcionais de Linux do toolchain do Angular (ver Dockerfile).
-      - run: npm install
+      # Mesma versão do campo packageManager: o npm 10 do Node 22 diverge do lockfile
+      # gerado pelo npm 11 em dependências opcionais (ex.: @emnapi/runtime).
+      - run: npm install -g npm@11.6.2
+      - run: npm ci
+      - run: npm run lint
       - run: npm test -- --watch=false
       - run: npm run build
 

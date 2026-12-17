@@ -17,6 +17,6 @@ export class ContentRender {
 
   private readonly sanitizer = inject(DomSanitizer);
   readonly renderedContent = computed<SafeHtml>(() =>
-    this.sanitizer.bypassSecurityTrustHtml(this.content())
+    this.sanitizer.bypassSecurityTrustHtml(this.content()),
   );
 }
