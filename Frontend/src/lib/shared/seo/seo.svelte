@@ -21,7 +21,7 @@
 
 	const url = $derived(canonicalUrl ?? 'https://www.estudaki.com.br/');
 	const image = $derived(imageUrl ?? 'https://estudaki.com.br/favicon.ico');
-	
+
 	const jsonLdScript = $derived(
 		jsonLd ? `<${'script'} type="application/ld+json">${jsonLd}<${'/script'}>` : undefined
 	);

@@ -30,7 +30,7 @@
 					target: 'https://estudaki.com.br/questions?q={search_term_string}',
 					'query-input': 'required name=search_term_string'
 				}
-			}			
+			}
 		]
 	});
 </script>

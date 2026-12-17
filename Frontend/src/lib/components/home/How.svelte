@@ -1,8 +1,6 @@
 <script lang="ts">
-	import { Button} from 'flowbite-svelte';    
-	import {
-		ArrowRightOutline
-	} from 'flowbite-svelte-icons';
+	import { Button } from 'flowbite-svelte';
+	import { ArrowRightOutline } from 'flowbite-svelte-icons';
 </script>
 
 <section class="section how-section">
@@ -16,9 +14,8 @@
 			</h2>
 
 			<p>
-				O EstudaKi foi criado para tornar a prática mais simples. Escolha o
-				que deseja estudar, encontre questões relevantes e comece a testar
-				seus conhecimentos.
+				O EstudaKi foi criado para tornar a prática mais simples. Escolha o que deseja estudar,
+				encontre questões relevantes e comece a testar seus conhecimentos.
 			</p>
 
 			<Button href="/question" class="text-link">
@@ -33,9 +30,7 @@
 
 				<div>
 					<h3>Escolha o que estudar</h3>
-					<p>
-						Filtre por área, disciplina, instituição, prova ou assunto.
-					</p>
+					<p>Filtre por área, disciplina, instituição, prova ou assunto.</p>
 				</div>
 			</div>
 
@@ -44,9 +39,7 @@
 
 				<div>
 					<h3>Resolva questões</h3>
-					<p>
-						Teste seus conhecimentos com questões reais de diferentes provas.
-					</p>
+					<p>Teste seus conhecimentos com questões reais de diferentes provas.</p>
 				</div>
 			</div>
 
@@ -55,9 +48,7 @@
 
 				<div>
 					<h3>Aprenda com seus erros</h3>
-					<p>
-						Revise suas respostas e identifique onde precisa melhorar.
-					</p>
+					<p>Revise suas respostas e identifique onde precisa melhorar.</p>
 				</div>
 			</div>
 		</div>
@@ -66,15 +57,15 @@
 
 <style>
 	:global(body) {
-		overflow-x: hidden;        
+		overflow-x: hidden;
 		width: 100%;
-	}		
+	}
 
 	.section {
 		max-width: 1440px;
 		padding: 25px 24px;
-	}	
-	
+	}
+
 	.how-copy h2 {
 		margin: 0;
 		color: var(--text);
@@ -83,11 +74,10 @@
 		letter-spacing: -0.04em;
 		font-weight: 800;
 	}
-	
-	.how-copy h2 span
-	{
+
+	.how-copy h2 span {
 		color: var(--primary);
-	}		
+	}
 
 	.how-section {
 		background: var(--surface);
@@ -141,7 +131,7 @@
 		color: var(--text-muted);
 		font-size: 0.9rem;
 		line-height: 1.6;
-	}	
+	}
 
 	@media (max-width: 1000px) {
 		.how-content {
@@ -149,5 +139,4 @@
 			gap: 60px;
 		}
 	}
-
 </style>

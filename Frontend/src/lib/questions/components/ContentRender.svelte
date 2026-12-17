@@ -103,7 +103,7 @@
 	.question-content :global(.ql-formula) {
 		padding: 0 0.15rem;
 	}
-	
+
 	.question-content :global(.katex) {
 		font-size: 1em !important;
 	}
