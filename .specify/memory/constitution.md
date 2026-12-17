@@ -202,10 +202,16 @@ mesma major é livre; subir de major MUST ser registrado no plano da feature.
 ### Backoffice (painel administrativo)
 
 - **Stack**: Angular 22 (standalone components), Angular Material/CDK, SSR com
-  `@angular/ssr`, TipTap para edição de conteúdo, Vitest para testes.
+  `@angular/ssr`, Quill para edição de conteúdo, Vitest para testes, ESLint
+  (`angular-eslint`) e Prettier.
 - Organização MUST seguir `core/` (guards, interceptors, serviços globais), `shared/`
   (componentes, pipes, models reutilizáveis) e `modules/<feature>/{models,services,views}`.
-- `NgModule` MUST NOT ser introduzido; estado local SHOULD usar signals.
+- `NgModule` MUST NOT ser introduzido.
+- Estado local de componentes novos ou alterados MUST usar signals (`signal`, `computed`,
+  `input`, `output`). Componentes existentes migram quando seu estado ou sua lógica forem
+  modificados, sem migração em massa; ajustes mecânicos (formatação, lint) não exigem
+  migração.
+- Código MUST passar em `npm run lint` (Prettier + ESLint).
 - Acesso à API MUST passar por services do módulo; autenticação via interceptor e rotas
   protegidas por guards.
 
@@ -263,11 +269,12 @@ mesma major é livre; subir de major MUST ser registrado no plano da feature.
 ### Portões de Qualidade (antes do merge na `main`)
 
 Como todo push na `main` é implantado automaticamente, os itens abaixo MUST ser verificados
-antes do merge (localmente enquanto não houver CI de validação):
+antes do merge. O CI (`.github/workflows/deploy.yml`) executa os portões em todo Pull
+Request; o deploy só ocorre se todos passarem:
 
 1. **Backend**: `dotnet build Backend/src/EstudaKi.slnx` sem erros e `dotnet test` passando.
 2. **Frontend**: `npm run check`, `npm run lint` e `npm run build` passando.
-3. **Backoffice**: `npm run build` e `npm test` passando.
+3. **Backoffice**: `npm run lint`, `npm test` e `npm run build` passando.
 4. **Migrations**: aplicáveis a partir do estado atual de produção, sem perda de dados não
    planejada; migrations destrutivas MUST ser destacadas no PR.
 5. **Documentação**: novas variáveis de configuração, filas/eventos e comportamentos não
@@ -316,4 +323,4 @@ A versão segue versionamento semântico:
 - A constituição SHOULD ser revisada a cada trimestre, ou quando uma nova aplicação, módulo
   ou tecnologia for adicionada, para confirmar que as regras ainda refletem o projeto.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-16
+**Version**: 1.1.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-17
