@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 
 namespace Estudaki.Modules.Identity.Infrastructure.Middleware;
 
@@ -11,6 +12,13 @@ namespace Estudaki.Modules.Identity.Infrastructure.Middleware;
 public class SkipAuthenticationCookieMiddleware
 {
     private readonly RequestDelegate _next;
+    private static readonly HashSet<string> AuthenticationCookieNames =
+    [
+        IdentityConstants.ApplicationScheme,
+        IdentityConstants.ExternalScheme,
+        IdentityConstants.TwoFactorUserIdScheme,
+        IdentityConstants.TwoFactorRememberMeScheme
+    ];
 
     public SkipAuthenticationCookieMiddleware(RequestDelegate next)
     {
@@ -28,9 +36,20 @@ public class SkipAuthenticationCookieMiddleware
 
             if (allowAnonymous)
             {
-                // Remove cookies de autenticação para não serem validadas
-                // Isso previne chamadas desnecessárias ao banco de dados
-                context.Request.Headers.Remove("Cookie");
+                // Remove somente cookies de autenticação, preservando cookies funcionais
+                // utilizados por endpoints públicos, como os identificadores do Analytics.
+                var cookies = context.Request.Headers.Cookie
+                    .ToString()
+                    .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Where(cookie =>
+                    {
+                        var separatorIndex = cookie.IndexOf('=');
+                        return separatorIndex <= 0 ||
+                               !AuthenticationCookieNames.Contains(cookie[..separatorIndex].Trim());
+                    })
+                    .ToArray();
+
+                context.Request.Headers.Cookie = string.Join("; ", cookies);
             }
         }
 

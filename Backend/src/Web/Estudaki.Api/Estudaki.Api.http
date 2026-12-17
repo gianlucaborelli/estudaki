@@ -4,3 +4,8 @@ GET {{Estudaki.Api_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+### Publicar edital (requer autenticação de administrador ou backoffice)
+POST {{Estudaki.Api_HostAddress}}/api/exams/{{publicNoticeId}}/publication
+
+###

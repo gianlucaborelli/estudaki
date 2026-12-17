@@ -15,6 +15,8 @@ public class PublicNoticeDto
     public string? FileUrl { get; set; }
     public List<Exam> Exams { get; set; } = [];
     public int? QuestionCount { get; set; }
+    /// <summary>Questões sem aviso confirmado ao IndexNow (pendente, falhou ou nunca solicitado).</summary>
+    public int? QuestionsWithoutIndexNow { get; set; }
     public DateTime CreatedAt { get; set; }
 
 

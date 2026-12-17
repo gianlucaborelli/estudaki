@@ -5,6 +5,7 @@ namespace Estudaki.Modules.Questions.Domain.Repositories;
 
 public interface IPublicNoticeRepository : IRepository<PublicNotice>
 {
+    Task MarkPublishedAsync(string publicNoticeId, CancellationToken cancellationToken = default);
     Task<(List<PublicNotice> items, long totalItems)> GetPublicNoticesByFilters(int page, int pageSize, string? search, string? category, string? sortLabel, string? sortDirection);
     Task<List<PublicNotice>> GetByIds(List<string> ids);
     Task<List<PublicNotice>> GetPublicNoticesList();

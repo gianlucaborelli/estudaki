@@ -23,6 +23,18 @@ public class FakeQuestionRepository : InMemoryRepository<Question>, IQuestionRep
 
     public Task<List<(string QuestionId, DateTime CreatedAt)>> GetPublishedQuestionsForSitemapAsync() =>
         throw new NotSupportedException();
+
+    public Task<List<string>> PublishPublicNoticeQuestionsAsync(string publicNoticeId, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public Task MarkIndexNowPendingAsync(string questionId, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public Task SetIndexNowResultAsync(IReadOnlyCollection<string> questionIds, string status, int? httpStatus, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public Task<IReadOnlyDictionary<string, QuestionPublicationCount>> CountPublicationByPublicNoticeAsync(IReadOnlyCollection<string> publicNoticeIds, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
 }
 
 public class FakePublicNoticeRepository : InMemoryRepository<PublicNotice>, IPublicNoticeRepository
@@ -38,6 +50,9 @@ public class FakePublicNoticeRepository : InMemoryRepository<PublicNotice>, IPub
     public Task<PublicNotice> GetPublicNoticeByExamId(string examId) => throw new NotSupportedException();
 
     public Task<PublicNotice> GetByExamId(string examId) => throw new NotSupportedException();
+
+    public Task MarkPublishedAsync(string publicNoticeId, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
 }
 
 public class FakeQuestionSupportRepository : InMemoryRepository<QuestionSupport>, IQuestionSupportRepository

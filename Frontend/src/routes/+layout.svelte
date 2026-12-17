@@ -5,8 +5,14 @@
 	import favicon from '$lib/assets/favicon.ico';
 	import AppBar from '$lib/components/layout/AppBar.svelte';
 	import Footer from '$lib/components/layout/Footer.svelte';
+	import { onAnalyticsConsentChanged } from '$lib/analytics/analytics.service';
+	import { startCookieConsent } from '$lib/consent/cookie-consent';
 
 	let { children } = $props();
+
+	$effect(() => {
+		startCookieConsent(onAnalyticsConsentChanged);
+	});
 </script>
 
 <svelte:head>

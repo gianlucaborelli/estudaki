@@ -1,0 +1,55 @@
+dotnet ef database update -c AnalyticsDbContext -p ..\..\Modules\Analytics\Estudaki.Modules.Analytics.Infrastructure\Estudaki.Modules.Analytics.Infrastructure.csproj -s .\Estudaki.Api.csproj
+
+dotnet ef migrations add InitAnalytics -c AnalyticsDbContext -p ..\..\Modules\Analytics\Estudaki.Modules.Analytics.Infrastructure\Estudaki.Modules.Analytics.Infrastructure.csproj -s .\Estudaki.Api.csproj -o Migrations
+
+## Analytics
+
+Guia completo da feature (uso, variáveis de ambiente e script SQL):
+[`docs/031-analytics-indexnow-cookies`](docs/031-analytics-indexnow-cookies/README.md).
+
+- **Consentimento**: os cookies `visitor_id` e `session_id` só são criados para quem aceita cookies de
+  estatística no Frontend. Sem eles, visualizações e tentativas são gravadas sem sessão (`SessionId` null):
+  entram nas contagens por questão, mas não nas métricas de visitas nem na taxa de interação.
+- **Sessão**: expira após 30 minutos sem eventos; cada visualização ou tentativa renova a sessão e o cookie.
+- **Contexto**: visualizações na busca (`Search`) são impressões e aparecem separadas; o ranking de mais
+  vistas, o total de visualizações e a taxa de interação usam só a página da questão (`Direct`).
+- **Fuso**: períodos e agrupamentos por dia usam `America/Sao_Paulo`; o Backoffice envia datas locais.
+- **Recorrente**: visitante do período que já tinha vindo antes dele ou teve mais de uma sessão nele.
+- **Limites por IP**: `POST /api/analytics/session` 10/min; eventos 120/min.
+- **Migrations**: aplicadas à mão, como abaixo. `AnonymousEventsAndIndexes` torna `SessionId` opcional;
+  o `Down` dela falha se já houver eventos anônimos.
+
+## Mensageria (RabbitMQ)
+
+`ConnectionStrings:MessagingConnection` deve ser uma URI AMQP, por exemplo
+`amqp://usuario:senha@rabbitmq:5672/vhost` (ou `amqps://` com TLS). O formato antigo do EasyNetQ
+(`host=...;username=...`) não é mais aceito.
+
+A API conecta ao RabbitMQ sob demanda: ela sobe mesmo com o broker fora do ar, e o worker tenta assinar
+as filas de novo a cada 30 segundos. Cada assinante tem uma fila durável
+`[Event] {Evento} through the {Assinante}`; mensagens cujo processamento falha vão para
+`[Error] {fila}` com o erro no header `x-exception`.
+
+## Publicação de questões com IndexNow
+
+Ver também [`docs/031-analytics-indexnow-cookies`](docs/031-analytics-indexnow-cookies/README.md).
+
+Configure `IndexNow:ApiKey` e `IndexNow:Host` (domínio público, sem `https://`) e disponibilize o arquivo
+de verificação da chave na raiz do frontend público (`Frontend/static/{chave}.txt`).
+
+Ao publicar um edital (`POST /api/exams/{id}/publication`), o edital e todas as suas questões são
+publicados na hora e cada questão fica com o aviso ao IndexNow **pendente**. O aviso é enfileirado em
+lotes de até 1.000 URLs (`QuestionsIndexNowRequested`) e enviado pelo `QuestionsPublicationWorker`:
+
+- HTTP 200 ou 202: aviso **enviado** (`submitted`). A confirmação não garante a indexação.
+- Rede, timeout, 429 ou 5xx: até 2 novas tentativas (após 10 s e 1 min); depois, **falhou** (`failed`).
+- 400, 403, 422 ou falta de configuração: **falhou** sem novas tentativas.
+
+O status fica na questão (`IndexNowStatus`, `IndexNowUpdatedAt`, `IndexNowHttpStatus`). Se a fila estiver
+indisponível na publicação, a resposta traz `indexNowQueued: false` e as questões continuam publicadas
+com aviso pendente.
+
+No Backoffice, a lista de Provas mostra o total de questões e, para editais publicados, quantas estão sem
+aviso confirmado. Na toolbar da questão, o botão **Republicar**
+(`POST /api/exams/{id}/questions/{questionId}/indexnow`) publica a questão (útil para questões incluídas
+depois da publicação do edital) e reenvia o aviso. Publicar o edital de novo reenvia todas as questões.

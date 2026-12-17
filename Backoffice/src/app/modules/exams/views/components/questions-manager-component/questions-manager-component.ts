@@ -22,6 +22,7 @@ import { ContentRender } from '../../../../../shared/component/content-render/co
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { ImagePickerDialog } from '../image-picker-dialog/image-picker-dialog';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   imports: [
@@ -54,6 +55,8 @@ export class QuestionsManagerComponent implements OnChanges {
   private readonly dialog = inject(MatDialog);
 
   isLoading = false;
+  isResubmitting = signal(false);
+  indexNowMessage = signal<string | null>(null);
 
   questionDisplayedColumns = ['QuestionNumber', 'ChoicesCount', 'CorrectChoicesCount'];
 
@@ -267,6 +270,61 @@ export class QuestionsManagerComponent implements OnChanges {
 
   onQuestionRowClick(question: Question) {
     this.selectedQuestion = question;
+    this.indexNowMessage.set(null);
+  }
+
+  /** Edital publicado e questão ainda não publicada ou sem aviso confirmado pelo IndexNow. */
+  canResubmitToIndexNow(): boolean {
+    const question = this.selectedQuestion;
+    return (
+      !!this.publicNotice?.isPublished &&
+      !!question &&
+      (!question.isPublished || question.indexNowStatus !== 'submitted')
+    );
+  }
+
+  resubmitToIndexNow(): void {
+    const question = this.selectedQuestion;
+    if (!this.publicNotice || !question || !this.canResubmitToIndexNow() || this.isResubmitting()) {
+      return;
+    }
+
+    this.isResubmitting.set(true);
+    this.indexNowMessage.set(null);
+    this.examService
+      .resubmitQuestionToIndexNow(this.publicNotice.id, question.questionId)
+      .subscribe({
+        next: () => {
+          question.isPublished = true;
+          question.indexNowStatus = 'pending';
+          this.isResubmitting.set(false);
+          this.indexNowMessage.set('Questão publicada e reenviada ao IndexNow.');
+        },
+        error: (error: HttpErrorResponse) => {
+          this.isResubmitting.set(false);
+          this.indexNowMessage.set(
+            typeof error.error === 'string' && error.error
+              ? error.error
+              : 'Não foi possível reenviar a questão ao IndexNow.',
+          );
+        },
+      });
+  }
+
+  indexNowStatusLabel(question: Question): string {
+    if (!question.isPublished) {
+      return 'Não publicada';
+    }
+    switch (question.indexNowStatus) {
+      case 'submitted':
+        return 'IndexNow confirmado';
+      case 'pending':
+        return 'Aviso ao IndexNow pendente';
+      case 'failed':
+        return 'Aviso ao IndexNow falhou';
+      default:
+        return 'IndexNow não avisado';
+    }
   }
 
   async addImage() {

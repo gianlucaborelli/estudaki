@@ -4,20 +4,42 @@
 	import ContentRender from './ContentRender.svelte';
 
 	import QuestionHeader from './QuestionHeader.svelte';
+	import {
+		trackQuestionAttempt,
+		trackQuestionView,
+		type QuestionViewContext
+	} from '$lib/analytics/analytics.service';
 
 	type Props = {
 		question: Question;
 		class?: string;
+		viewContext?: QuestionViewContext;
 	};
 
-	let { question, class: className = '' }: Props = $props();
+	let { question, class: className = '', viewContext = 'Direct' }: Props = $props();
 	let selectedChoices = $state<string[]>([]);
+	let attemptSent = $state(false);
 	let hasSelection = $derived(selectedChoices.length > 0);
 
 	$effect(() => {
 		void question.questionId;
 		selectedChoices = [];
+		attemptSent = false;
 	});
+
+	$effect(() => {
+		const questionId = question.questionId;
+		if (questionId) {
+			trackQuestionView(questionId, viewContext);
+		}
+	});
+
+	function handleChoiceChange(option: string) {
+		if (!attemptSent && selectedChoices.includes(option)) {
+			attemptSent = true;
+			trackQuestionAttempt(question.questionId, option);
+		}
+	}
 </script>
 
 <div class={`question-card ${className}`}>
@@ -46,7 +68,12 @@
 				class:choice-incorrect={hasSelection && !choice.isCorrect}
 				class="choice"
 			>
-				<input type="checkbox" value={choice.option} bind:group={selectedChoices} />
+				<input
+					type="checkbox"
+					value={choice.option}
+					bind:group={selectedChoices}
+					onchange={() => handleChoiceChange(choice.option)}
+				/>
 				<span class="choice-option" aria-hidden="true">{choice.option}</span>
 				<ContentRender content={choice.explanation} />
 			</label>

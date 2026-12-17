@@ -1,0 +1,285 @@
+<section class="dashboard">
+  <div class="page-header">
+    <div>
+      <h1>Analytics</h1>
+      <p>Visão geral do uso anônimo do EstudaKi.</p>
+    </div>
+    <div class="filters">
+      <mat-form-field appearance="outline">
+        <mat-label>Período</mat-label>
+        <mat-select [(ngModel)]="period" (selectionChange)="onPeriodChanged()">
+          <mat-option value="7">Últimos 7 dias</mat-option>
+          <mat-option value="30">Últimos 30 dias</mat-option>
+          <mat-option value="90">Últimos 90 dias</mat-option>
+          <mat-option value="all">Todo o período</mat-option>
+          <mat-option value="custom">Personalizado</mat-option>
+        </mat-select>
+      </mat-form-field>
+      @if (period === 'custom') {
+        <mat-form-field appearance="outline">
+          <mat-label>De</mat-label>
+          <input matInput type="date" [(ngModel)]="from" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Até</mat-label>
+          <input matInput type="date" [(ngModel)]="to" />
+        </mat-form-field>
+        <button mat-flat-button color="primary" (click)="load()">Aplicar</button>
+      }
+    </div>
+  </div>
+
+  @if (loading()) {
+    <mat-card class="state-card">Carregando dados de Analytics...</mat-card>
+  } @else if (error()) {
+    <mat-card class="state-card error">{{ error() }}</mat-card>
+  } @else {
+    <mat-tab-group [(selectedIndex)]="activeTab">
+      <mat-tab label="Visitas">
+        @if (visits(); as data) {
+          <div class="cards">
+            <mat-card
+              ><span>Visitantes únicos</span><strong>{{ data.uniqueVisitors }}</strong></mat-card
+            >
+            <mat-card
+              ><span>Total de sessões</span><strong>{{ data.totalSessions }}</strong></mat-card
+            >
+            <mat-card
+              ><span>Novos visitantes</span><strong>{{ data.newVisitors }}</strong></mat-card
+            >
+            <mat-card
+              ><span>Visitantes recorrentes</span
+              ><strong>{{ data.returningVisitors }}</strong></mat-card
+            >
+          </div>
+          <div class="cards compact">
+            <mat-card
+              ><span>Média de sessões por visitante</span
+              ><strong>{{ formatNumber(data.averageSessionsPerVisitor) }}</strong></mat-card
+            >
+            <mat-card
+              ><span>Percentual recorrente</span
+              ><strong>{{ formatNumber(data.returningVisitorPercentage) }}%</strong></mat-card
+            >
+            <mat-card
+              ><span>Média de visualizações por sessão</span
+              ><strong>{{ formatNumber(data.averageViewsPerSession) }}</strong></mat-card
+            >
+          </div>
+          <div class="chart-grid">
+            <mat-card class="chart-card">
+              <h2>Visitantes e sessões por dia</h2>
+              @if (data.visitorsByDay.length === 0) {
+                <p class="empty">Sem dados no período.</p>
+              } @else {
+                <div class="bars">
+                  @for (item of data.visitorsByDay; track item.date) {
+                    <div class="bar-group">
+                      <div
+                        class="bar visitors"
+                        [style.height.%]="
+                          (item.count / max(data.visitorsByDay.map((x) => x.count))) * 100
+                        "
+                      ></div>
+                      <small>{{ item.date | date: 'dd/MM' }}</small>
+                      <b>{{ item.count }}</b>
+                    </div>
+                  }
+                </div>
+                <div class="daily-lines">
+                  @for (item of data.sessionsByDay; track item.date) {
+                    <div class="horizontal-row">
+                      <span>{{ item.date | date: 'dd/MM' }}</span
+                      ><strong>{{ item.count }}</strong>
+                      <div
+                        class="horizontal-bar sessions"
+                        [style.width.%]="
+                          (item.count / max(data.sessionsByDay.map((x) => x.count))) * 100
+                        "
+                      ></div>
+                    </div>
+                  }
+                </div>
+                <p class="legend">
+                  <span class="dot visitors"></span> Visitantes
+                  <span class="dot sessions"></span> Sessões
+                </p>
+              }
+            </mat-card>
+            <mat-card class="chart-card">
+              <h2>Distribuição de sessões por visitante</h2>
+              @if (data.sessionsPerVisitor.length === 0) {
+                <p class="empty">Sem dados no período.</p>
+              } @else {
+                @for (item of data.sessionsPerVisitor; track item.sessionCount) {
+                  <div class="horizontal-row">
+                    <span>{{ item.sessionCount }} sessão(ões)</span
+                    ><strong>{{ item.visitorCount }}</strong>
+                    <div
+                      class="horizontal-bar"
+                      [style.width.%]="
+                        (item.visitorCount /
+                          max(data.sessionsPerVisitor.map((x) => x.visitorCount))) *
+                        100
+                      "
+                    ></div>
+                  </div>
+                }
+              }
+            </mat-card>
+          </div>
+        }
+      </mat-tab>
+      <mat-tab label="Questões">
+        @if (questions(); as data) {
+          <div class="cards">
+            <mat-card matTooltip="Aberturas da página da questão"
+              ><span>Visualizações da questão</span><strong>{{ data.totalViews }}</strong></mat-card
+            >
+            <mat-card matTooltip="Questões exibidas na listagem da busca; não entram no ranking"
+              ><span>Impressões na busca</span
+              ><strong>{{ data.searchImpressions }}</strong></mat-card
+            >
+            <mat-card
+              ><span>Tentativas</span><strong>{{ data.totalAttempts }}</strong></mat-card
+            >
+            <mat-card
+              ><span>Questões visualizadas</span
+              ><strong>{{ data.distinctViewedQuestions }}</strong></mat-card
+            >
+            <mat-card
+              ><span>Questões respondidas</span
+              ><strong>{{ data.distinctAttemptedQuestions }}</strong></mat-card
+            >
+            <mat-card
+              matTooltip="Das questões abertas em uma sessão, quantas foram respondidas nela (só visitantes que aceitaram cookies)"
+              ><span>Taxa de interação</span
+              ><strong>{{ formatNumber(data.interactionRate) }}%</strong></mat-card
+            >
+          </div>
+          <div class="chart-grid">
+            <mat-card class="chart-card">
+              <h2>Visualizações e tentativas por dia</h2>
+              @if (data.viewsByDay.length === 0 && data.attemptsByDay.length === 0) {
+                <p class="empty">Sem dados no período.</p>
+              } @else {
+                @for (item of data.viewsByDay; track item.date) {
+                  <div class="horizontal-row">
+                    <span>{{ item.date | date: 'dd/MM' }}</span
+                    ><strong>{{ item.count }}</strong>
+                    <div
+                      class="horizontal-bar views"
+                      [style.width.%]="
+                        (item.count / max(data.viewsByDay.map((x) => x.count))) * 100
+                      "
+                    ></div>
+                  </div>
+                }
+                @for (item of data.attemptsByDay; track item.date) {
+                  <div class="horizontal-row">
+                    <span>{{ item.date | date: 'dd/MM' }}</span
+                    ><strong>{{ item.count }}</strong>
+                    <div
+                      class="horizontal-bar attempts"
+                      [style.width.%]="
+                        (item.count / max(data.attemptsByDay.map((x) => x.count))) * 100
+                      "
+                    ></div>
+                  </div>
+                }
+                <p class="legend">
+                  <span class="dot visitors"></span> Visualizações
+                  <span class="dot sessions"></span> Tentativas
+                </p>
+              }
+            </mat-card>
+          </div>
+          <div class="ranking-grid">
+            <mat-card>
+              <h2>Top 10 questões mais visualizadas</h2>
+              <ng-container
+                *ngTemplateOutlet="ranking; context: { $implicit: data.topViewed }"
+              ></ng-container>
+            </mat-card>
+            <mat-card>
+              <h2>Top 10 questões mais respondidas e alternativas</h2>
+              <ng-container
+                *ngTemplateOutlet="attemptedRanking; context: { $implicit: data.topAttempted }"
+              ></ng-container>
+            </mat-card>
+          </div>
+        }
+      </mat-tab>
+    </mat-tab-group>
+  }
+</section>
+
+<ng-template #ranking let-items>
+  @if (items.length === 0) {
+    <p class="empty">Sem dados no período.</p>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Questão</th>
+            <th>Ano</th>
+            <th>Categoria</th>
+            <th>Banca</th>
+            <th>Instituição</th>
+            <th>Disciplina</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of items; track item.questionId) {
+            <tr>
+              <td>{{ item.position }}</td>
+              <td>{{ item.questionId }}</td>
+              <td>{{ item.year || '-' }}</td>
+              <td>{{ item.examCategory || '-' }}</td>
+              <td>{{ item.examinerOrganization || '-' }}</td>
+              <td>{{ item.contractingOrganization || '-' }}</td>
+              <td>{{ item.area || '-' }}</td>
+              <td>
+                <strong>{{ item.count }}</strong>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</ng-template>
+
+<ng-template #attemptedRanking let-items>
+  @if (items.length === 0) {
+    <p class="empty">Sem dados no período.</p>
+  } @else {
+    <div class="attempted-list">
+      @for (item of items; track item.questionId) {
+        <article class="attempted-question">
+          <div class="attempted-header">
+            <strong>#{{ item.position }} · {{ item.questionId }}</strong>
+            <span
+              >{{ item.count }} tentativa(s) · {{ item.correctCount || 0 }} acerto(s) ({{
+                formatNumber(item.correctPercentage || 0)
+              }}%)</span
+            >
+          </div>
+          @for (answer of item.answers || []; track answer.optionSelected) {
+            <div class="answer-row" [class.correct]="answer.isCorrect">
+              <span>{{ answer.optionSelected }}{{ answer.isCorrect ? ' (correta)' : '' }}</span>
+              <strong>{{ answer.count }}</strong>
+              <div
+                class="horizontal-bar attempts"
+                [style.width.%]="(answer.count / max(item.answers!.map((x) => x.count))) * 100"
+              ></div>
+            </div>
+          }
+        </article>
+      }
+    </div>
+  }
+</ng-template>

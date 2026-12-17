@@ -178,7 +178,7 @@
 		/>
 
 		{#each data.items as question (question.questionId)}
-			<QuestionRender class="question" {question} />
+			<QuestionRender class="question" {question} viewContext="Search" />
 		{/each}
 
 		<Pagination

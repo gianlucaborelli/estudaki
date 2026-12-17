@@ -26,6 +26,7 @@ export class ExamList implements AfterViewInit {
     'Year',
     'Number',
     'ExamCategory',
+    'Questions',
     'IsReviewed',
     'IsPublished',
     'actions',

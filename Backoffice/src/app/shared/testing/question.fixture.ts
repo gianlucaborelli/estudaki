@@ -21,6 +21,7 @@ export function buildQuestion(overrides: Partial<Question> = {}): Question {
     answerKeyUrl: '',
     isNullified: false,
     isPublished: false,
+    indexNowStatus: null,
     questionNumber: 1,
     questionType: QuestionType.MultipleChoice,
     mainArea: 'Direito Constitucional',

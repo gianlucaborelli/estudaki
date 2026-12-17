@@ -9,6 +9,7 @@ using Estudaki.Modules.Questions.Application.Queries.GetQuestionSupportsByPublic
 using Estudaki.Modules.Questions.Domain.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using MongoDB.Bson;
 
 namespace Estudaki.Api.Controllers.Backoffice;
 
@@ -19,6 +20,53 @@ public class ExamsController(ICommandDispatcher commandDispatcher, IQueryDispatc
 {
     private readonly ICommandDispatcher _commandDispatcher = commandDispatcher;
     private readonly IQueryDispatcher _queryDispatcher = queryDispatcher;
+
+    /// <summary>
+    /// Publica o edital e todas as suas questões; o aviso ao IndexNow é enfileirado em seguida.
+    /// <c>indexNowQueued = false</c> indica que a fila estava indisponível: as questões ficam publicadas
+    /// com aviso pendente e podem ser reenviadas individualmente.
+    /// </summary>
+    [HttpPost("{publicNoticeId}/publication")]
+    [ProducesResponseType<PublishPublicNoticeResponse>(StatusCodes.Status202Accepted)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> PublishPublicNotice([FromRoute] string publicNoticeId, CancellationToken cancellationToken)
+    {
+        if (!ObjectId.TryParse(publicNoticeId, out _)) return NotFound();
+        var result = await _commandDispatcher.DispatchAsync<PublishPublicNoticeCommand, PublishPublicNoticeResult>(
+            new PublishPublicNoticeCommand(publicNoticeId), cancellationToken);
+        return result.Found
+            ? Accepted(new PublishPublicNoticeResponse(result.QuestionCount, result.IndexNowQueued))
+            : NotFound();
+    }
+
+    /// <summary>
+    /// Publica (se preciso) a questão de um edital já publicado e reenvia o aviso ao IndexNow.
+    /// </summary>
+    [HttpPost("{publicNoticeId}/questions/{questionId}/indexnow")]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> ResubmitQuestionToIndexNow(
+        [FromRoute] string publicNoticeId,
+        [FromRoute] string questionId,
+        CancellationToken cancellationToken)
+    {
+        if (!ObjectId.TryParse(questionId, out _)) return NotFound();
+        var result = await _commandDispatcher.DispatchAsync<ResubmitQuestionToIndexNowCommand, ResubmitQuestionToIndexNowResult>(
+            new ResubmitQuestionToIndexNowCommand(questionId), cancellationToken);
+        return result switch
+        {
+            ResubmitQuestionToIndexNowResult.Queued => Accepted(),
+            ResubmitQuestionToIndexNowResult.NotFound => NotFound(),
+            ResubmitQuestionToIndexNowResult.NoticeNotPublished =>
+                Conflict("O edital da questão ainda não foi publicado."),
+            ResubmitQuestionToIndexNowResult.AlreadySubmitted =>
+                Conflict("O IndexNow já confirmou o recebimento desta questão."),
+            _ => StatusCode(StatusCodes.Status503ServiceUnavailable,
+                "A questão foi publicada, mas a fila do IndexNow está indisponível. Tente novamente mais tarde.")
+        };
+    }
 
     [HttpGet]
     public async Task<IActionResult> GetPublicNotices([FromQuery] GetPublicNoticeListQuery query)
@@ -139,3 +187,5 @@ public class ExamsController(ICommandDispatcher commandDispatcher, IQueryDispatc
         return Ok(result);
     }
 }
+
+public sealed record PublishPublicNoticeResponse(int QuestionCount, bool IndexNowQueued);

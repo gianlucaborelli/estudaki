@@ -3,6 +3,7 @@
     <Project Path="Core/Estudaki.Commons.Core/Estudaki.Commons.Core.csproj" />
   </Folder>
   <Folder Name="/Infrastructure/">
+    <Project Path="Estudaki.Infrastructure.Messaging/Estudaki.Infrastructure.Messaging.csproj" Id="b7977025-d1c1-4c60-940c-c9abea7b93b5" />
     <Project Path="Infrastructure/Estudaki.Infrastructure.Crosscutting/Estudaki.Infrastructure.Crosscutting.csproj" />
     <Project Path="Infrastructure/Estudaki.Infrastructure.Observability/Estudaki.Infrastructure.Observability.csproj" />
   </Folder>
@@ -12,6 +13,11 @@
     <Project Path="Modules/AI/Estudaki.Modules.Ai.Application/Estudaki.Modules.Ai.Application.csproj" />
     <Project Path="Modules/AI/Estudaki.Modules.Ai.Domain/Estudaki.Modules.Ai.Domain.csproj" />
     <Project Path="Modules/AI/Estudaki.Modules.Ai.Infrastructure/Estudaki.Modules.Ai.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/Modules/Analytics/">
+    <Project Path="Modules/Analytics/Estudaki.Modules.Analytics.Application/Estudaki.Modules.Analytics.Application.csproj" />
+    <Project Path="Modules/Analytics/Estudaki.Modules.Analytics.Domain/Estudaki.Modules.Analytics.Domain.csproj" />
+    <Project Path="Modules/Analytics/Estudaki.Modules.Analytics.Infrastructure/Estudaki.Modules.Analytics.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/Modules/Comunications/">
     <Project Path="Modules/Comunications/Estudaki.Modules.Comunications.Application/Estudaki.Modules.Comunications.Application.csproj" />
@@ -25,15 +31,19 @@
     <Project Path="Modules/Identity/Estudaki.Modules.Identity.Infrastructure/Estudaki.Modules.Identity.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/Modules/Questions/">
+    <Project Path="Modules/Questions/Estudaki.Modules.Questions.Adapter.IndexNow/Estudaki.Modules.Questions.Adapter.IndexNow.csproj" />
     <Project Path="Modules/Questions/Estudaki.Modules.Questions.Application/Estudaki.Modules.Questions.Application.csproj" />
     <Project Path="Modules/Questions/Estudaki.Modules.Questions.Domain/Estudaki.Modules.Questions.Domain.csproj" />
     <Project Path="Modules/Questions/Estudaki.Modules.Questions.Infrastructure/Estudaki.Modules.Questions.Infrastructure.csproj" />
+    <Project Path="Modules/Questions/Estudaki.Modules.Questions.WorkerService/Estudaki.Modules.Questions.WorkerService.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
   </Folder>
   <Folder Name="/Tests/">
+    <Project Path="Tests/Estudaki.Modules.Analytics.Tests/Estudaki.Modules.Analytics.Tests.csproj" />
     <Project Path="Tests/Estudaki.Modules.Identity.Tests/Estudaki.Modules.Identity.Tests.csproj" />
+    <Project Path="Tests/Estudaki.Modules.Questions.Publication.Tests/Estudaki.Modules.Questions.Publication.Tests.csproj" />
     <Project Path="Tests/Estudaki.Modules.Questions.Tests/Estudaki.Modules.Questions.Tests.csproj" />
   </Folder>
   <Folder Name="/Web/">

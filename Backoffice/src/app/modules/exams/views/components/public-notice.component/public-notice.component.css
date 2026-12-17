@@ -15,6 +15,10 @@
   gap: 0.25rem;
 }
 
+.publication-message {
+  margin: 1rem 1.5rem 0;
+}
+
 .public-notice-content {
   display: flex;
   flex-direction: column;

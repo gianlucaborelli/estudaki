@@ -8,7 +8,13 @@ namespace Estudaki.Modules.Questions.Domain.Entities;
 public class Question : Entity
 {
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;    
-    public bool IsPublished { get; set; } = false;  
+    public bool IsPublished { get; set; } = false;
+
+    /// <summary>Situação do aviso ao IndexNow (<see cref="ValueObjects.IndexNowStatus"/>); null se nunca solicitado.</summary>
+    public string? IndexNowStatus { get; set; }
+    public DateTime? IndexNowUpdatedAt { get; set; }
+    /// <summary>Último status HTTP devolvido pelo IndexNow (null em falha de rede ou configuração).</summary>
+    public int? IndexNowHttpStatus { get; set; }
     public string Type { get; set; } = QuestionType.MultipleChoice;
     public string MainArea { get; set; } = string.Empty;
     public string[] SubAreas { get; set; } = [];

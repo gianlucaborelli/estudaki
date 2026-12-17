@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { showCookiePreferences } from '$lib/consent/cookie-consent';
 </script>
 
 <!-- FOOTER -->
@@ -30,6 +31,9 @@
 				<span>EstudaKi</span>
 				<!-- <a href={resolve('/about')}>Sobre</a> -->
 				<a href={resolve('/contact')}>Contato</a>
+				<button type="button" class="footer-link-button" onclick={showCookiePreferences}>
+					Preferências de cookies
+				</button>
 			</div>
 		</div>
 	</div>
@@ -103,8 +107,20 @@
 		text-decoration: none;
 	}
 
-	.footer-links a:hover {
+	.footer-links a:hover,
+	.footer-link-button:hover {
 		color: var(--primary);
+	}
+
+	.footer-link-button {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--text-muted);
+		font: inherit;
+		font-size: 0.85rem;
+		text-align: left;
+		cursor: pointer;
 	}
 
 	.footer-bottom {

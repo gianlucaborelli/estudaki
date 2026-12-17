@@ -34,3 +34,17 @@ export const guestGuard: CanActivateFn = () => {
     })
   );
 };
+
+export const backofficeGuard: CanActivateFn = () => {
+  const authService = inject(AuthService);
+  const router = inject(Router);
+
+  return authService.checkAuth().pipe(
+    map((isAuthenticated) => {
+      const roles = authService.currentUser()?.roles ?? [];
+      return isAuthenticated && roles.some((role) => role === 'Admin' || role === 'Backoffice')
+        ? true
+        : router.createUrlTree(['/']);
+    })
+  );
+};

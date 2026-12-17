@@ -5,8 +5,10 @@ using Estudaki.Commons.Core.Data.Context;
 using Estudaki.Commons.Core.Storage;
 using Estudaki.Infrastructure.Crosscutting.Storage;
 using Estudaki.Modules.Ai.Infrastructure;
+using Estudaki.Modules.Analytics.Infrastructure.Extensions;
 using Estudaki.Modules.Comunications.Infrastructure.Extensions;
 using Estudaki.Modules.Identity.Infrastructure;
+using Estudaki.Infrastructure.Messaging;
 using Estudaki.Modules.Questions.Infrastructure.Extensions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -47,6 +49,8 @@ public static class ConfigureExtensions
         services.AddScoped<IMongoContext, MongoContext>();
         services.AddCQRS();
 
+        services.AddMessageBus(configuration);
+
         // Storage S3
         services.Configure<StorageSettings>(configuration.GetSection(StorageSettings.SectionName));
         services.AddSingleton(sp =>
@@ -74,6 +78,7 @@ public static class ConfigureExtensions
 
         // Modules
         services.AddQuestionsModule(configuration);
+        services.AddAnalyticsModule(configuration);
         services.AddComunicationsInfrastructure();
         //services.AddIdentityModule(configuration);  
         services.AddAiModule(configuration);

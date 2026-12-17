@@ -14,6 +14,16 @@ public class PublicNoticeRepository : MongoRepositoryBase<PublicNotice>, IPublic
     {
     }
 
+    public async Task MarkPublishedAsync(string publicNoticeId, CancellationToken cancellationToken = default)
+    {
+        var result = await DbSet.UpdateOneAsync(
+            Builders<PublicNotice>.Filter.Eq(notice => notice.Id, publicNoticeId),
+            Builders<PublicNotice>.Update.Set(notice => notice.IsPublished, true),
+            cancellationToken: cancellationToken);
+        if (result.MatchedCount == 0)
+            throw new InvalidOperationException($"Edital {publicNoticeId} não encontrado para publicação.");
+    }
+
     public async Task<List<PublicNotice>> GetPublicNoticesList()
     {
         return await DbSet.Find(_ => true).ToListAsync();

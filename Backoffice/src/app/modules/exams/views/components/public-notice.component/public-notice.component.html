@@ -36,7 +36,26 @@
     >
       <mat-icon>fact_check</mat-icon>
     </button>
+
+    <button
+      mat-icon-button
+      [matTooltip]="
+        publicNotice?.isPublished ? 'Solicitar publicação novamente' : 'Publicar edital'
+      "
+      [attr.aria-label]="
+        publicNotice?.isPublished ? 'Solicitar publicação novamente' : 'Publicar edital'
+      "
+      matTooltipPosition="above"
+      [disabled]="!publicNotice || isPublishing()"
+      (click)="publishPublicNotice()"
+    >
+      <mat-icon>publish</mat-icon>
+    </button>
   </mat-toolbar>
+
+  @if (publicationMessage()) {
+    <p class="publication-message" role="status">{{ publicationMessage() }}</p>
+  }
 
   <!-- Informações -->
   <div class="public-notice-content">

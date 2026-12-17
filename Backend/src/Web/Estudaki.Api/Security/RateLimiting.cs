@@ -16,6 +16,12 @@ public static class RateLimitPolicies
 
     /// <summary>Anonymous writes (contact, question issues): 3 per minute per client.</summary>
     public const string PublicWrite = "public-write";
+
+    /// <summary>Analytics session creation: 10 per minute per client.</summary>
+    public const string AnalyticsSession = "analytics-session";
+
+    /// <summary>Analytics events (views, attempts): 120 per minute per client.</summary>
+    public const string AnalyticsEvents = "analytics-events";
 }
 
 public static class RateLimitingExtensions
@@ -34,6 +40,8 @@ public static class RateLimitingExtensions
 
             options.AddPolicy(RateLimitPolicies.Login, context => PerClient(context, permitLimit: 5));
             options.AddPolicy(RateLimitPolicies.PublicWrite, context => PerClient(context, permitLimit: 3));
+            options.AddPolicy(RateLimitPolicies.AnalyticsSession, context => PerClient(context, permitLimit: 10));
+            options.AddPolicy(RateLimitPolicies.AnalyticsEvents, context => PerClient(context, permitLimit: 120));
 
             options.OnRejected = async (context, cancellationToken) =>
             {

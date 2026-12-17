@@ -1,0 +1,4 @@
+.indexnow-pending {
+  color: var(--mat-sys-error);
+  white-space: nowrap;
+}

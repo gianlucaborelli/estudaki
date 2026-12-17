@@ -10,6 +10,7 @@ using Estudaki.Modules.Questions.Application.Queries.GetPublicNoticeList;
 using Estudaki.Modules.Questions.Application.Queries.GetQuestionById;
 using Estudaki.Modules.Questions.Application.Queries.GetQuestionsByExamId;
 using Estudaki.Modules.Questions.Application.Queries.GetQuestionsByPublicNoticeId;
+using Estudaki.Modules.Questions.Application.Queries.GetQuestionsAnalyticsMetadata;
 using Estudaki.Modules.Questions.Application.Queries.GetQuestionSupportsByPublicNoticeId;
 using Estudaki.Modules.Questions.Application.Queries.SearchQuestions;
 using Estudaki.Modules.Questions.Domain.Repositories;
@@ -39,7 +40,7 @@ public static class ServiceCollectionExtensions
 
         var postgresConnectionString = configuration.GetConnectionString("PostgresConnection")
             ?? throw new InvalidOperationException("Connection string 'PostgresConnection' not found.");
-        services.AddDbContextFactory<QuestionsDbContext>(options =>
+        services.AddDbContext<QuestionsDbContext>(options =>
             options.UseNpgsql(postgresConnectionString));
         services.AddScoped<IAreaRepository, AreaRepository>();
 
@@ -56,6 +57,7 @@ public static class ServiceCollectionExtensions
         services.AddCQRSHandlers(typeof(GetQuestionsByPublicNoticeIdQueryHandler).Assembly);
         services.AddCQRSHandlers(typeof(GetAreasPaginatedQueryHandler).Assembly);
         services.AddCQRSHandlers(typeof(GetAllQuestionsQueryHandler).Assembly);
+        services.AddCQRSHandlers(typeof(GetQuestionsAnalyticsMetadataQueryHandler).Assembly);
 
         services.AddCQRSHandlers(typeof(AddExistingQuestionIntoExamCommandHandler).Assembly);
         services.AddCQRSHandlers(typeof(CreateQuestionCommandHandler).Assembly);

@@ -6,5 +6,6 @@ export interface LoginModel {
 export interface UserMeModel {
   isAuthenticated: boolean;
   userId?: string;
+  roles?: string[];
   [key: string]: unknown;
 }
