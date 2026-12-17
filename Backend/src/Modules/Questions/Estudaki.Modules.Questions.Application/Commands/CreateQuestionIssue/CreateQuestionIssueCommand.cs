@@ -26,7 +26,9 @@ public class CreateQuestionIssueCommandValidator : AbstractValidator<CreateQuest
         RuleFor(x => x.UserName).NotEmpty()
             .WithMessage("O nome do usuário é obrigatório.");
         RuleFor(x => x.UserEmail).NotEmpty()
-            .WithMessage("O email do usuário é obrigatório.");
+            .WithMessage("O email do usuário é obrigatório.")
+            .EmailAddress()
+            .WithMessage("O email do usuário é inválido.");
         RuleFor(x => x.Type).NotEmpty()
             .WithMessage("O tipo da questão é obrigatório.");
         RuleFor(x => x.Description).NotEmpty()

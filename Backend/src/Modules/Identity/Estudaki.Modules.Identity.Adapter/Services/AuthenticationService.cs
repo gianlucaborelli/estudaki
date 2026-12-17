@@ -1,4 +1,4 @@
-using Estudaki.Commons.Core.Models;
+﻿using Estudaki.Commons.Core.Models;
 using Estudaki.Modules.Identity.Domain.Entities;
 using Estudaki.Modules.Identity.Domain.Interfaces;
 using Microsoft.AspNetCore.Identity;
@@ -27,18 +27,22 @@ public class AuthenticationService : IAuthenticationService
     public async Task<ServiceResponse<LoginResult>> LoginAsync(string email, string password, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
-            return ServiceResponse<LoginResult>.Fail("Email or password is empty");
-                
+            return ServiceResponse<LoginResult>.Fail(AuthErrorCodes.InvalidCredentials);
+
         var user = await _userManager.FindByEmailAsync(email);
         if (user == null)
-            return ServiceResponse<LoginResult>.Fail("Email or password invalid");
+            return ServiceResponse<LoginResult>.Fail(AuthErrorCodes.InvalidCredentials);
 
-        var result = await _signInManager.CheckPasswordSignInAsync(user, password, lockoutOnFailure: false);
+        // Failed passwords count towards lockout (IdentityOptions.Lockout).
+        var result = await _signInManager.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
+        if (result.IsLockedOut)
+            return ServiceResponse<LoginResult>.Fail(AuthErrorCodes.LockedOut);
+
         if (!result.Succeeded)
-            return ServiceResponse<LoginResult>.Fail("Email or password invalid");
+            return ServiceResponse<LoginResult>.Fail(AuthErrorCodes.InvalidCredentials);
 
         if (!user.EmailConfirmed)
-            return ServiceResponse<LoginResult>.Fail("Email is not confirmed");
+            return ServiceResponse<LoginResult>.Fail(AuthErrorCodes.EmailNotConfirmed);
 
         await _signInManager.SignInAsync(user, isPersistent: true);
 
@@ -58,12 +62,9 @@ public class AuthenticationService : IAuthenticationService
     /// <summary>
     /// Logout de um usuário, removendo sua sessão de cookies.
     /// </summary>
-    public async Task LogoutAsync(ApplicationUser user, CancellationToken cancellationToken = default)
+    public async Task LogoutAsync(CancellationToken cancellationToken = default)
     {
-        if (user == null)
-            throw new ArgumentNullException(nameof(user));
-
-        // Fazer logout via SignInManager (remove os cookies)
+        // Removes the authentication cookie of the current request.
         await _signInManager.SignOutAsync();
     }
 

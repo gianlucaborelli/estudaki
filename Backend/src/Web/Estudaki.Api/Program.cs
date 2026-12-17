@@ -1,3 +1,4 @@
+﻿using Estudaki.Api.Security;
 using Estudaki.Infrastructure.Crosscutting;
 using Estudaki.Modules.Identity.Infrastructure;
 
@@ -7,10 +8,14 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddIdentityModule(builder.Configuration);
 builder.Services.AddControllers();
+builder.Services.AddApiRateLimiting();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+// Must run first: resolves the visitor's IP sent by the Frontend/Backoffice servers.
+app.UseClientIpForwarding();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -26,6 +31,7 @@ app.UseOptimizedAuthentication();
 // (frontend calls it via loopback, and TLS termination happens at Traefik).
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
 

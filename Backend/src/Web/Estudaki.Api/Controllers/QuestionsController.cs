@@ -7,6 +7,8 @@ using Estudaki.Modules.Questions.Application.Queries.SearchQuestions;
 using Estudaki.Modules.Questions.Domain.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Estudaki.Api.Security;
 
 namespace Estudaki.Api.Controllers;
 
@@ -46,6 +48,7 @@ public class QuestionsController (ICommandDispatcher commandDispatcher, IQueryDi
     }
 
     [HttpPost("{id}/issues")]
+    [EnableRateLimiting(RateLimitPolicies.PublicWrite)]
     public async Task<IActionResult> CreateIssue([FromRoute] string id, [FromBody] CreateQuestionIssueCommand command)
     {
         command.QuestionId = id;
