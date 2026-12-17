@@ -70,9 +70,8 @@ jobs:
           cache: npm
           cache-dependency-path: Backoffice/package-lock.json
 
-      # npm install (não npm ci): o lockfile gerado no Windows nem sempre traz os
-      # bindings nativos opcionais de Linux do toolchain do Angular (ver Dockerfile).
-      - run: npm install
+      - run: npm ci
+      - run: npm run lint
       - run: npm test -- --watch=false
       - run: npm run build
 

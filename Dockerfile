@@ -23,9 +23,7 @@ RUN npm run build && npm prune --omit=dev
 FROM node:22-bookworm-slim AS backoffice-build
 WORKDIR /app
 COPY Backoffice/package.json Backoffice/package-lock.json ./
-# npm ci: Angular's Vite/Rolldown toolchain pulls in OS-specific optional native
-# bindings that aren't always fully captured in a lockfile generated on Windows.
-RUN npm install
+RUN npm ci
 COPY Backoffice/ .
 RUN npm run build && npm prune --omit=dev
 
