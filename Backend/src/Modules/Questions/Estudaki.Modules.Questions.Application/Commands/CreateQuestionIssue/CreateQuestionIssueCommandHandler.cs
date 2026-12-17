@@ -28,7 +28,7 @@ public class CreateQuestionIssueCommandHandler : CommandHandler, ICommandHandler
 
         var question = await _questionRepository.GetById(command.QuestionId);
 
-        if(question == null)
+        if (question is not { IsPublished: true })
         {
             AddError("Question not found.");
             return Result();

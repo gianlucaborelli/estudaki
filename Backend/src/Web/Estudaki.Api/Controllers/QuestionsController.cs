@@ -1,4 +1,4 @@
-using Estudaki.Commons.Core.CQRS;
+﻿using Estudaki.Commons.Core.CQRS;
 using Estudaki.Modules.Questions.Application.Commands.CreateQuestionIssue;
 using Estudaki.Modules.Questions.Application.DTOs;
 using Estudaki.Modules.Questions.Application.Queries.GetFilterParameters;
@@ -20,6 +20,9 @@ public class QuestionsController (ICommandDispatcher commandDispatcher, IQueryDi
     [HttpGet]
     public async Task<IActionResult> GetQuestions([FromQuery] FilterParameters query)
     {
+        if (query.Page < 1)
+            return BadRequest("Page must be greater than or equal to 1.");
+
         var queryRequest = new SearchQuestionsPaginatedQuery(query);
         var result = await QueryDispatcher.DispatchAsync<SearchQuestionsPaginatedQuery, PagedResult<QuestionDto>>(queryRequest);
         return Ok(result);
