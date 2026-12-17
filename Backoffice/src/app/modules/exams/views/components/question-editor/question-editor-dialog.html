@@ -72,7 +72,7 @@
       <section class="section tab-section">
         <app-content-editor
           [(content)]="question.statement"
-          [publicNoticeId]="question.publicNoticeId"
+          [publicNoticeId]="data.publicNoticeId"
           placeholder="Digite o enunciado da questão..."
         >
         </app-content-editor>
@@ -126,7 +126,7 @@
 
           <app-content-editor
             [(content)]="choice.explanation"
-            [publicNoticeId]="question.publicNoticeId"
+            [publicNoticeId]="data.publicNoticeId"
             [placeholder]="'Digite a alternativa ' + choice.option + '...'"
           >
           </app-content-editor>

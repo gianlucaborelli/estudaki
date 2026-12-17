@@ -38,8 +38,6 @@ export class QuestionEditorDialog {
     this.question = this.cloneQuestion(
       this.data.question ?? null
     );
-
-    console.log(this.data)
   }
 
   get isEditing(): boolean {
@@ -240,8 +238,8 @@ export class QuestionEditorDialog {
     if (!question) {
       return {
         questionId: '',
-        publicNoticeId: '',
-        examId: '',
+        publicNoticeId: this.data.publicNoticeId,
+        examId: this.data.examId,
         publicNoticeNumber: '',
         year: new Date().getFullYear(),
         examinerOrganization: '',
