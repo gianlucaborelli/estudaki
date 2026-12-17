@@ -16,7 +16,6 @@ export class BaseLayout {
   sidenav!: MatSidenav;
 
   private authService = inject(AuthService);
-  private router = inject(RouterOutlet)
 
   get isAuthenticated(): boolean {
     return this.authService.isAuthenticated();

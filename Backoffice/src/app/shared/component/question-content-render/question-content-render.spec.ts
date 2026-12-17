@@ -11,6 +11,7 @@ describe('QuestionContentRender', () => {
     }).compileComponents();
 
     fixture = TestBed.createComponent(QuestionContentRender);
+    fixture.componentRef.setInput('content', []);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });
