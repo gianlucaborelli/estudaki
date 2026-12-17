@@ -10,14 +10,14 @@ export class AnalyticsService {
   getVisits(from?: string, to?: string): Observable<AnalyticsVisits> {
     return this.http.get<AnalyticsVisits>('/api/backoffice/analytics/visits', {
       params: this.periodParams(from, to),
-      withCredentials: true
+      withCredentials: true,
     });
   }
 
   getQuestions(from?: string, to?: string): Observable<AnalyticsQuestions> {
     return this.http.get<AnalyticsQuestions>('/api/backoffice/analytics/questions', {
       params: this.periodParams(from, to),
-      withCredentials: true
+      withCredentials: true,
     });
   }
 

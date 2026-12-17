@@ -9,7 +9,7 @@ describe('AnalyticsService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [AnalyticsService, provideHttpClient(), provideHttpClientTesting()]
+      providers: [AnalyticsService, provideHttpClient(), provideHttpClientTesting()],
     });
     service = TestBed.inject(AnalyticsService);
     http = TestBed.inject(HttpTestingController);
@@ -21,7 +21,7 @@ describe('AnalyticsService', () => {
     service.getVisits('2026-01-01', '2026-01-07').subscribe();
 
     const request = http.expectOne(
-      '/api/backoffice/analytics/visits?from=2026-01-01&to=2026-01-07'
+      '/api/backoffice/analytics/visits?from=2026-01-01&to=2026-01-07',
     );
     expect(request.request.method).toBe('GET');
     request.flush({});

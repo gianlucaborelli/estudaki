@@ -12,7 +12,7 @@ type Period = '7' | '30' | '90' | 'all' | 'custom';
   imports: [DatePipe, FormsModule, NgTemplateOutlet, ...MATERIAL_MODULES],
   selector: 'app-analytics-dashboard',
   styleUrl: './analytics-dashboard.css',
-  templateUrl: './analytics-dashboard.html'
+  templateUrl: './analytics-dashboard.html',
 })
 export class AnalyticsDashboard {
   private analyticsService = inject(AnalyticsService);
@@ -41,7 +41,7 @@ export class AnalyticsDashboard {
     this.error.set('');
     forkJoin({
       visits: this.analyticsService.getVisits(range.from, range.to),
-      questions: this.analyticsService.getQuestions(range.from, range.to)
+      questions: this.analyticsService.getQuestions(range.from, range.to),
     }).subscribe({
       next: (data) => {
         this.visits.set(data.visits);
@@ -51,7 +51,7 @@ export class AnalyticsDashboard {
       error: () => {
         this.error.set('Não foi possível carregar os dados de Analytics.');
         this.loading.set(false);
-      }
+      },
     });
   }
 
@@ -79,7 +79,7 @@ export class AnalyticsDashboard {
       return {
         from: this.from || undefined,
         to: this.to || undefined,
-        valid: !!this.from && !!this.to && this.from <= this.to
+        valid: !!this.from && !!this.to && this.from <= this.to,
       };
     }
 
@@ -89,7 +89,7 @@ export class AnalyticsDashboard {
     return {
       from: this.dateValue(start),
       to: this.dateValue(end),
-      valid: true
+      valid: true,
     };
   }
 
