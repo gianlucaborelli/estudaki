@@ -42,7 +42,7 @@ export function startCookieConsent(onChange: ConsentListener): void {
 					consentModal: {
 						title: 'Cookies no EstudaKi',
 						description:
-							'Usamos cookies essenciais para o site funcionar e, com a sua permissão, cookies de estatística para entender quais questões são mais estudadas. Não usamos cookies de terceiros nem de publicidade.',
+							'Usamos cookies para o site funcionar e, com a sua permissão, para melhorar o EstudaKi.',
 						acceptAllBtn: 'Aceitar',
 						acceptNecessaryBtn: 'Recusar',
 						showPreferencesBtn: 'Gerenciar preferências'
@@ -56,18 +56,18 @@ export function startCookieConsent(onChange: ConsentListener): void {
 						sections: [
 							{
 								description:
-									'Escolha quais cookies o EstudaKi pode usar. Você pode mudar de ideia a qualquer momento pelo link "Preferências de cookies" no rodapé.'
+									'Escolha quais cookies o EstudaKi pode usar. Você pode mudar a escolha quando quiser em "Preferências de cookies", no rodapé.'
 							},
 							{
 								title: 'Essenciais',
 								description:
-									'Necessários para o funcionamento do site, como guardar esta escolha. Não podem ser desativados.',
+									'Necessários para o site funcionar, como guardar esta escolha (6 meses). Não podem ser desativados.',
 								linkedCategory: 'necessary'
 							},
 							{
 								title: 'Estatísticas',
 								description:
-									'Um identificador anônimo de visitante (1 ano) e de sessão (30 minutos) para medir visitas e o uso das questões. Sem eles, contamos apenas acessos anônimos, sem identificar você.',
+									'Guardam um identificador anônimo de visitante (1 ano) e de sessão (30 minutos) para medir visitas e quais questões são vistas e respondidas. Não usamos cookies de terceiros nem de publicidade. Sem eles, contamos apenas acessos anônimos.',
 								linkedCategory: ANALYTICS_CATEGORY
 							}
 						]
