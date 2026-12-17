@@ -59,10 +59,12 @@ namespace Estudaki.Modules.Analytics.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
-                    b.Property<Guid>("SessionId")
+                    b.Property<Guid?>("SessionId")
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
 
                     b.HasIndex("SessionId", "QuestionId")
                         .IsUnique();
@@ -89,10 +91,12 @@ namespace Estudaki.Modules.Analytics.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
-                    b.Property<Guid>("SessionId")
+                    b.Property<Guid?>("SessionId")
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
 
                     b.HasIndex("SessionId", "QuestionId", "Context")
                         .IsUnique();
@@ -120,6 +124,8 @@ namespace Estudaki.Modules.Analytics.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("StartedAt");
+
                     b.HasIndex("VisitorId", "EndedAt")
                         .HasFilter("\"EndedAt\" IS NULL");
 
@@ -131,8 +137,7 @@ namespace Estudaki.Modules.Analytics.Infrastructure.Migrations
                     b.HasOne("Estudaki.Modules.Analytics.Domain.Entities.VisitorSession", "Session")
                         .WithMany("QuestionAttempts")
                         .HasForeignKey("SessionId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.Navigation("Session");
                 });
@@ -142,8 +147,7 @@ namespace Estudaki.Modules.Analytics.Infrastructure.Migrations
                     b.HasOne("Estudaki.Modules.Analytics.Domain.Entities.VisitorSession", "Session")
                         .WithMany("QuestionViews")
                         .HasForeignKey("SessionId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.Navigation("Session");
                 });

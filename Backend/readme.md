@@ -2,6 +2,20 @@ dotnet ef database update -c AnalyticsDbContext -p ..\..\Modules\Analytics\Estud
 
 dotnet ef migrations add InitAnalytics -c AnalyticsDbContext -p ..\..\Modules\Analytics\Estudaki.Modules.Analytics.Infrastructure\Estudaki.Modules.Analytics.Infrastructure.csproj -s .\Estudaki.Api.csproj -o Migrations
 
+## Analytics
+
+- **Consentimento**: os cookies `visitor_id` e `session_id` só são criados para quem aceita cookies de
+  estatística no Frontend. Sem eles, visualizações e tentativas são gravadas sem sessão (`SessionId` null):
+  entram nas contagens por questão, mas não nas métricas de visitas nem na taxa de interação.
+- **Sessão**: expira após 30 minutos sem eventos; cada visualização ou tentativa renova a sessão e o cookie.
+- **Contexto**: visualizações na busca (`Search`) são impressões e aparecem separadas; o ranking de mais
+  vistas, o total de visualizações e a taxa de interação usam só a página da questão (`Direct`).
+- **Fuso**: períodos e agrupamentos por dia usam `America/Sao_Paulo`; o Backoffice envia datas locais.
+- **Recorrente**: visitante do período que já tinha vindo antes dele ou teve mais de uma sessão nele.
+- **Limites por IP**: `POST /api/analytics/session` 10/min; eventos 120/min.
+- **Migrations**: aplicadas à mão, como abaixo. `AnonymousEventsAndIndexes` torna `SessionId` opcional;
+  o `Down` dela falha se já houver eventos anônimos.
+
 ## Mensageria (RabbitMQ)
 
 `ConnectionStrings:MessagingConnection` deve ser uma URI AMQP, por exemplo

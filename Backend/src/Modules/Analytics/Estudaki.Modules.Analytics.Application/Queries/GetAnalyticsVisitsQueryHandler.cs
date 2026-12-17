@@ -10,5 +10,5 @@ public sealed class GetAnalyticsVisitsQueryHandler(IAnalyticsRepository reposito
     public Task<AnalyticsVisitsReadModel> HandleAsync(
         GetAnalyticsVisitsQuery query,
         CancellationToken cancellationToken = default)
-        => repository.GetVisitsAnalyticsAsync(query.From, query.To, cancellationToken);
+        => repository.GetVisitsAnalyticsAsync(query.Range, cancellationToken);
 }

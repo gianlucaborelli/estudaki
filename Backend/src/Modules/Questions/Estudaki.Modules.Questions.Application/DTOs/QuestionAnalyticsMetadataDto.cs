@@ -4,7 +4,7 @@ public sealed record QuestionChoiceAnalyticsMetadataDto(string? Option, bool IsC
 
 public sealed record QuestionAnalyticsMetadataDto(
     string QuestionId,
-    int Year,
+    int? Year,
     string? ExamCategory,
     string? ExaminerOrganization,
     string? ContractingOrganization,

@@ -10,5 +10,5 @@ public sealed class GetAnalyticsQuestionsQueryHandler(IAnalyticsRepository repos
     public Task<AnalyticsQuestionsReadModel> HandleAsync(
         GetAnalyticsQuestionsQuery query,
         CancellationToken cancellationToken = default)
-        => repository.GetQuestionsAnalyticsAsync(query.From, query.To, cancellationToken);
+        => repository.GetQuestionsAnalyticsAsync(query.Range, cancellationToken);
 }

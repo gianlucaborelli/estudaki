@@ -1,6 +1,5 @@
 using Estudaki.Commons.Core.CQRS;
 using Estudaki.Modules.Analytics.Domain.Repositories;
-using FluentValidation.Results;
 
 namespace Estudaki.Modules.Analytics.Application.Commands;
 
@@ -13,20 +12,15 @@ public sealed class RegisterQuestionAttemptCommandHandler(IAnalyticsRepository r
     {
         if (string.IsNullOrWhiteSpace(command.QuestionId) ||
             string.IsNullOrWhiteSpace(command.OptionSelected))
-            return Invalid("QuestionId and OptionSelected are required.");
+        {
+            AddError("QuestionId and OptionSelected are required.");
+            return Result();
+        }
 
-        var registered = await repository.RegisterQuestionAttemptAsync(
-            command.SessionId,
-            command.QuestionId.Trim(),
-            command.OptionSelected.Trim(),
-            cancellationToken);
-        return registered ? Result() : Invalid("Session is missing or expired.");
-    }
-
-    private static CommandResult Invalid(string message)
-    {
-        var result = new CommandResult();
-        result.ValidationResult.Errors.Add(new ValidationFailure(string.Empty, message));
-        return result;
+        var sessionId = await RegisterQuestionViewCommandHandler.ActiveSessionAsync(
+            repository, command.SessionId, cancellationToken);
+        await repository.RegisterQuestionAttemptAsync(
+            sessionId, command.QuestionId.Trim(), command.OptionSelected.Trim(), cancellationToken);
+        return Result(new EventResult(sessionId.HasValue));
     }
 }

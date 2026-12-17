@@ -31,6 +31,7 @@ public class AnalyticsDbContext(DbContextOptions<AnalyticsDbContext> options) : 
             entity.Property(session => session.StartedAt).HasColumnType("timestamp with time zone");
             entity.Property(session => session.LastActivityAt).HasColumnType("timestamp with time zone");
             entity.Property(session => session.EndedAt).HasColumnType("timestamp with time zone");
+            entity.HasIndex(session => session.StartedAt);
             entity.HasIndex(session => new { session.VisitorId, session.EndedAt })
                 .HasFilter("\"EndedAt\" IS NULL");
             entity.HasOne(session => session.Visitor)
@@ -51,10 +52,14 @@ public class AnalyticsDbContext(DbContextOptions<AnalyticsDbContext> options) : 
                 .HasMaxLength(20)
                 .IsRequired();
             entity.Property(view => view.CreatedAt).HasColumnType("timestamp with time zone");
+            // Sem sessão (anônimo) o SessionId é null; no Postgres nulls são distintos, então
+            // a unicidade só deduplica visualizações de quem consentiu.
             entity.HasIndex(view => new { view.SessionId, view.QuestionId, view.Context }).IsUnique();
+            entity.HasIndex(view => view.CreatedAt);
             entity.HasOne(view => view.Session)
                 .WithMany(session => session.QuestionViews)
                 .HasForeignKey(view => view.SessionId)
+                .IsRequired(false)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -66,9 +71,11 @@ public class AnalyticsDbContext(DbContextOptions<AnalyticsDbContext> options) : 
             entity.Property(attempt => attempt.OptionSelected).HasMaxLength(200).IsRequired();
             entity.Property(attempt => attempt.CreatedAt).HasColumnType("timestamp with time zone");
             entity.HasIndex(attempt => new { attempt.SessionId, attempt.QuestionId }).IsUnique();
+            entity.HasIndex(attempt => attempt.CreatedAt);
             entity.HasOne(attempt => attempt.Session)
                 .WithMany(session => session.QuestionAttempts)
                 .HasForeignKey(attempt => attempt.SessionId)
+                .IsRequired(false)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }

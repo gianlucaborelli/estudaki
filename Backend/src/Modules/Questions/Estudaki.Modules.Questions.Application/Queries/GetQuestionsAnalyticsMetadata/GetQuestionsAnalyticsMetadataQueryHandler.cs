@@ -41,7 +41,7 @@ public sealed class GetQuestionsAnalyticsMetadataQueryHandler(
 
             return new QuestionAnalyticsMetadataDto(
                 question.Id,
-                publicNotice?.Year ?? 0,
+                publicNotice?.Year,
                 exam?.ExamCategory ?? publicNotice?.ExamCategory,
                 exam?.ExaminerOrganization ?? publicNotice?.ExaminerOrganization,
                 exam?.ContractingOrganization ?? publicNotice?.ContractingOrganization,

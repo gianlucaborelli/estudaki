@@ -3,5 +3,5 @@ using Estudaki.Modules.Analytics.Domain.ReadModels;
 
 namespace Estudaki.Modules.Analytics.Application.Queries;
 
-public sealed record GetAnalyticsQuestionsQuery(DateTime? From, DateTime? To)
-    : IQuery<AnalyticsQuestionsReadModel>;
+/// <param name="Range">Intervalo UTC criado por <see cref="Domain.Services.AnalyticsCalendar"/>.</param>
+public sealed record GetAnalyticsQuestionsQuery(AnalyticsRange Range) : IQuery<AnalyticsQuestionsReadModel>;

@@ -1,6 +1,5 @@
 using Estudaki.Commons.Core.CQRS;
 using Estudaki.Modules.Analytics.Domain.Repositories;
-using FluentValidation.Results;
 
 namespace Estudaki.Modules.Analytics.Application.Commands;
 
@@ -12,17 +11,18 @@ public sealed class RegisterQuestionViewCommandHandler(IAnalyticsRepository repo
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.QuestionId))
-            return Invalid("QuestionId is required.");
+        {
+            AddError("QuestionId is required.");
+            return Result();
+        }
 
-        var registered = await repository.RegisterQuestionViewAsync(
-            command.SessionId, command.QuestionId.Trim(), command.Context, cancellationToken);
-        return registered ? Result() : Invalid("Session is missing or expired.");
+        var sessionId = await ActiveSessionAsync(repository, command.SessionId, cancellationToken);
+        await repository.RegisterQuestionViewAsync(
+            sessionId, command.QuestionId.Trim(), command.Context, cancellationToken);
+        return Result(new EventResult(sessionId.HasValue));
     }
 
-    private static CommandResult Invalid(string message)
-    {
-        var result = new CommandResult();
-        result.ValidationResult.Errors.Add(new ValidationFailure(string.Empty, message));
-        return result;
-    }
+    internal static async Task<Guid?> ActiveSessionAsync(
+        IAnalyticsRepository repository, Guid? sessionId, CancellationToken cancellationToken)
+        => sessionId is { } id && await repository.TouchSessionAsync(id, cancellationToken) ? id : null;
 }

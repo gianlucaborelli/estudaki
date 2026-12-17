@@ -10,25 +10,28 @@ public interface IAnalyticsRepository
         Guid? sessionId,
         CancellationToken cancellationToken = default);
 
-    Task<bool> RegisterQuestionViewAsync(
-        Guid sessionId,
+    /// <summary>Renova a sessão se ainda estiver ativa. Devolve false se não existir ou tiver expirado.</summary>
+    Task<bool> TouchSessionAsync(Guid sessionId, CancellationToken cancellationToken = default);
+
+    /// <summary>Registra a visualização; sem sessão (null) ela é contada de forma anônima.</summary>
+    Task RegisterQuestionViewAsync(
+        Guid? sessionId,
         string questionId,
         QuestionViewContext context,
         CancellationToken cancellationToken = default);
 
-    Task<bool> RegisterQuestionAttemptAsync(
-        Guid sessionId,
+    /// <summary>Registra a tentativa; sem sessão (null) ela é contada de forma anônima.</summary>
+    Task RegisterQuestionAttemptAsync(
+        Guid? sessionId,
         string questionId,
         string optionSelected,
         CancellationToken cancellationToken = default);
 
     Task<AnalyticsVisitsReadModel> GetVisitsAnalyticsAsync(
-        DateTime? from,
-        DateTime? to,
+        AnalyticsRange range,
         CancellationToken cancellationToken = default);
 
     Task<AnalyticsQuestionsReadModel> GetQuestionsAnalyticsAsync(
-        DateTime? from,
-        DateTime? to,
+        AnalyticsRange range,
         CancellationToken cancellationToken = default);
 }

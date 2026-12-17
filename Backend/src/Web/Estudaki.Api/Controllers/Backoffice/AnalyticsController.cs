@@ -1,6 +1,7 @@
 using Estudaki.Commons.Core.CQRS;
 using Estudaki.Modules.Analytics.Application.Queries;
 using Estudaki.Modules.Analytics.Domain.ReadModels;
+using Estudaki.Modules.Analytics.Domain.Services;
 using Estudaki.Modules.Questions.Application.DTOs;
 using Estudaki.Modules.Questions.Application.Queries.GetQuestionsAnalyticsMetadata;
 using Microsoft.AspNetCore.Authorization;
@@ -18,11 +19,11 @@ public sealed class AnalyticsController(IQueryDispatcher queryDispatcher) : Cont
         [FromQuery] AnalyticsPeriodRequest period,
         CancellationToken cancellationToken)
     {
-        if (!period.IsValid())
+        if (!AnalyticsCalendar.TryCreateRange(period.From, period.To, out var range))
             return BadRequest("The analytics period is invalid.");
 
         var result = await queryDispatcher.DispatchAsync<GetAnalyticsVisitsQuery, AnalyticsVisitsReadModel>(
-            new GetAnalyticsVisitsQuery(period.From, period.To),
+            new GetAnalyticsVisitsQuery(range),
             cancellationToken);
 
         return Ok(AnalyticsVisitsResponse.From(result));
@@ -33,11 +34,11 @@ public sealed class AnalyticsController(IQueryDispatcher queryDispatcher) : Cont
         [FromQuery] AnalyticsPeriodRequest period,
         CancellationToken cancellationToken)
     {
-        if (!period.IsValid())
+        if (!AnalyticsCalendar.TryCreateRange(period.From, period.To, out var range))
             return BadRequest("The analytics period is invalid.");
 
         var result = await queryDispatcher.DispatchAsync<GetAnalyticsQuestionsQuery, AnalyticsQuestionsReadModel>(
-            new GetAnalyticsQuestionsQuery(period.From, period.To),
+            new GetAnalyticsQuestionsQuery(range),
             cancellationToken);
 
         var rankings = result.TopViewed.Concat(result.TopAttempted)
@@ -57,12 +58,11 @@ public sealed class AnalyticsController(IQueryDispatcher queryDispatcher) : Cont
     }
 }
 
+/// <summary>Período em datas locais (horário de Brasília), ambas inclusivas.</summary>
 public sealed class AnalyticsPeriodRequest
 {
-    public DateTime? From { get; init; }
-    public DateTime? To { get; init; }
-
-    public bool IsValid() => (!From.HasValue || !To.HasValue || From.Value.Date <= To.Value.Date);
+    public DateOnly? From { get; init; }
+    public DateOnly? To { get; init; }
 }
 
 public sealed record AnalyticsDailyCountResponse(DateTime Date, int Count);
@@ -114,6 +114,7 @@ public sealed record AnalyticsAnswerResponse(string OptionSelected, int Count, b
 
 public sealed record AnalyticsQuestionsResponse(
     int TotalViews,
+    int SearchImpressions,
     int TotalAttempts,
     int DistinctViewedQuestions,
     int DistinctAttemptedQuestions,
@@ -128,6 +129,7 @@ public sealed record AnalyticsQuestionsResponse(
         IReadOnlyDictionary<string, QuestionAnalyticsMetadataDto> metadata)
         => new(
             model.TotalViews,
+            model.SearchImpressions,
             model.TotalAttempts,
             model.DistinctViewedQuestions,
             model.DistinctAttemptedQuestions,

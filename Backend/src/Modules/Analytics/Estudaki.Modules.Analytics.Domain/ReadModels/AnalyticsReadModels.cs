@@ -1,6 +1,7 @@
 namespace Estudaki.Modules.Analytics.Domain.ReadModels;
 
-public sealed record AnalyticsPeriod(DateTime? From, DateTime? To);
+/// <summary>Intervalo UTC [StartUtc, EndUtc). HasStart é false quando o período não tem data inicial.</summary>
+public sealed record AnalyticsRange(DateTime StartUtc, DateTime EndUtc, bool HasStart);
 
 public sealed record AnalyticsDailyCount(DateTime Date, int Count);
 
@@ -27,6 +28,7 @@ public sealed record AnalyticsQuestionAnswerBreakdown(
 
 public sealed record AnalyticsQuestionsReadModel(
     int TotalViews,
+    int SearchImpressions,
     int TotalAttempts,
     int DistinctViewedQuestions,
     int DistinctAttemptedQuestions,
