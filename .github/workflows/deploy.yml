@@ -1,16 +1,93 @@
-name: Deploy
+name: CI e Deploy
 
 on:
+  pull_request:
+    branches: [ "main" ]
   push:
     branches: [ "main" ]
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
-  deploy:
+  # ---------- Portões de qualidade (constituição: "Portões de Qualidade") ----------
+
+  backend:
+    name: Backend (build + testes)
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        run: dotnet restore Backend/src/EstudaKi.slnx
+
+      - name: Build
+        run: dotnet build Backend/src/EstudaKi.slnx -c Release --no-restore
+
+      - name: Test
+        run: dotnet test Backend/src/EstudaKi.slnx -c Release --no-build
+
+  frontend:
+    name: Frontend (check + lint + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+
+      - run: npm ci
+      - run: npm run check
+      - run: npm run lint
+      - name: Build
+        run: npm run build
+        env:
+          API_URL: http://127.0.0.1:8080
+
+  backoffice:
+    name: Backoffice (testes + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backoffice
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Backoffice/package-lock.json
+
+      # npm install (não npm ci): o lockfile gerado no Windows nem sempre traz os
+      # bindings nativos opcionais de Linux do toolchain do Angular (ver Dockerfile).
+      - run: npm install
+      - run: npm test -- --watch=false
+      - run: npm run build
+
+  # ---------- Deploy: só em push na main e só se todos os portões passarem ----------
+
+  deploy:
+    name: Deploy
+    needs: [ backend, frontend, backoffice ]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
 
     steps:
       - uses: actions/checkout@v4
