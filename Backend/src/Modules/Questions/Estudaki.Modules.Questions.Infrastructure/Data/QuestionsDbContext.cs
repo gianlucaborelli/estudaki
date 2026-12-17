@@ -6,7 +6,7 @@ namespace Estudaki.Modules.Questions.Infrastructure.Data;
 
 public class QuestionsDbContext : EfContext
 {
-    public QuestionsDbContext(DbContextOptions<EfContext> options)
+    public QuestionsDbContext(DbContextOptions<QuestionsDbContext> options)
         : base(options)
     {
     }

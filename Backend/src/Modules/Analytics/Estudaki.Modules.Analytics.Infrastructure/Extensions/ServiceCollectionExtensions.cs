@@ -19,7 +19,7 @@ public static class ServiceCollectionExtensions
         var connectionString = configuration.GetConnectionString("PostgresConnection")
             ?? throw new InvalidOperationException("Connection string 'PostgresConnection' not found.");
 
-        services.AddDbContextFactory<AnalyticsDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<AnalyticsDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<IAnalyticsRepository, AnalyticsRepository>();
         services.AddCQRSHandlers(typeof(CreateOrRetrieveVisitorSessionCommandHandler).Assembly);
         services.AddCQRSHandlers(typeof(GetAnalyticsVisitsQueryHandler).Assembly);
