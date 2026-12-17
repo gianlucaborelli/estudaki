@@ -34,6 +34,10 @@ jobs:
   frontend:
     name: Frontend (check + lint + build)
     runs-on: ubuntu-latest
+    # $env/static/private é tipado e embutido a partir das variáveis de ambiente:
+    # check e build precisam de API_URL (mesmo valor usado no Dockerfile).
+    env:
+      API_URL: http://127.0.0.1:8080
     defaults:
       run:
         working-directory: Frontend
@@ -49,10 +53,7 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run lint
-      - name: Build
-        run: npm run build
-        env:
-          API_URL: http://127.0.0.1:8080
+      - run: npm run build
 
   backoffice:
     name: Backoffice (testes + build)
