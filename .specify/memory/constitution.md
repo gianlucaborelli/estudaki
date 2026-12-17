@@ -45,6 +45,15 @@ pessoa (ou agente) reconhece em qualquer módulo.
   (`Estudaki.Infrastructure.Messaging`); módulos MUST NOT usar `RabbitMQ.Client`/EasyNetQ
   diretamente.
 - Consumidores MUST ser idempotentes: reprocessar a mesma mensagem não pode duplicar efeitos.
+- Todo consumidor (receiver) de mensageria MUST ser um `BackgroundService` próprio,
+  registrado com `AddHostedService` e iniciado junto com a aplicação. Assinaturas MUST NOT
+  ser feitas em controllers, handlers, construtores ou fora de um `BackgroundService`.
+- A assinatura MUST acontecer em `ExecuteAsync` e MUST NOT bloquear a inicialização da API:
+  se o broker estiver indisponível, o serviço registra o erro e tenta de novo
+  periodicamente, sem derrubar nem travar a aplicação.
+- Cada mensagem MUST ser processada em um escopo de DI próprio (`IServiceScopeFactory`),
+  despachando um command pelo `ICommandDispatcher`; a regra de negócio fica no handler, não
+  no `BackgroundService`.
 - Toda operação que combine persistência e publicação sem transação MUST documentar o
   comportamento em falha parcial e oferecer um caminho de reexecução (ex.: reenviar a
   publicação pelo backoffice).
@@ -118,6 +127,12 @@ respostas 202 do IndexNow) passam despercebidas.
 - Novos projetos, módulos, bancos, filas ou dependências externas MUST ser justificados no
   plano da feature (seção de Complexity Tracking).
 - Prefira os padrões e bibliotecas já presentes no repositório antes de introduzir novos.
+- Toda biblioteca nova (pacote NuGet ou npm, inclusive de desenvolvimento e de testes) MUST
+  ser proposta à pessoa responsável, com a justificativa, as alternativas sem dependência e
+  o impacto (licença, tamanho, dependências transitivas), e MUST ser instalada somente após
+  aprovação explícita. Agentes de IA MUST NOT instalar bibliotecas por conta própria, nem
+  quando a instalação parecer a solução óbvia. Atualizar a versão de uma biblioteca já
+  presente segue as regras de versão de "Stack e Restrições Técnicas".
 
 **Racional**: o projeto é mantido por uma equipe pequena; cada peça nova é custo permanente
 de manutenção, deploy e aprendizado.
@@ -158,12 +173,28 @@ mesma major é livre; subir de major MUST ser registrado no plano da feature.
 
 - **Runtime**: .NET 10 (`net10.0`), ASP.NET Core Web API; solução `Backend/src/EstudaKi.slnx`.
 - **Persistência**: PostgreSQL via EF Core (Npgsql) para dados relacionais e MongoDB para
-  documentos; migrations MUST ser geradas por `DbContext` de módulo, nunca editadas à mão
-  depois de aplicadas em produção.
-- **Mensageria**: RabbitMQ via EasyNetQ, encapsulado em `Estudaki.Infrastructure.Messaging`.
+  documentos.
+  - `DbContext` MUST ser registrado com `AddDbContext` (tempo de vida scoped) e injetado
+    diretamente. `AddDbContextFactory`/`IDbContextFactory<T>` MUST NOT ser usados; os usos
+    existentes são dívida e MUST ser trocados por `AddDbContext`.
+  - Migrations MUST ser geradas por `DbContext` de módulo e MUST ser criadas, corrigidas e
+    removidas exclusivamente pela ferramenta do EF (`dotnet ef migrations add`,
+    `dotnet ef migrations remove` e afins). Os arquivos de migration, `*.Designer.cs` e
+    `ModelSnapshot` MUST NOT ser editados à mão; para corrigir uma migration ainda não
+    aplicada em produção, remova-a com `dotnet ef migrations remove` e gere de novo.
+  - Agentes de IA MUST NOT aplicar migrations em bancos do projeto (desenvolvimento,
+    homologação ou produção), seja por `dotnet ef database update`, `Database.Migrate()` ou
+    SQL direto. A aplicação é manual, a partir de um script SQL idempotente gerado por
+    `dotnet ef migrations script --idempotent` e salvo em `Backend/docs/<NNN>-<descricao>/`
+    (ver "Documentação da Feature").
+  - Exceção: para validar consultas e migrations, um agente MAY aplicá-las em um banco
+    efêmero criado por ele mesmo, local e descartado ao final, informando isso no relatório.
+- **Mensageria**: RabbitMQ via `RabbitMQ.Client`, encapsulado em
+  `Estudaki.Infrastructure.Messaging`.
 - **Validação e resiliência**: FluentValidation e Polly.
 - **Workers**: rodam hospedados no mesmo processo da API (`*.WorkerService`), registrados
-  pelo projeto de composição.
+  pelo projeto de composição. Cada consumidor de mensageria é um `BackgroundService` do
+  projeto `*.WorkerService` do seu módulo (ver Princípio III).
 - **Estrutura de módulo**: `Estudaki.Modules.<Módulo>.{Domain,Application,Infrastructure,Adapter[.<Integração>],WorkerService}`;
   testes em `Backend/src/Tests/Estudaki.Modules.<Módulo>.<Assunto>.Tests`.
 - **Solução**: todo projeto do backend (classlib, API, worker ou testes) MUST estar
@@ -258,13 +289,27 @@ mesma major é livre; subir de major MUST ser registrado no plano da feature.
   (`.github/ISSUE_TEMPLATE/feature.yml`).
 - `/speckit-specify` MUST receber a issue como entrada (`#<número>` ou URL) e usar seu
   conteúdo (título, descrição, critérios de aceite e comentários) como fonte da spec.
-- A pasta da spec MUST usar o número da issue com 3 dígitos: `specs/<NNN>-<descricao>`
-  (ex.: issue 42 → `specs/042-traducao-de-erros`), e o `spec.md` MUST referenciar a issue.
+- O **ID da feature** é o número da sua issue no GitHub. Toda pasta associada à feature
+  MUST usar esse número com 3 dígitos seguido da descrição, `<NNN>-<descricao>`
+  (ex.: issue 42 → `042-traducao-de-erros`), tanto em `specs/` quanto em `Backend/docs/`.
+- A pasta da spec MUST ser `specs/<NNN>-<descricao>` e o `spec.md` MUST referenciar a issue.
 - O status da issue MUST ser mantido pelas labels `status:backlog` → `status:spec` →
   `status:in-progress` → `status:review`; a issue é fechada pelo merge do PR.
 - O PR MUST conter `Closes #<número>` na descrição.
 - Decisões relevantes tomadas durante spec/plan que alterem o escopo da issue SHOULD ser
   registradas como comentário na própria issue.
+
+### Documentação da Feature
+
+Toda feature que altere o backend MUST ter a pasta `Backend/docs/<NNN>-<descricao>/` (mesmo
+ID da issue e da spec), mantida no mesmo PR, contendo:
+
+- `README.md` com: resumo da feature; como usar (endpoints, telas, fluxos e comportamento em
+  falha); e as variáveis de ambiente/configurações necessárias para executar, indicando quais
+  são obrigatórias, valores de exemplo sem segredos reais e onde configurá-las.
+- Quando houver migrations, o script SQL idempotente de cada `DbContext` afetado
+  (`<Contexto>.sql`, gerado por `dotnet ef migrations script --idempotent`), com a ordem de
+  aplicação e o aviso de qualquer passo destrutivo no `README.md`.
 
 ### Portões de Qualidade (antes do merge na `main`)
 
@@ -275,10 +320,14 @@ Request; o deploy só ocorre se todos passarem:
 1. **Backend**: `dotnet build Backend/src/EstudaKi.slnx` sem erros e `dotnet test` passando.
 2. **Frontend**: `npm run check`, `npm run lint` e `npm run build` passando.
 3. **Backoffice**: `npm run lint`, `npm test` e `npm run build` passando.
-4. **Migrations**: aplicáveis a partir do estado atual de produção, sem perda de dados não
-   planejada; migrations destrutivas MUST ser destacadas no PR.
-5. **Documentação**: novas variáveis de configuração, filas/eventos e comportamentos não
-   transacionais MUST ser documentados no `Backend/readme.md` (ou README da aplicação).
+4. **Migrations**: geradas pelo `dotnet ef`, aplicáveis a partir do estado atual de produção,
+   sem perda de dados não planejada, e com o script SQL idempotente em
+   `Backend/docs/<NNN>-<descricao>/`; migrations destrutivas MUST ser destacadas no PR.
+5. **Documentação**: `Backend/docs/<NNN>-<descricao>/README.md` atualizado (ver
+   "Documentação da Feature"); novas variáveis de configuração, filas/eventos e
+   comportamentos não transacionais MUST também constar no `Backend/readme.md` (ou README
+   da aplicação).
+6. **Dependências**: nenhuma biblioteca nova sem aprovação explícita registrada no PR.
 
 ### Revisão
 
@@ -323,4 +372,4 @@ A versão segue versionamento semântico:
 - A constituição SHOULD ser revisada a cada trimestre, ou quando uma nova aplicação, módulo
   ou tecnologia for adicionada, para confirmar que as regras ainda refletem o projeto.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-17
+**Version**: 1.2.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-17
