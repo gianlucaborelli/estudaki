@@ -1,11 +1,17 @@
 using Estudaki.Infrastructure.Crosscutting;
 using Estudaki.Modules.Identity.Infrastructure;
+using Estudaki.Modules.Questions.Adapter.IndexNow;
+using Estudaki.Modules.Questions.Application.Commands;
+using Estudaki.Modules.Questions.WorkerService;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddIdentityModule(builder.Configuration);
+builder.Services.AddScoped<IPublicationEventPublisher, PublicationEventPublisher>();
+builder.Services.AddHttpClient<IndexNowAdapter>();
+builder.Services.AddHostedService<QuestionsPublicationWorker>();
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();

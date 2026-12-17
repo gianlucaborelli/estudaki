@@ -6,6 +6,7 @@ namespace Estudaki.Modules.Questions.Domain.Repositories;
 
 public interface IQuestionRepository : IRepository<Question>
 {
+    Task MarkPublishedAsync(string questionId, CancellationToken cancellationToken = default);
     Task<FilterParameters> FindFilterParametersAsync();
     Task<(List<Question> Questions, long TotalCount)> FindQuestionsPaginatedAsync(FilterParameters searchParameter);
     Task<List<Question>> GetByExamId(string examId);

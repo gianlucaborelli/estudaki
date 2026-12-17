@@ -31,12 +31,17 @@
     <Project Path="Modules/Identity/Estudaki.Modules.Identity.Infrastructure/Estudaki.Modules.Identity.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/Modules/Questions/">
+    <Project Path="Modules/Questions/Estudaki.Modules.Questions.Adapter.IndexNow/Estudaki.Modules.Questions.Adapter.IndexNow.csproj" />
     <Project Path="Modules/Questions/Estudaki.Modules.Questions.Application/Estudaki.Modules.Questions.Application.csproj" />
     <Project Path="Modules/Questions/Estudaki.Modules.Questions.Domain/Estudaki.Modules.Questions.Domain.csproj" />
     <Project Path="Modules/Questions/Estudaki.Modules.Questions.Infrastructure/Estudaki.Modules.Questions.Infrastructure.csproj" />
+    <Project Path="Modules/Questions/Estudaki.Modules.Questions.WorkerService/Estudaki.Modules.Questions.WorkerService.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/Estudaki.Modules.Questions.Publication.Tests/Estudaki.Modules.Questions.Publication.Tests.csproj" />
   </Folder>
   <Folder Name="/Web/">
     <Project Path="Web/Estudaki.Api/Estudaki.Api.csproj" Id="4cc8b8e3-1578-4e47-99e7-37946a739093" />

@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { QuestionEditorDialog } from '../question-editor-dialog/question-editor-dialog';
+import { QuestionEditorDialog } from './question-editor-dialog';
 
 describe('QuestionEditorDialog', () => {
   let component: QuestionEditorDialog;

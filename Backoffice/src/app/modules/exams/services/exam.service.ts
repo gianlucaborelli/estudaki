@@ -43,6 +43,14 @@ export class ExamService {
     });
   }
 
+  publishPublicNotice(publicNoticeId: string): Observable<void> {
+    return this.http.post<void>(
+      `/api/exams/${encodeURIComponent(publicNoticeId)}/publication`,
+      null,
+      { withCredentials: true }
+    );
+  }
+
   getImagesByPublicNoticeId(publicNoticeId: string): Observable<string[]> {
     return this.http.get<string[]>(
       `/api/exams/${publicNoticeId}/contents/images`,

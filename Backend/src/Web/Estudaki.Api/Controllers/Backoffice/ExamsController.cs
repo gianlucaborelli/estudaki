@@ -9,6 +9,7 @@ using Estudaki.Modules.Questions.Application.Queries.GetQuestionSupportsByPublic
 using Estudaki.Modules.Questions.Domain.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using MongoDB.Bson;
 
 namespace Estudaki.Api.Controllers.Backoffice;
 
@@ -19,6 +20,18 @@ public class ExamsController(ICommandDispatcher commandDispatcher, IQueryDispatc
 {
     private readonly ICommandDispatcher _commandDispatcher = commandDispatcher;
     private readonly IQueryDispatcher _queryDispatcher = queryDispatcher;
+
+    /// <summary>Publica o edital e solicita o envio de suas questões ao IndexNow.</summary>
+    [HttpPost("{publicNoticeId}/publication")]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> PublishPublicNotice([FromRoute] string publicNoticeId, CancellationToken cancellationToken)
+    {
+        if (!ObjectId.TryParse(publicNoticeId, out _)) return NotFound();
+        var found = await _commandDispatcher.DispatchAsync<PublishPublicNoticeCommand, bool>(
+            new PublishPublicNoticeCommand(publicNoticeId), cancellationToken);
+        return found ? Accepted() : NotFound();
+    }
 
     [HttpGet]
     public async Task<IActionResult> GetPublicNotices([FromQuery] GetPublicNoticeListQuery query)

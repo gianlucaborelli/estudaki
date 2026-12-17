@@ -16,6 +16,16 @@ public class QuestionRepository : MongoRepositoryBase<Question>, IQuestionReposi
     {
     }
 
+    public async Task MarkPublishedAsync(string questionId, CancellationToken cancellationToken = default)
+    {
+        var result = await DbSet.UpdateOneAsync(
+            Builders<Question>.Filter.Eq(question => question.Id, questionId),
+            Builders<Question>.Update.Set(question => question.IsPublished, true),
+            cancellationToken: cancellationToken);
+        if (result.MatchedCount == 0)
+            throw new InvalidOperationException($"Questão {questionId} não encontrada para publicação.");
+    }
+
     public async Task<FilterParameters> FindFilterParametersAsync()
     {
         var filterBuilder = Builders<Question>.Filter;

@@ -8,7 +8,7 @@ using RabbitMQ.Client.Exceptions;
 
 namespace Estudaki.Infrastructure.Messaging.MessageBus;
 
-public class MessageBus : IMessageBus
+public class MessageBus : IMessageBus, IDisposable
 {
     private IBus _bus;
     private ServiceProvider _serviceProvider;
@@ -82,7 +82,7 @@ public class MessageBus : IMessageBus
         var consumer = _bus.Advanced.ConsumeAsync<T>(queue, async (message, info, token) =>
         {
             // Call the passed handler
-            await onMessage(message.Body, cancellationToken).ConfigureAwait(false);
+            await onMessage(message.Body, token).ConfigureAwait(false);
             // Dont need to ack the message, the easynetq bus will do it for us
         }, config =>
         {
