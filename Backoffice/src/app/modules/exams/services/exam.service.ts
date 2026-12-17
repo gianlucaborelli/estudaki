@@ -5,6 +5,12 @@ import { Observable } from 'rxjs';
 import { PublicNotice } from '../models/publicNotice';
 import { Question, QuestionSupport } from '../models/question';
 
+export interface PublicationResult {
+  questionCount: number;
+  /** false quando a fila do IndexNow estava indisponível; as questões ficam pendentes. */
+  indexNowQueued: boolean;
+}
+
 @Service()
 export class ExamService {
   private http = inject(HttpClient);
@@ -43,9 +49,17 @@ export class ExamService {
     });
   }
 
-  publishPublicNotice(publicNoticeId: string): Observable<void> {
-    return this.http.post<void>(
+  publishPublicNotice(publicNoticeId: string): Observable<PublicationResult> {
+    return this.http.post<PublicationResult>(
       `/api/exams/${encodeURIComponent(publicNoticeId)}/publication`,
+      null,
+      { withCredentials: true }
+    );
+  }
+
+  resubmitQuestionToIndexNow(publicNoticeId: string, questionId: string): Observable<void> {
+    return this.http.post<void>(
+      `/api/exams/${encodeURIComponent(publicNoticeId)}/questions/${encodeURIComponent(questionId)}/indexnow`,
       null,
       { withCredentials: true }
     );

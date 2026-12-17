@@ -19,6 +19,7 @@ export interface Question {
   answerKeyUrl: string;
   isNullified: boolean;
   isPublished: boolean;
+  indexNowStatus: IndexNowStatus | null;
   questionNumber: number;
   questionType: QuestionType;
   mainArea: string;
@@ -29,6 +30,8 @@ export interface Question {
   choices: QuestionChoice[];
   createdAt: string;
 }
+
+export type IndexNowStatus = 'pending' | 'submitted' | 'failed';
 
 export interface QuestionChoice {
   option: string;

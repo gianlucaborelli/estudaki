@@ -170,3 +170,7 @@
     flex-wrap: wrap;
   }
 }
+
+.indexnow-message {
+  margin: 8px 16px;
+}

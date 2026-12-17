@@ -13,7 +13,7 @@ import { ExamService } from '../../../services/exam.service';
     <h2 mat-dialog-title>Publicar edital</h2>
     <mat-dialog-content>
       Confirmar a publicação do edital e o envio de suas questões ao IndexNow?
-      As questões serão publicadas após a confirmação do envio.
+      As questões são publicadas imediatamente e o aviso ao IndexNow é enviado em seguida.
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button type="button" [mat-dialog-close]="false">Cancelar</button>
@@ -67,10 +67,14 @@ export class PublicNoticeComponent {
         this.isPublishing.set(true);
         this.publicationMessage.set(null);
         this.examService.publishPublicNotice(notice.id).subscribe({
-          next: () => {
+          next: ({ questionCount, indexNowQueued }) => {
             notice.isPublished = true;
             this.isPublishing.set(false);
-            this.publicationMessage.set('Edital publicado. O envio das questões ao IndexNow está em andamento.');
+            this.publicationMessage.set(
+              indexNowQueued
+                ? `Edital publicado com ${questionCount} questões publicadas. O aviso ao IndexNow está em andamento.`
+                : `Edital publicado com ${questionCount} questões publicadas, mas o aviso ao IndexNow não foi enfileirado. Reenvie as questões pela lista do edital.`
+            );
           },
           error: error => {
             this.isPublishing.set(false);

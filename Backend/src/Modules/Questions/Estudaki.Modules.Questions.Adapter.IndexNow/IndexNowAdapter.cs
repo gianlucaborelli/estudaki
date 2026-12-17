@@ -6,19 +6,22 @@ namespace Estudaki.Modules.Questions.Adapter.IndexNow;
 
 public class IndexNowAdapter(HttpClient httpClient, IConfiguration configuration)
 {
-    private const string Host = "estudaki.com.br";
+    private const string Endpoint = "https://api.indexnow.org/indexnow";
 
-    public async Task<HttpStatusCode> SubmitAsync(string questionId, CancellationToken cancellationToken)
+    /// <summary>Envia um lote de URLs de questões ao IndexNow e devolve o status HTTP da resposta.</summary>
+    /// <exception cref="InvalidOperationException">IndexNow:ApiKey ou IndexNow:Host não configurados.</exception>
+    public async Task<HttpStatusCode> SubmitAsync(IReadOnlyCollection<string> questionIds, CancellationToken cancellationToken)
     {
         var key = configuration["IndexNow:ApiKey"];
-        if (string.IsNullOrWhiteSpace(key))
-            throw new InvalidOperationException("IndexNow:ApiKey não configurada.");
+        var host = configuration["IndexNow:Host"];
+        if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(host))
+            throw new InvalidOperationException("IndexNow:ApiKey e IndexNow:Host precisam estar configurados.");
 
-        using var response = await httpClient.PostAsJsonAsync("https://api.indexnow.org/indexnow", new
+        using var response = await httpClient.PostAsJsonAsync(Endpoint, new
         {
-            host = Host,
+            host,
             key,
-            urlList = new[] { $"https://{Host}/questions/{Uri.EscapeDataString(questionId)}" }
+            urlList = questionIds.Select(id => $"https://{host}/questions/{Uri.EscapeDataString(id)}").ToArray()
         }, cancellationToken);
         return response.StatusCode;
     }

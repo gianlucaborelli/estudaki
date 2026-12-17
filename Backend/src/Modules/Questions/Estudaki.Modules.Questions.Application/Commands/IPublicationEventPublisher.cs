@@ -1,8 +1,7 @@
-using Estudaki.Modules.Questions.Domain.Events;
-
 namespace Estudaki.Modules.Questions.Application.Commands;
 
 public interface IPublicationEventPublisher
 {
-    Task PublishAsync(QuestionPublicationRequested publication, CancellationToken cancellationToken);
+    /// <summary>Enfileira o aviso ao IndexNow de um lote de questões. Lança exceção se a fila estiver indisponível.</summary>
+    Task RequestIndexNowAsync(IReadOnlyList<string> questionIds, CancellationToken cancellationToken);
 }

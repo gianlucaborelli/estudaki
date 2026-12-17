@@ -6,9 +6,6 @@ namespace Estudaki.Modules.Questions.WorkerService;
 
 public class PublicationEventPublisher(IMessageBus bus) : IPublicationEventPublisher
 {
-    public Task PublishAsync(QuestionPublicationRequested publication, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        return bus.PublishAsync(publication);
-    }
+    public Task RequestIndexNowAsync(IReadOnlyList<string> questionIds, CancellationToken cancellationToken)
+        => bus.PublishAsync(new QuestionsIndexNowRequested { QuestionIds = [.. questionIds] }, cancellationToken);
 }

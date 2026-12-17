@@ -16,14 +16,90 @@ public class QuestionRepository : MongoRepositoryBase<Question>, IQuestionReposi
     {
     }
 
-    public async Task MarkPublishedAsync(string questionId, CancellationToken cancellationToken = default)
+    private static FilterDefinition<Question> ByPublicNotice(string publicNoticeId)
+        => Builders<Question>.Filter.ElemMatch(
+            question => question.Exams,
+            Builders<QuestionExam>.Filter.Eq(exam => exam.PublicNoticeId, publicNoticeId));
+
+    public async Task<List<string>> PublishPublicNoticeQuestionsAsync(
+        string publicNoticeId,
+        CancellationToken cancellationToken = default)
+    {
+        var filter = ByPublicNotice(publicNoticeId);
+        var ids = await DbSet.Find(filter)
+            .Project(question => question.Id)
+            .ToListAsync(cancellationToken);
+        if (ids.Count == 0)
+            return ids;
+
+        await DbSet.UpdateManyAsync(
+            Builders<Question>.Filter.In(question => question.Id, ids),
+            PendingIndexNow(),
+            cancellationToken: cancellationToken);
+        return ids;
+    }
+
+    public async Task MarkIndexNowPendingAsync(string questionId, CancellationToken cancellationToken = default)
     {
         var result = await DbSet.UpdateOneAsync(
             Builders<Question>.Filter.Eq(question => question.Id, questionId),
-            Builders<Question>.Update.Set(question => question.IsPublished, true),
+            PendingIndexNow(),
             cancellationToken: cancellationToken);
         if (result.MatchedCount == 0)
             throw new InvalidOperationException($"Questão {questionId} não encontrada para publicação.");
+    }
+
+    private static UpdateDefinition<Question> PendingIndexNow()
+        => Builders<Question>.Update
+            .Set(question => question.IsPublished, true)
+            .Set(question => question.IndexNowStatus, IndexNowStatus.Pending)
+            .Set(question => question.IndexNowUpdatedAt, DateTime.UtcNow)
+            .Unset(question => question.IndexNowHttpStatus);
+
+    public Task SetIndexNowResultAsync(
+        IReadOnlyCollection<string> questionIds,
+        string status,
+        int? httpStatus,
+        CancellationToken cancellationToken = default)
+    {
+        var update = Builders<Question>.Update
+            .Set(question => question.IndexNowStatus, status)
+            .Set(question => question.IndexNowUpdatedAt, DateTime.UtcNow);
+        update = httpStatus is null
+            ? update.Unset(question => question.IndexNowHttpStatus)
+            : update.Set(question => question.IndexNowHttpStatus, httpStatus);
+
+        return DbSet.UpdateManyAsync(
+            Builders<Question>.Filter.In(question => question.Id, questionIds),
+            update,
+            cancellationToken: cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<string, QuestionPublicationCount>> CountPublicationByPublicNoticeAsync(
+        IReadOnlyCollection<string> publicNoticeIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (publicNoticeIds.Count == 0)
+            return new Dictionary<string, QuestionPublicationCount>();
+
+        var filter = Builders<Question>.Filter.ElemMatch(
+            question => question.Exams,
+            Builders<QuestionExam>.Filter.In(exam => exam.PublicNoticeId, publicNoticeIds));
+        var rows = await DbSet.Find(filter)
+            .Project(question => new { question.IndexNowStatus, question.Exams })
+            .ToListAsync(cancellationToken);
+
+        var wanted = publicNoticeIds.ToHashSet();
+        return rows
+            .SelectMany(row => row.Exams
+                .Select(exam => exam.PublicNoticeId)
+                .Where(wanted.Contains)
+                .Distinct()
+                .Select(noticeId => (NoticeId: noticeId, Submitted: row.IndexNowStatus == IndexNowStatus.Submitted)))
+            .GroupBy(item => item.NoticeId)
+            .ToDictionary(
+                group => group.Key,
+                group => new QuestionPublicationCount(group.Count(), group.Count(item => !item.Submitted)));
     }
 
     public async Task<FilterParameters> FindFilterParametersAsync()

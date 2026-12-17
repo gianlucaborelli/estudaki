@@ -148,7 +148,24 @@
               >
                 <mat-icon>delete</mat-icon>
               </button>
+
+              @if (canResubmitToIndexNow()) {
+                <!-- Republicar / reenviar ao IndexNow -->
+                <button
+                  mat-stroked-button
+                  [matTooltip]="indexNowStatusLabel(selectedQuestion!)"
+                  [disabled]="isResubmitting()"
+                  (click)="resubmitToIndexNow()"
+                >
+                  <mat-icon>cloud_upload</mat-icon>
+                  Republicar
+                </button>
+              }
             </mat-toolbar>
+
+            @if (indexNowMessage()) {
+              <p class="indexnow-message" role="status">{{ indexNowMessage() }}</p>
+            }
 
             @if (!selectedQuestion) {
               <div class="empty-content">

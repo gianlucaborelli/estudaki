@@ -216,6 +216,7 @@ export class QuestionEditorDialog {
         questionSupports: [],
         isNullified: false,
         isPublished: false,
+        indexNowStatus: null,
         createdAt: new Date().toISOString(),
       };
     }

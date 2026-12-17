@@ -24,9 +24,19 @@ describe('PublicNoticeComponent', () => {
     fixture = TestBed.createComponent(PublicNoticeComponent);
     component = fixture.componentInstance;
     component.publicNotice = {
-      id: 'notice-1', number: null, year: 2026, examinerOrganization: null,
-      contractingOrganization: null, examCategory: null, isReviewed: false,
-      isPublished: false, fileUrl: null, exams: [], questionCount: 0, createdAt: ''
+      id: 'notice-1',
+      number: null,
+      year: 2026,
+      examinerOrganization: null,
+      contractingOrganization: null,
+      examCategory: null,
+      isReviewed: false,
+      isPublished: false,
+      fileUrl: null,
+      exams: [],
+      questionCount: 0,
+      questionsWithoutIndexNow: 0,
+      createdAt: '',
     } satisfies PublicNotice;
     await fixture.whenStable();
   });
@@ -39,17 +49,28 @@ describe('PublicNoticeComponent', () => {
 
   it('requests publication after confirmation', () => {
     dialog.open.mockReturnValue({ afterClosed: () => of(true) });
-    examService.publishPublicNotice.mockReturnValue(of(undefined));
+    examService.publishPublicNotice.mockReturnValue(of({ questionCount: 2, indexNowQueued: true }));
     component.publishPublicNotice();
     expect(examService.publishPublicNotice).toHaveBeenCalledWith('notice-1');
     expect(component.publicNotice?.isPublished).toBe(true);
+    expect(component.publicationMessage()).toContain('2 questões publicadas');
     expect(component.publicationMessage()).toContain('em andamento');
+  });
+
+  it('warns when the IndexNow queue was unavailable', () => {
+    dialog.open.mockReturnValue({ afterClosed: () => of(true) });
+    examService.publishPublicNotice.mockReturnValue(
+      of({ questionCount: 2, indexNowQueued: false }),
+    );
+    component.publishPublicNotice();
+    expect(component.publicNotice?.isPublished).toBe(true);
+    expect(component.publicationMessage()).toContain('não foi enfileirado');
   });
 
   it('reports an error without marking the notice as published', () => {
     dialog.open.mockReturnValue({ afterClosed: () => of(true) });
     examService.publishPublicNotice.mockReturnValue(throwError(() => new Error('failed')));
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     component.publishPublicNotice();
     expect(component.publicNotice?.isPublished).toBe(false);
     expect(component.publicationMessage()).toContain('Não foi possível');

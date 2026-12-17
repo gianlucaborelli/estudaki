@@ -11,7 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddIdentityModule(builder.Configuration);
 builder.Services.AddScoped<IPublicationEventPublisher, PublicationEventPublisher>();
-builder.Services.AddHttpClient<IndexNowAdapter>();
+builder.Services.AddHttpClient<IndexNowAdapter>(client => client.Timeout = TimeSpan.FromSeconds(30));
 builder.Services.AddHostedService<QuestionsPublicationWorker>();
 builder.Services.AddControllers();
 builder.Services.AddApiRateLimiting();

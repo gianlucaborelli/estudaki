@@ -21,6 +21,9 @@ public class QuestionDto
     public string ExamBookletUrl { get; set; } = string.Empty;
     public string AnswerKeyUrl { get; set; } = string.Empty;    
     public bool? IsNullified { get; set; }
+    public bool IsPublished { get; set; }
+    /// <summary>Situação do aviso ao IndexNow (pending, submitted, failed) ou null se nunca solicitado.</summary>
+    public string? IndexNowStatus { get; set; }
     public int QuestionNumber { get; set; }
     public string QuestionType { get; set; } = string.Empty;    
     public string MainArea { get; set; } = string.Empty;

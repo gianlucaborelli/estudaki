@@ -13,5 +13,7 @@ export interface PublicNotice {
   fileUrl: string | null;
   exams: Exam[];
   questionCount: number | null;
+  /** Questões sem aviso confirmado ao IndexNow (pendente, falhou ou nunca solicitado). */
+  questionsWithoutIndexNow: number | null;
   createdAt: string;
 }
