@@ -53,9 +53,9 @@ describe('QuestionEditorDialog', () => {
 
     const editors = fixture.debugElement
       .queryAll(By.directive(ContentEditor))
-      .map(debugElement => debugElement.componentInstance as ContentEditor);
+      .map((debugElement) => debugElement.componentInstance as ContentEditor);
 
     expect(editors.length).toBeGreaterThan(0);
-    editors.forEach(editor => expect(editor.publicNoticeId()).toBe('notice-1'));
+    editors.forEach((editor) => expect(editor.publicNoticeId()).toBe('notice-1'));
   });
 });

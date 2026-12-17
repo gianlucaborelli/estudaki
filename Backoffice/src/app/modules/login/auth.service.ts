@@ -1,7 +1,14 @@
-import { inject, Injectable, signal, makeStateKey, TransferState, PLATFORM_ID } from '@angular/core';
+import {
+  inject,
+  Injectable,
+  signal,
+  makeStateKey,
+  TransferState,
+  PLATFORM_ID,
+} from '@angular/core';
 import { isPlatformServer } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of, tap, map, catchError, shareReplay } from 'rxjs';
+import { Observable, of, tap, map, catchError, shareReplay, finalize } from 'rxjs';
 import { LoginModel, UserMeModel } from './model/login.model';
 
 const AUTH_USER_KEY = makeStateKey<UserMeModel | null>('auth_user');
@@ -66,7 +73,7 @@ export class AuthService {
       shareReplay(1),
       tap(() => {
         this.ongoingCheck$ = undefined;
-      })
+      }),
     );
 
     return this.ongoingCheck$;
@@ -74,20 +81,24 @@ export class AuthService {
 
   login(email: string, password: string): Observable<LoginModel> {
     return this.http
-      .post<LoginModel>(
-        `/api/identity/login`,
-        { email, password },
-        { withCredentials: true }
-      )
+      .post<LoginModel>(`/api/identity/login`, { email, password }, { withCredentials: true })
       .pipe(
         tap(() => {
           this._currentUser.set(null);
           this.checkAuth().subscribe();
-        })
+        }),
       );
   }
 
-  logout(): void {
-    this._currentUser.set(null);
+  /**
+   * Ends the session on the server (removes the auth cookie) and clears the local user,
+   * even if the request fails.
+   */
+  logout(): Observable<void> {
+    return this.http.post<void>('/api/identity/logout', null, { withCredentials: true }).pipe(
+      catchError(() => of(void 0)),
+      map(() => void 0),
+      finalize(() => this._currentUser.set(null)),
+    );
   }
 }

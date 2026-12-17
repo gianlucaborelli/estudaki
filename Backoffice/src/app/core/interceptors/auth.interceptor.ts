@@ -19,9 +19,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
     // Encaminha os cookies recebidos pelo SSR para a chamada HTTP interna
     const cookieHeader = serverRequest?.headers.get('cookie');
-    const headers = cookieHeader
-      ? req.headers.set('Cookie', cookieHeader)
-      : req.headers;
+    const headers = cookieHeader ? req.headers.set('Cookie', cookieHeader) : req.headers;
 
     const serverReq = req.clone({
       url,

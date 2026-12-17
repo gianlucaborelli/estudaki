@@ -12,11 +12,17 @@
   <div class="header">
     <h1>Estudaki</h1>
   </div>
+
+  <span class="toolbar-spacer"></span>
+
+  <button mat-icon-button type="button" aria-label="Sair" title="Sair" (click)="logout()">
+    <mat-icon>logout</mat-icon>
+  </button>
 </mat-toolbar>
 
 <mat-sidenav-container>
   <mat-sidenav #sidenav="matSidenav" class="mat-elevation-z3">
-    <img class="avatar mat-elevation-z3" src="" />
+    <img class="avatar mat-elevation-z3" src="" alt="" />
 
     <!-- <h4 class="name">{{ user.getFullName() }}</h4>
     <p class="email">{{ user.getEmail() }}</p> -->

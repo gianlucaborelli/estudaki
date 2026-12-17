@@ -10,7 +10,10 @@
               <mat-form-field class="exam-selector-questions" appearance="outline">
                 <mat-label>Exames</mat-label>
 
-                <mat-select [(value)]="selectedExam" (selectionChange)="onExamSelected($event.value)">
+                <mat-select
+                  [(value)]="selectedExam"
+                  (selectionChange)="onExamSelected($event.value)"
+                >
                   @for (exam of publicNotice?.exams; track exam.id) {
                     <mat-option [value]="exam">
                       {{ exam.phase }}
@@ -254,8 +257,7 @@
         <div class="images-panel">
           <mat-toolbar class="toolbar-actions">
             <!-- Adicionar -->
-            <button mat-icon-button (click)="addImage()"
-            matTooltip="Adicionar Imagem">
+            <button mat-icon-button (click)="addImage()" matTooltip="Adicionar Imagem">
               <mat-icon>add_photo_alternate</mat-icon>
             </button>
 
@@ -275,7 +277,11 @@
               <div
                 class="image-thumb"
                 [class.selected]="selectedImage === image"
+                role="button"
+                tabindex="0"
                 (click)="onImageClick(image)"
+                (keydown.enter)="onImageClick(image)"
+                (keydown.space)="$event.preventDefault(); onImageClick(image)"
               >
                 <img [src]="image" [alt]="image" />
               </div>

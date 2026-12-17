@@ -1,5 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { createContact } from '$lib/contact/service/contact.service';
+import { ApiRequestError, TOO_MANY_REQUESTS_MESSAGE } from '$lib/api/api-request-error';
+import { clientAddressHeaders } from '$lib/server/client-address';
 import { CONTACT_MESSAGE_MAX_LENGTH } from '$lib/contact/types/contact';
 import type { ContactFormErrors, ContactFormValues } from '$lib/contact/types/contact';
 import type { Actions } from './$types';
@@ -29,7 +31,7 @@ function validate(values: ContactFormValues): ContactFormErrors {
 }
 
 export const actions: Actions = {
-	default: async ({ request, fetch }) => {
+	default: async ({ request, fetch, getClientAddress }) => {
 		const formData = await request.formData();
 
 		const values: ContactFormValues = {
@@ -46,8 +48,16 @@ export const actions: Actions = {
 		}
 
 		try {
-			await createContact(fetch, values);
+			await createContact(fetch, values, clientAddressHeaders(getClientAddress));
 		} catch (error) {
+			if (error instanceof ApiRequestError && error.status === 429) {
+				const tooManyRequests: ContactFormErrors = { general: TOO_MANY_REQUESTS_MESSAGE };
+				return fail(429, {
+					errors: tooManyRequests,
+					values
+				});
+			}
+
 			console.error('Erro ao enviar contato:', error);
 
 			const serverError: ContactFormErrors = {

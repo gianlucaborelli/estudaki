@@ -1,4 +1,4 @@
-import { EducationLevel } from "./education-level";
+import { EducationLevel } from './education-level';
 
 export interface Exam {
   id: string;
@@ -11,6 +11,5 @@ export interface Exam {
   answerKeyItems: AnswerKeyItem[];
 }
 
-export interface AnswerKeyItem {
-  // propriedades da classe AnswerKeyItem
-}
+// Shape not defined yet: the answer key items are kept as free-form objects.
+export type AnswerKeyItem = Record<string, unknown>;

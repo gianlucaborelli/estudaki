@@ -1,5 +1,5 @@
-import { Exam } from "./exam";
-import { ExamCategory } from "./exam-category";
+import { Exam } from './exam';
+import { ExamCategory } from './exam-category';
 
 export interface PublicNotice {
   id: string;

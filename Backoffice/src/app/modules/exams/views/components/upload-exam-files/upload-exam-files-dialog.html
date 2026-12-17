@@ -12,13 +12,7 @@
       Selecionar
     </button>
 
-    <input
-      #examFileInput
-      type="file"
-      accept=".pdf"
-      hidden
-      (change)="onExamFileSelected($event)"
-    />
+    <input #examFileInput type="file" accept=".pdf" hidden (change)="onExamFileSelected($event)" />
   </div>
 
   <div class="file-row">
@@ -56,13 +50,7 @@
 <mat-dialog-actions align="end">
   <button mat-button type="button" (click)="cancel()">Cancelar</button>
 
-  <button
-    mat-flat-button
-    color="primary"
-    type="button"
-    [disabled]="!canSave"
-    (click)="save()"
-  >
+  <button mat-flat-button color="primary" type="button" [disabled]="!canSave" (click)="save()">
     Enviar
   </button>
 </mat-dialog-actions>

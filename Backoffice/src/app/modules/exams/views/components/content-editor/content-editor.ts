@@ -8,7 +8,7 @@ import {
   effect,
   inject,
   input,
-  model
+  model,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { MatDialog } from '@angular/material/dialog';
@@ -50,13 +50,9 @@ export class ContentEditor implements AfterViewInit, OnDestroy {
       return;
     }
 
-    const [{ default: Quill }, katexModule] = await Promise.all([
-      import('quill'),
-      import('katex')
-    ]);
+    const [{ default: Quill }, katexModule] = await Promise.all([import('quill'), import('katex')]);
 
-    (window as Window & { katex: typeof katexModule.default }).katex =
-      katexModule.default;
+    (window as Window & { katex: typeof katexModule.default }).katex = katexModule.default;
 
     this.quill = new Quill(this.editorElement.nativeElement, {
       theme: 'snow',
@@ -78,10 +74,10 @@ export class ContentEditor implements AfterViewInit, OnDestroy {
             [{ font: [] }],
             [{ align: [] }],
             ['link', 'image', 'formula', 'table'],
-            ['clean']
-          ]
-        }
-      }
+            ['clean'],
+          ],
+        },
+      },
     });
 
     const toolbar = this.quill.getModule('toolbar') as {
@@ -112,7 +108,7 @@ export class ContentEditor implements AfterViewInit, OnDestroy {
     const dialogRef = this.dialog.open(ImagePickerDialog, {
       width: '640px',
       maxWidth: '95vw',
-      data: { publicNoticeId: this.publicNoticeId() }
+      data: { publicNoticeId: this.publicNoticeId() },
     });
 
     dialogRef.afterClosed().subscribe((imageUrl?: string) => {
@@ -127,9 +123,11 @@ export class ContentEditor implements AfterViewInit, OnDestroy {
   }
 
   private insertTable(): void {
-    const table = this.quill?.getModule('table') as {
-      insertTable: (rows: number, columns: number) => void;
-    } | undefined;
+    const table = this.quill?.getModule('table') as
+      | {
+          insertTable: (rows: number, columns: number) => void;
+        }
+      | undefined;
 
     table?.insertTable(3, 3);
   }

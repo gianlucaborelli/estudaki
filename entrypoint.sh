@@ -4,7 +4,10 @@ set -e
 dotnet /app/backend/Estudaki.Api.dll &
 BACKEND_PID=$!
 
+# ADDRESS_HEADER/XFF_DEPTH: the visitor's IP is the last X-Forwarded-For entry (added by
+# Traefik); it is forwarded to the API for per-client rate limiting.
 PORT=3000 HOST=0.0.0.0 HOST_HEADER=x-forwarded-host PROTOCOL_HEADER=x-forwarded-proto \
+    ADDRESS_HEADER=x-forwarded-for XFF_DEPTH=1 \
     node /app/frontend/build/index.js &
 FRONTEND_PID=$!
 

@@ -3,5 +3,5 @@ export enum ExamCategory {
   PublicServiceExam = 'PublicServiceExam',
   NationalExam = 'NationalExam',
   SchoolExam = 'SchoolExam',
-  UniversityEntranceExam = 'UniversityEntranceExam'
+  UniversityEntranceExam = 'UniversityEntranceExam',
 }
