@@ -13,7 +13,7 @@ public static class MessagingExtension
         if (!Uri.TryCreate(messageQueueConnection, UriKind.Absolute, out var uri) ||
             (uri.Scheme != "amqp" && uri.Scheme != "amqps"))
             throw new InvalidOperationException(
-                "ConnectionStrings:MessagingConnection deve ser uma URI AMQP (ex.: amqp://usuario:senha@host:5672/vhost).");
+                "ConnectionStrings:MessagingConnection must be an AMQP URI (e.g. amqp://user:password@host:5672/vhost).");
 
         services.AddSingleton<IMessageBus>(sp =>
             new MessageBus.MessageBus(messageQueueConnection!,

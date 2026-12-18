@@ -38,7 +38,7 @@ public class QuestionsPublicationWorker(
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
-                logger.LogWarning(ex, "Não foi possível assinar a fila do IndexNow; nova tentativa em {Delay}.",
+                logger.LogWarning(ex, "Could not subscribe to the IndexNow queue; retrying in {Delay}.",
                     _subscribeRetryDelay);
                 await Task.Delay(_subscribeRetryDelay, stoppingToken);
             }
@@ -64,19 +64,19 @@ public class QuestionsPublicationWorker(
             }
             catch (HttpRequestException ex)
             {
-                logger.LogWarning(ex, "Falha de rede ao avisar o IndexNow ({Count} questões).", request.QuestionIds.Count);
+                logger.LogWarning(ex, "Network failure while notifying IndexNow ({Count} questions).", request.QuestionIds.Count);
                 status = null;
                 transient = true;
             }
             catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
             {
-                logger.LogWarning(ex, "Tempo esgotado ao avisar o IndexNow ({Count} questões).", request.QuestionIds.Count);
+                logger.LogWarning(ex, "Timed out while notifying IndexNow ({Count} questions).", request.QuestionIds.Count);
                 status = null;
                 transient = true;
             }
             catch (InvalidOperationException ex)
             {
-                logger.LogError(ex, "IndexNow não configurado; {Count} questões ficam com aviso falho.",
+                logger.LogError(ex, "IndexNow is not configured; {Count} questions are marked as failed.",
                     request.QuestionIds.Count);
                 status = null;
             }
@@ -88,7 +88,7 @@ public class QuestionsPublicationWorker(
 
         var submitted = status is HttpStatusCode.OK or HttpStatusCode.Accepted;
         if (!submitted)
-            logger.LogWarning("IndexNow não aceitou o lote de {Count} questões. Status HTTP: {StatusCode}",
+            logger.LogWarning("IndexNow rejected the batch of {Count} questions. HTTP status: {StatusCode}",
                 request.QuestionIds.Count, status);
 
         var dispatcher = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
