@@ -9,7 +9,10 @@ using Estudaki.Modules.Analytics.Infrastructure.Extensions;
 using Estudaki.Modules.Comunications.Infrastructure.Extensions;
 using Estudaki.Modules.Identity.Infrastructure;
 using Estudaki.Infrastructure.Messaging;
+using Estudaki.Infrastructure.Observability;
 using Estudaki.Modules.Questions.Infrastructure.Extensions;
+using Estudaki.Modules.Questions.WorkerService;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -20,6 +23,23 @@ namespace Estudaki.Infrastructure.Crosscutting;
 
 public static class ConfigureExtensions
 {
+    /// <summary>
+    /// Ponto único de composição do backend: observabilidade, infraestrutura e módulos.
+    /// A aplicação Web referencia apenas este projeto.
+    /// </summary>
+    public static WebApplicationBuilder AddCrosscutting(this WebApplicationBuilder builder)
+    {
+        builder.AddObservability();
+        builder.Services.AddInfrastructure(builder.Configuration);
+        return builder;
+    }
+
+    public static WebApplication UseCrosscutting(this WebApplication app)
+    {
+        app.UseObservability();
+        return app;
+    }
+
     public static void AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton<IMongoClient>(sp =>
@@ -80,7 +100,8 @@ public static class ConfigureExtensions
         services.AddQuestionsModule(configuration);
         services.AddAnalyticsModule(configuration);
         services.AddComunicationsInfrastructure();
-        //services.AddIdentityModule(configuration);  
         services.AddAiModule(configuration);
+        services.AddIdentityModule(configuration);
+        services.AddQuestionsPublication();
     }
 }

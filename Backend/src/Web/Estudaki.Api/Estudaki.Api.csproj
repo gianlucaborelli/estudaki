@@ -16,13 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Core\Estudaki.Commons.Core\Estudaki.Commons.Core.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Estudaki.Infrastructure.Crosscutting\Estudaki.Infrastructure.Crosscutting.csproj" />
-    <ProjectReference Include="..\..\Modules\Identity\Estudaki.Modules.Identity.Infrastructure\Estudaki.Modules.Identity.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\Modules\Questions\Estudaki.Modules.Questions.Application\Estudaki.Modules.Questions.Application.csproj" />
-    <ProjectReference Include="..\..\Modules\Questions\Estudaki.Modules.Questions.Domain\Estudaki.Modules.Questions.Domain.csproj" />
-    <ProjectReference Include="..\..\Modules\Questions\Estudaki.Modules.Questions.WorkerService\Estudaki.Modules.Questions.WorkerService.csproj" />
-    <ProjectReference Include="..\..\Modules\Analytics\Estudaki.Modules.Analytics.Infrastructure\Estudaki.Modules.Analytics.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

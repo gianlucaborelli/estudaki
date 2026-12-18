@@ -26,6 +26,8 @@ internal static class Tracing
             {
                 traceBuilder
                     .AddSource(OpenTelemetryExtensions.ActivitySource.Name)
+                    // Project sources, such as the message bus (Estudaki.Infrastructure.Messaging).
+                    .AddSource("Estudaki.*")
                     .SetSampler(new AlwaysOnSampler())
                     .UseGrafana()
                     .AddAspNetCoreInstrumentation(options =>

@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Diagnostics;
+using System.Text;
 using System.Text.Json;
 using Estudaki.Commons.Core.Models;
 using Microsoft.Extensions.Logging;
@@ -42,11 +43,14 @@ public sealed class MessageBus : IMessageBus, IAsyncDisposable
     {
         var exchange = ExchangeName(typeof(T));
         var body = JsonSerializer.SerializeToUtf8Bytes(message, JsonOptions);
+        var headers = new Dictionary<string, object?>();
+        using var activity = MessageTracing.StartPublish(exchange, headers);
         var properties = new BasicProperties
         {
             Persistent = true,
             ContentType = "application/json",
-            Type = typeof(T).Name
+            Type = typeof(T).Name,
+            Headers = headers
         };
 
         await _publishLock.WaitAsync(cancellationToken);
@@ -85,6 +89,7 @@ public sealed class MessageBus : IMessageBus, IAsyncDisposable
         var consumer = new AsyncEventingBasicConsumer(channel);
         consumer.ReceivedAsync += async (_, delivery) =>
         {
+            using var activity = MessageTracing.StartProcess(queue, delivery.BasicProperties.Headers);
             try
             {
                 var message = JsonSerializer.Deserialize<T>(delivery.Body.Span, JsonOptions)
@@ -94,6 +99,7 @@ public sealed class MessageBus : IMessageBus, IAsyncDisposable
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !delivery.CancellationToken.IsCancellationRequested)
             {
+                activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
                 _logger.LogError(ex, "Failed to process a message from queue {Queue}; moving it to {ErrorQueue}.",
                     queue, errorQueue);
                 await MoveToErrorQueueAsync(channel, delivery, errorQueue, ex);
