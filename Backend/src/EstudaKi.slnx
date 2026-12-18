@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/Core/">
     <Project Path="Core/Estudaki.Commons.Core/Estudaki.Commons.Core.csproj" />
+    <Project Path="Core/Estudaki.Commons.Storage/Estudaki.Commons.Storage.csproj" />
   </Folder>
   <Folder Name="/Infrastructure/">
     <Project Path="Estudaki.Infrastructure.Messaging/Estudaki.Infrastructure.Messaging.csproj" Id="b7977025-d1c1-4c60-940c-c9abea7b93b5" />
@@ -41,6 +42,7 @@
     <File Path=".editorconfig" />
   </Folder>
   <Folder Name="/Tests/">
+    <Project Path="Tests/Estudaki.Commons.Storage.Tests/Estudaki.Commons.Storage.Tests.csproj" />
     <Project Path="Tests/Estudaki.Infrastructure.Crosscutting.Tests/Estudaki.Infrastructure.Crosscutting.Tests.csproj" />
     <Project Path="Tests/Estudaki.Modules.Analytics.Tests/Estudaki.Modules.Analytics.Tests.csproj" />
     <Project Path="Tests/Estudaki.Modules.Identity.Tests/Estudaki.Modules.Identity.Tests.csproj" />

@@ -7,6 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Estudaki.Commons.Core\Estudaki.Commons.Core.csproj" />
     <ProjectReference Include="..\Estudaki.Modules.Questions.Domain\Estudaki.Modules.Questions.Domain.csproj" />
+    <ProjectReference Include="..\..\..\Core\Estudaki.Commons.Storage\Estudaki.Commons.Storage.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

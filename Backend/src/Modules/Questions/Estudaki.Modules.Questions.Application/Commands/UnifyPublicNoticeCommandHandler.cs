@@ -1,5 +1,5 @@
 ﻿using Estudaki.Commons.Core.CQRS;
-using Estudaki.Commons.Core.Storage;
+using Estudaki.Commons.Storage.Files;
 using Estudaki.Modules.Questions.Domain.Entities;
 using Estudaki.Modules.Questions.Domain.Extensions;
 using Estudaki.Modules.Questions.Domain.Repositories;
@@ -15,20 +15,20 @@ public class UnifyPublicNoticeCommandHandler : CommandHandler, ICommandHandler<U
     private readonly IQuestionSupportRepository _questionSupportRepository;
     private readonly IQuestionRepository _questionRepository;
     private readonly IPublicNoticeRepository _publicNoticeRepository;
-    private readonly IStorageService _storageService;
+    private readonly IFileStorage _fileStorage;
 
     public UnifyPublicNoticeCommandHandler(
         IValidator<UnifyPublicNoticeCommand> validator, 
         IQuestionSupportRepository questionSupportRepository,
         IQuestionRepository questionRepository,
         IPublicNoticeRepository publicNoticeRepository,
-        IStorageService storageService)
+        IFileStorage fileStorage)
     {
         _validator = validator;
         _questionSupportRepository = questionSupportRepository;
         _questionRepository = questionRepository;
         _publicNoticeRepository = publicNoticeRepository;
-        _storageService = storageService;
+        _fileStorage = fileStorage;
     }
 
     private PublicNotice publicNoticeToUnify = new();
@@ -73,21 +73,41 @@ public class UnifyPublicNoticeCommandHandler : CommandHandler, ICommandHandler<U
 
             if (!string.IsNullOrEmpty(oldExamBookletUrl))
             {
-                var examBookletExists = await _storageService.FileExistsAsync(oldExamBookletUrl);
-                if (examBookletExists && (oldExamAnswerKeyUrl != newExamAnswerKeyUrl))
+                var examBookletExists = await _fileStorage.ExistsAsync(oldExamBookletUrl, cancellationToken);
+                if (!examBookletExists.Success)
                 {
-                    newExamBookletUrl = await _storageService.MoveFileAsync(oldExamBookletUrl, newExamBookletUrl);
-                    exam.ExamBookletUrl = newExamBookletUrl;
+                    AddError(examBookletExists.Message!);
+                    return Result();
+                }
+                if (examBookletExists.Data && oldExamBookletUrl != newExamBookletUrl)
+                {
+                    var moved = await _fileStorage.MoveAsync(oldExamBookletUrl, newExamBookletUrl, cancellationToken);
+                    if (!moved.Success)
+                    {
+                        AddError(moved.Message!);
+                        return Result();
+                    }
+                    exam.ExamBookletUrl = _fileStorage.GetPublicUrl(moved.Data!);
                 }
             }
             
             if(!string.IsNullOrEmpty(oldExamAnswerKeyUrl))
             {
-                var examAnswerKeyExists = await _storageService.FileExistsAsync(oldExamAnswerKeyUrl);
-                if (examAnswerKeyExists && oldExamAnswerKeyUrl != newExamAnswerKeyUrl)
+                var examAnswerKeyExists = await _fileStorage.ExistsAsync(oldExamAnswerKeyUrl, cancellationToken);
+                if (!examAnswerKeyExists.Success)
                 {
-                    newExamAnswerKeyUrl = await _storageService.MoveFileAsync(oldExamAnswerKeyUrl, newExamAnswerKeyUrl);
-                    exam.AnswerKeyUrl = newExamAnswerKeyUrl;
+                    AddError(examAnswerKeyExists.Message!);
+                    return Result();
+                }
+                if (examAnswerKeyExists.Data && oldExamAnswerKeyUrl != newExamAnswerKeyUrl)
+                {
+                    var moved = await _fileStorage.MoveAsync(oldExamAnswerKeyUrl, newExamAnswerKeyUrl, cancellationToken);
+                    if (!moved.Success)
+                    {
+                        AddError(moved.Message!);
+                        return Result();
+                    }
+                    exam.AnswerKeyUrl = _fileStorage.GetPublicUrl(moved.Data!);
                 }
             }            
         }

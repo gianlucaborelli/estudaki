@@ -1,4 +1,4 @@
-namespace Estudaki.Commons.Core.Storage;
+namespace Estudaki.Commons.Storage;
 
 /// <summary>
 /// Identifica o tipo real de um arquivo pela assinatura (primeiros bytes), sem confiar no
