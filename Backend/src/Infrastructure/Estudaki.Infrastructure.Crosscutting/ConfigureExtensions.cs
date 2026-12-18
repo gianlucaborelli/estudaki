@@ -83,12 +83,16 @@ public static class ConfigureExtensions
                 throw new InvalidOperationException("AWS S3 configuration not found in appsettings.json");
 
             var credentials = new BasicAWSCredentials(storageSettings.AccessKey, storageSettings.SecretKey);
+            // Resilience (principle III): explicit timeout and the AWS SDK's standard retry
+            // mode (exponential backoff with jitter on throttling, 5xx and network errors).
             var config = new AmazonS3Config
             {
                 ServiceURL = storageSettings.Region,
                 ForcePathStyle = true,
                 UseHttp = false,
-                Timeout = TimeSpan.FromMinutes(10)
+                Timeout = TimeSpan.FromMinutes(10),
+                RetryMode = RequestRetryMode.Standard,
+                MaxErrorRetry = 3
             };
 
             return new AmazonS3Client(credentials, config);

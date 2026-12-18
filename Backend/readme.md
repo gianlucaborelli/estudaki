@@ -2,6 +2,12 @@ dotnet ef database update -c AnalyticsDbContext -p ..\..\Modules\Analytics\Estud
 
 dotnet ef migrations add InitAnalytics -c AnalyticsDbContext -p ..\..\Modules\Analytics\Estudaki.Modules.Analytics.Infrastructure\Estudaki.Modules.Analytics.Infrastructure.csproj -s .\Estudaki.Api.csproj -o Migrations
 
+## Composição, observabilidade, uploads e resiliência
+
+O `Estudaki.Api` referencia só o `Estudaki.Infrastructure.Crosscutting`, que registra observabilidade,
+mensageria, workers e módulos. Guia completo (limites de upload, políticas de timeout e novas tentativas,
+variáveis do OpenTelemetry): [`docs/009-adequacao-constituicao`](docs/009-adequacao-constituicao/README.md).
+
 ## Analytics
 
 Guia completo da feature (uso, variáveis de ambiente e script SQL):
