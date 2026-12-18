@@ -12,21 +12,21 @@ public class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
     {
         RuleFor(x => x.Name)
             .NotEmpty()
-            .WithMessage("Nome é obrigatório.")
+            .WithMessage("Name is required.")
             .MinimumLength(2)
-            .WithMessage("O nome deve ter no mínimo 2 caracteres.");
+            .WithMessage("Name must be at least 2 characters long.");
         RuleFor(x => x.Email)
             .NotEmpty()
-            .WithMessage("Email é obrigatório.")
+            .WithMessage("Email is required.")
             .EmailAddress()
-            .WithMessage("Email inválido.");
+            .WithMessage("Email is invalid.");
         RuleFor(x => x.Password)
             .NotEmpty()
-            .WithMessage("Senha é obrigatória.")
+            .WithMessage("Password is required.")
             .MinimumLength(6)
-            .WithMessage("A senha deve ter no mínimo 6 caracteres.");
+            .WithMessage("Password must be at least 6 characters long.");
         RuleFor(x => x.ConfirmPassword)
             .Equal(x => x.Password)
-            .WithMessage("As senhas não coincidem.");
+            .WithMessage("Passwords do not match.");
     }
 }

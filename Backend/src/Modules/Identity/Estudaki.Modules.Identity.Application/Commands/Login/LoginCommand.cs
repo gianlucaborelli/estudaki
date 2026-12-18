@@ -20,14 +20,14 @@ public class LoginCommandValidator : AbstractValidator<LoginCommand>
     {
         RuleFor(x => x.Email)
             .NotEmpty()
-            .WithMessage("Email é obrigatório.")
+            .WithMessage("Email is required.")
             .EmailAddress()
-            .WithMessage("Email inválido.");
+            .WithMessage("Email is invalid.");
 
         RuleFor(x => x.Password)
             .NotEmpty()
-            .WithMessage("Senha é obrigatória.")
+            .WithMessage("Password is required.")
             .MinimumLength(6)
-            .WithMessage("A senha deve ter no mínimo 6 caracteres.");
+            .WithMessage("Password must be at least 6 characters long.");
     }
 }

@@ -22,16 +22,16 @@ public class CreateQuestionIssueCommandValidator : AbstractValidator<CreateQuest
     public CreateQuestionIssueCommandValidator()
     {
         RuleFor(x => x.QuestionId).NotEmpty()
-            .WithMessage("O ID da questão é obrigatório.");
+            .WithMessage("Question ID is required.");
         RuleFor(x => x.UserName).NotEmpty()
-            .WithMessage("O nome do usuário é obrigatório.");
+            .WithMessage("User name is required.");
         RuleFor(x => x.UserEmail).NotEmpty()
-            .WithMessage("O email do usuário é obrigatório.")
+            .WithMessage("User email is required.")
             .EmailAddress()
-            .WithMessage("O email do usuário é inválido.");
+            .WithMessage("User email is invalid.");
         RuleFor(x => x.Type).NotEmpty()
-            .WithMessage("O tipo da questão é obrigatório.");
+            .WithMessage("Question type is required.");
         RuleFor(x => x.Description).NotEmpty()
-            .WithMessage("A descrição da questão é obrigatória.");
+            .WithMessage("Question description is required.");
     }
 }

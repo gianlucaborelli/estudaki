@@ -46,7 +46,7 @@ public class QuestionRepository : MongoRepositoryBase<Question>, IQuestionReposi
             PendingIndexNow(),
             cancellationToken: cancellationToken);
         if (result.MatchedCount == 0)
-            throw new InvalidOperationException($"Questão {questionId} não encontrada para publicação.");
+            throw new InvalidOperationException($"Question {questionId} not found for publication.");
     }
 
     private static UpdateDefinition<Question> PendingIndexNow()

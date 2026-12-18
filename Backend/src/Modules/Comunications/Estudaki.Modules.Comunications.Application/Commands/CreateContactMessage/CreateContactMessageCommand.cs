@@ -17,11 +17,11 @@ namespace Estudaki.Modules.Comunications.Application.Commands.CreateContactMessa
         public CreateContactMessageCommandValidator()
         {
             RuleFor(x => x.Name).NotEmpty()
-                .WithMessage("O nome é obrigatório.");
+                .WithMessage("Name is required.");
             RuleFor(x => x.Email).EmailAddress()
-                .WithMessage("O email deve ser válido.");
+                .WithMessage("Email must be valid.");
             RuleFor(x => x.Message).MinimumLength(10)
-                .WithMessage("A mensagem deve ter pelo menos 10 caracteres.");
+                .WithMessage("Message must be at least 10 characters long.");
         }
     }
 }

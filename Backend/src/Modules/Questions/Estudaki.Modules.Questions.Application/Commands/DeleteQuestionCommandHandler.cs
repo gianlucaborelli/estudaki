@@ -27,7 +27,7 @@ public class DeleteQuestionCommandHandler : CommandHandler, ICommandHandler<Dele
 
         if (question == null) 
         { 
-            AddError("Questão não encontrada.");
+            AddError("Question not found.");
             return Result();
         }
 
@@ -35,7 +35,7 @@ public class DeleteQuestionCommandHandler : CommandHandler, ICommandHandler<Dele
         var hasExam = question.Exams.Any(qe => qe.ExamId == command.ExamId);
         if (!hasExam)
         {
-            AddError("Questão não associada a esta prova.");
+            AddError("Question is not associated with this exam.");
             return Result();
         }
 

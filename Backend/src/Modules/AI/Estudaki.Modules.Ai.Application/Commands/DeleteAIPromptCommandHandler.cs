@@ -26,7 +26,7 @@ public class DeleteAIPromptCommandHandler : CommandHandler, ICommandHandler<Dele
         var prompt = await _promptRepository.GetById(command.Id);
         if (prompt is null)
         {
-            AddError("Prompt não encontrado.");
+            AddError("Prompt not found.");
             return Result();
         }
 

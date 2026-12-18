@@ -60,11 +60,11 @@ public class ExamsController(ICommandDispatcher commandDispatcher, IQueryDispatc
             ResubmitQuestionToIndexNowResult.Queued => Accepted(),
             ResubmitQuestionToIndexNowResult.NotFound => NotFound(),
             ResubmitQuestionToIndexNowResult.NoticeNotPublished =>
-                Conflict("O edital da questão ainda não foi publicado."),
+                Conflict("The question's public notice has not been published yet."),
             ResubmitQuestionToIndexNowResult.AlreadySubmitted =>
-                Conflict("O IndexNow já confirmou o recebimento desta questão."),
+                Conflict("IndexNow has already confirmed this question."),
             _ => StatusCode(StatusCodes.Status503ServiceUnavailable,
-                "A questão foi publicada, mas a fila do IndexNow está indisponível. Tente novamente mais tarde.")
+                "The question was published, but the IndexNow queue is unavailable. Try again later.")
         };
     }
 

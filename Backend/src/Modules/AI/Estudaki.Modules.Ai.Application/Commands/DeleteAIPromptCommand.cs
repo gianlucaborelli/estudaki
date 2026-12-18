@@ -9,6 +9,6 @@ public class DeleteAIPromptCommandValidator : AbstractValidator<DeleteAIPromptCo
 {
     public DeleteAIPromptCommandValidator()
     {
-        RuleFor(x => x.Id).NotEmpty().WithMessage("O ID do prompt é obrigatório.");
+        RuleFor(x => x.Id).NotEmpty().WithMessage("Prompt ID is required.");
     }
 }

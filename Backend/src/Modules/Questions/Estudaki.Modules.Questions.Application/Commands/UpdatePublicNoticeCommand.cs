@@ -12,6 +12,6 @@ public class UpdatePublicNoticeCommandValidator : AbstractValidator<UpdatePublic
     public UpdatePublicNoticeCommandValidator()
     {
         RuleFor(x => x.PublicNoticeDto.Id).NotEmpty()
-            .WithMessage("O ID do edital é obrigatório.");
+            .WithMessage("Public notice ID is required.");
     }
 }

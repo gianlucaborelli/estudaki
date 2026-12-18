@@ -74,12 +74,12 @@ public class AuthenticationService : IAuthenticationService
     public async Task<ServiceResponse> Register(string name, string email, string password, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
-            return ServiceResponse.Fail("Nome, email e senha são obrigatórios.");
+            return ServiceResponse.Fail("Name, email and password are required.");
 
         // Verificar se o usuário já existe
         var existingUser = await _userManager.FindByEmailAsync(email);
         if (existingUser != null)
-            return ServiceResponse.Fail("Usuário com este email já existe.");
+            return ServiceResponse.Fail("A user with this email already exists.");
 
         // Criar novo usuário
         var user = new ApplicationUser
@@ -94,12 +94,12 @@ public class AuthenticationService : IAuthenticationService
         if (!result.Succeeded)
         {
             var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-            return ServiceResponse.Fail($"Erro ao criar usuário: {errors}");
+            return ServiceResponse.Fail($"Failed to create user: {errors}");
         }
 
         // Atribuir role padrão "User" ao novo usuário
         await _userManager.AddToRoleAsync(user, "User");
 
-        return ServiceResponse.Ok("Usuário registrado com sucesso. Verifique seu email para confirmar a conta.");
+        return ServiceResponse.Ok("User registered successfully. Check your email to confirm the account.");
     }
 }

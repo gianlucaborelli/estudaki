@@ -11,6 +11,6 @@ public class UpdateQuestionSupportCommandValidator : AbstractValidator<UpdateQue
     public UpdateQuestionSupportCommandValidator()
     {
         RuleFor(x => x.QuestionSupport.Id).NotEmpty()
-            .WithMessage("O ID do suporte de questão é obrigatório.");
+            .WithMessage("Question support ID is required.");
     }
 }

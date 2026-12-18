@@ -11,13 +11,13 @@ namespace Estudaki.Modules.Questions.Application.Commands
         public UploadExamFilesCommandValidator()
         {
             RuleFor(x => x.publicNoticeId).NotEmpty()
-                .WithMessage("O ID do edital é obrigatório.");
+                .WithMessage("Public notice ID is required.");
             RuleFor(x => x.examId).NotEmpty()
-                .WithMessage("O ID do exame é obrigatório.");
+                .WithMessage("Exam ID is required.");
             RuleFor(x => x.examFile).NotNull()
-                .WithMessage("O arquivo do exame é obrigatório.");
+                .WithMessage("Exam file is required.");
             RuleFor(x => x.answerKeyFile).NotNull()
-                .WithMessage("O arquivo do gabarito é obrigatório.");
+                .WithMessage("Answer key file is required.");
         }
     }
 }

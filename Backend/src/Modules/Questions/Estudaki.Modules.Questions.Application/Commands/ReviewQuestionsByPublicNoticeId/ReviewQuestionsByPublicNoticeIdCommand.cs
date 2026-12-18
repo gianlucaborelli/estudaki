@@ -14,6 +14,6 @@ public class ReviewQuestionsByPublicNoticeIdCommandValidator : AbstractValidator
     public ReviewQuestionsByPublicNoticeIdCommandValidator()
     {
         RuleFor(x => x.PublicNoticeId).NotEmpty()
-            .WithMessage("O ID do edital é obrigatório.");
+            .WithMessage("Public notice ID is required.");
     }
 }

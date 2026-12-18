@@ -13,12 +13,12 @@ public class CreateAreaCommandValidator : AbstractValidator<CreateAreaCommand>
     {
         RuleFor(x => x.Name)
             .NotEmpty()
-            .WithMessage("O nome da área é obrigatório.")
+            .WithMessage("Area name is required.")
             .MaximumLength(120)
-            .WithMessage("O nome da área deve ter no máximo 120 caracteres.");
+            .WithMessage("Area name must be at most 120 characters long.");
 
         RuleFor(x => x.Type)
             .IsInEnum()
-            .WithMessage("O tipo da área é inválido.");
+            .WithMessage("Area type is invalid.");
     }
 }

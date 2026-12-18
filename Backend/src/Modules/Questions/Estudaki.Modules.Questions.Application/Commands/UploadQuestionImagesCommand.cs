@@ -11,9 +11,9 @@ namespace Estudaki.Modules.Questions.Application.Commands
         public UploadQuestionImagesCommandValidator()
         {
             RuleFor(x => x.PublicNoticeId).NotEmpty()
-                .WithMessage("O ID do edital é obrigatório.");
+                .WithMessage("Public notice ID is required.");
             RuleFor(x => x.File).NotNull()
-                .WithMessage("Os arquivos do exame são obrigatórios.");
+                .WithMessage("Exam files are required.");
         }
     }
 }

@@ -39,7 +39,7 @@ public class ErrorLoggingMiddleware
             
             _logger.LogError(
                 ex,
-                "Exceção não tratada capturada. TraceId: {TraceId}, Path: {Path}, Message: {Message}",
+                "Unhandled exception caught. TraceId: {TraceId}, Path: {Path}, Message: {Message}",
                 traceId,
                 context.Request.Path,
                 ex.Message
