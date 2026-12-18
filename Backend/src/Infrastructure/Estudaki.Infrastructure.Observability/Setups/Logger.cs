@@ -33,9 +33,9 @@ internal static class Logger
                     ["host.name"] = Environment.MachineName
                 }));
 
-            var serviceProvider = builder.Services.BuildServiceProvider();
-            var httpContextAccessor = serviceProvider.GetService<Microsoft.AspNetCore.Http.IHttpContextAccessor>();
-            options.AddProcessor(new LogEnricher(httpContextAccessor));
+            // HttpContextAccessor reads the current request from an AsyncLocal, so a dedicated
+            // instance works without building a second service provider.
+            options.AddProcessor(new LogEnricher(new Microsoft.AspNetCore.Http.HttpContextAccessor()));
 
             options.UseGrafana().AddOtlpExporter();
         });

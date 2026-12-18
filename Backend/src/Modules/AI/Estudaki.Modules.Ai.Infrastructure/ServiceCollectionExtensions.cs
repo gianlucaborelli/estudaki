@@ -1,4 +1,5 @@
 ﻿using System.ClientModel;
+using System.ClientModel.Primitives;
 using Estudaki.Commons.Core.AI;
 using Estudaki.Commons.Core.CQRS.Extensions;
 using Estudaki.Modules.Ai.Adapter.Configuration;
@@ -29,9 +30,12 @@ public static class ServiceCollectionExtensions
             var aiSettings = configuration.GetSection(AISettings.SectionName).Get<AISettings>()
                 ?? throw new InvalidOperationException("AI configuration not found in appsettings.json");
 
+            // Resilience (principle III): explicit timeout and the SDK's own retry policy
+            // (exponential backoff on 408, 429, 5xx and network errors), instead of Polly.
             var options = new OpenAIClientOptions
             {
-                NetworkTimeout = TimeSpan.FromSeconds(aiSettings.TimeoutInSeconds)
+                NetworkTimeout = TimeSpan.FromSeconds(aiSettings.TimeoutInSeconds),
+                RetryPolicy = new ClientRetryPolicy(aiSettings.MaxRetries)
             };
             if (!string.IsNullOrWhiteSpace(aiSettings.BaseUrl))
                 options.Endpoint = new Uri(aiSettings.BaseUrl);

@@ -26,5 +26,11 @@ public class AISettings
     /// antes de a requisição ser cancelada por timeout. Padrão: 100 segundos (1m40s).
     /// </summary>
     public int TimeoutInSeconds { get; set; } = 100;
+
+    /// <summary>
+    /// Novas tentativas em falhas transitórias (408, 429, 5xx e erros de rede), com espera
+    /// exponencial, feitas pelo próprio SDK da OpenAI. Padrão: 3.
+    /// </summary>
+    public int MaxRetries { get; set; } = 3;
 }
 

@@ -11,13 +11,15 @@ public class FakeQuestionRepository : InMemoryRepository<Question>, IQuestionRep
     public Task<(List<Question> Questions, long TotalCount)> FindQuestionsPaginatedAsync(FilterParameters searchParameter) =>
         throw new NotSupportedException();
 
-    public Task<List<Question>> GetByExamId(string examId) => throw new NotSupportedException();
+    public Task<List<Question>> GetByExamId(string examId) =>
+        Task.FromResult(Items.Where(question => question.Exams.Any(exam => exam.ExamId == examId)).ToList());
 
     public Task<(List<Question> Questions, long TotalCount)> GetByExamIdPaged(
         string examId, int page, int pageSize, string? sortLabel, string? sortDirection) =>
         throw new NotSupportedException();
 
-    public Task<List<Question>> GetManyById(List<string> questionIds) => throw new NotSupportedException();
+    public Task<List<Question>> GetManyById(List<string> questionIds) =>
+        Task.FromResult(Items.Where(question => questionIds.Contains(question.Id)).ToList());
 
     public Task<List<Question>> GetByPublicNoticeId(string publicNoticeId) => throw new NotSupportedException();
 
@@ -30,8 +32,13 @@ public class FakeQuestionRepository : InMemoryRepository<Question>, IQuestionRep
     public Task MarkIndexNowPendingAsync(string questionId, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
 
-    public Task SetIndexNowResultAsync(IReadOnlyCollection<string> questionIds, string status, int? httpStatus, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException();
+    public List<(IReadOnlyCollection<string> QuestionIds, string Status, int? HttpStatus)> IndexNowResults { get; } = [];
+
+    public Task SetIndexNowResultAsync(IReadOnlyCollection<string> questionIds, string status, int? httpStatus, CancellationToken cancellationToken = default)
+    {
+        IndexNowResults.Add((questionIds, status, httpStatus));
+        return Task.CompletedTask;
+    }
 
     public Task<IReadOnlyDictionary<string, QuestionPublicationCount>> CountPublicationByPublicNoticeAsync(IReadOnlyCollection<string> publicNoticeIds, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
@@ -49,7 +56,8 @@ public class FakePublicNoticeRepository : InMemoryRepository<PublicNotice>, IPub
 
     public Task<PublicNotice> GetPublicNoticeByExamId(string examId) => throw new NotSupportedException();
 
-    public Task<PublicNotice> GetByExamId(string examId) => throw new NotSupportedException();
+    public Task<PublicNotice> GetByExamId(string examId) =>
+        Task.FromResult(Items.FirstOrDefault(notice => notice.Exams.Any(exam => exam.Id == examId))!);
 
     public Task MarkPublishedAsync(string publicNoticeId, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();

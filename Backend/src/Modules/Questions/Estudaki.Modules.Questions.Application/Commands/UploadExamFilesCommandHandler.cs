@@ -42,12 +42,12 @@ namespace Estudaki.Modules.Questions.Application.Commands
             var examFile = await _storageService.UploadFileAsync(
                 command.examFile.OpenReadStream(), 
                 publicNotice.BuildExamFilePath(command.examId), 
-                command.examFile.ContentType);
+                FileSignature.Pdf);
 
             var answerKeyFile = await _storageService.UploadFileAsync(
                 command.answerKeyFile.OpenReadStream(),
                 publicNotice.BuildAnswerKeyPath(command.examId),
-                command.answerKeyFile.ContentType);
+                FileSignature.Pdf);
             
             if (exam != null)
             {

@@ -41,6 +41,7 @@
     <File Path=".editorconfig" />
   </Folder>
   <Folder Name="/Tests/">
+    <Project Path="Tests/Estudaki.Infrastructure.Crosscutting.Tests/Estudaki.Infrastructure.Crosscutting.Tests.csproj" />
     <Project Path="Tests/Estudaki.Modules.Analytics.Tests/Estudaki.Modules.Analytics.Tests.csproj" />
     <Project Path="Tests/Estudaki.Modules.Identity.Tests/Estudaki.Modules.Identity.Tests.csproj" />
     <Project Path="Tests/Estudaki.Modules.Questions.Publication.Tests/Estudaki.Modules.Questions.Publication.Tests.csproj" />

@@ -34,13 +34,14 @@ namespace Estudaki.Modules.Questions.Application.Commands
             }
 
             var file = command.File;
-            var extension = file.ContentType switch
+            // The validator already checked the signature; the declared Content-Type is not trusted.
+            var contentType = FileSignature.Detect(file.OpenReadStream());
+            var extension = contentType switch
             {
-                "image/jpeg" => ".jpg",
-                "image/png" => ".png",
-                "image/webp" => ".webp",
-                "image/svg+xml" => ".svg",
-                _ => throw new ValidationException($"Unsupported file type: {file.ContentType}")
+                FileSignature.Jpeg => ".jpg",
+                FileSignature.Png => ".png",
+                FileSignature.WebP => ".webp",
+                _ => throw new ValidationException("Unsupported image type.")
             };
 
             // Gerar GUID para o arquivo
@@ -50,7 +51,7 @@ namespace Estudaki.Modules.Questions.Application.Commands
             var imageUrl = await _storageService.UploadFileAsync(
                 file.OpenReadStream(),
                 newFileName,
-                file.ContentType);
+                contentType);
 
             return Result(new { fileUrl = imageUrl});
         }

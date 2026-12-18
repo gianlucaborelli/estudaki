@@ -9,7 +9,10 @@ using Estudaki.Modules.Analytics.Infrastructure.Extensions;
 using Estudaki.Modules.Comunications.Infrastructure.Extensions;
 using Estudaki.Modules.Identity.Infrastructure;
 using Estudaki.Infrastructure.Messaging;
+using Estudaki.Infrastructure.Observability;
 using Estudaki.Modules.Questions.Infrastructure.Extensions;
+using Estudaki.Modules.Questions.WorkerService;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -20,6 +23,23 @@ namespace Estudaki.Infrastructure.Crosscutting;
 
 public static class ConfigureExtensions
 {
+    /// <summary>
+    /// Ponto único de composição do backend: observabilidade, infraestrutura e módulos.
+    /// A aplicação Web referencia apenas este projeto.
+    /// </summary>
+    public static WebApplicationBuilder AddCrosscutting(this WebApplicationBuilder builder)
+    {
+        builder.AddObservability();
+        builder.Services.AddInfrastructure(builder.Configuration);
+        return builder;
+    }
+
+    public static WebApplication UseCrosscutting(this WebApplication app)
+    {
+        app.UseObservability();
+        return app;
+    }
+
     public static void AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton<IMongoClient>(sp =>
@@ -63,12 +83,16 @@ public static class ConfigureExtensions
                 throw new InvalidOperationException("AWS S3 configuration not found in appsettings.json");
 
             var credentials = new BasicAWSCredentials(storageSettings.AccessKey, storageSettings.SecretKey);
+            // Resilience (principle III): explicit timeout and the AWS SDK's standard retry
+            // mode (exponential backoff with jitter on throttling, 5xx and network errors).
             var config = new AmazonS3Config
             {
                 ServiceURL = storageSettings.Region,
                 ForcePathStyle = true,
                 UseHttp = false,
-                Timeout = TimeSpan.FromMinutes(10)
+                Timeout = TimeSpan.FromMinutes(10),
+                RetryMode = RequestRetryMode.Standard,
+                MaxErrorRetry = 3
             };
 
             return new AmazonS3Client(credentials, config);
@@ -80,7 +104,8 @@ public static class ConfigureExtensions
         services.AddQuestionsModule(configuration);
         services.AddAnalyticsModule(configuration);
         services.AddComunicationsInfrastructure();
-        //services.AddIdentityModule(configuration);  
         services.AddAiModule(configuration);
+        services.AddIdentityModule(configuration);
+        services.AddQuestionsPublication();
     }
 }

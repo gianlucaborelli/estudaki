@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -6,6 +7,11 @@ import { MATERIAL_MODULES } from '../../../../../shared/imports/material.imports
 
 import { ImagePickerDialogData } from './image-picker-dialog-data';
 import { ExamService } from '../../../services/exam.service';
+
+/** Formatos aceitos pela API (validados também pela assinatura do arquivo). SVG não é aceito. */
+const SUPPORTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+export const UNSUPPORTED_IMAGE_MESSAGE =
+  'Formato não suportado. Envie uma imagem PNG, JPG ou WebP de até 5 MB.';
 
 @Component({
   imports: [CommonModule, ...MATERIAL_MODULES, MatProgressSpinnerModule],
@@ -93,6 +99,11 @@ export class ImagePickerDialog implements OnInit {
   }
 
   private uploadFile(file: File): void {
+    if (!SUPPORTED_IMAGE_TYPES.includes(file.type)) {
+      this.errorMessage.set(UNSUPPORTED_IMAGE_MESSAGE);
+      return;
+    }
+
     this.errorMessage.set(null);
     this.isUploading.set(true);
 
@@ -101,10 +112,14 @@ export class ImagePickerDialog implements OnInit {
         this.isUploading.set(false);
         this.loadImages(response.fileUrl);
       },
-      error: () => {
+      error: (error: unknown) => {
         this.isUploading.set(false);
 
-        this.errorMessage.set('Não foi possível enviar a imagem. Tente novamente.');
+        this.errorMessage.set(
+          error instanceof HttpErrorResponse && error.status === 400
+            ? UNSUPPORTED_IMAGE_MESSAGE
+            : 'Não foi possível enviar a imagem. Tente novamente.',
+        );
       },
     });
   }

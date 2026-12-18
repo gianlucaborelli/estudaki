@@ -1,4 +1,5 @@
 ﻿using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Storage;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
 
@@ -8,8 +9,23 @@ namespace Estudaki.Modules.Questions.Application.Commands
 
     public class UploadQuestionImagesCommandValidator : AbstractValidator<UploadQuestionImagesCommand>
     {
+        /// <summary>Maximum image size: 5 MB.</summary>
+        public const long MaxBytes = 5 * 1024 * 1024;
+
+        /// <summary>Accepted images, by real content. SVG is not accepted: it can carry scripts.</summary>
+        public static readonly IReadOnlySet<string> SupportedTypes =
+            new HashSet<string> { FileSignature.Png, FileSignature.Jpeg, FileSignature.WebP };
+
         public UploadQuestionImagesCommandValidator()
         {
+            RuleFor(x => x.File)
+                .Cascade(CascadeMode.Stop)
+                .Must(file => file.Length <= MaxBytes)
+                .WithMessage("Image must be at most 5 MB.")
+                .Must(file => SupportedTypes.Contains(FileSignature.Detect(file.OpenReadStream()) ?? string.Empty))
+                .WithMessage("Unsupported image type. Use PNG, JPEG or WebP.")
+                .When(x => x.File is not null);
+
             RuleFor(x => x.PublicNoticeId).NotEmpty()
                 .WithMessage("Public notice ID is required.");
             RuleFor(x => x.File).NotNull()
