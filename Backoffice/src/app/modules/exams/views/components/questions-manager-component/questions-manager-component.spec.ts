@@ -65,9 +65,20 @@ describe('QuestionsManagerComponent', () => {
     expect(component.indexNowMessage()).toContain('reenviada');
   });
 
-  it('shows the server message when resubmission fails', () => {
+  it.each([
+    [
+      503,
+      'A fila do IndexNow está indisponível. A questão foi publicada; tente reenviar mais tarde.',
+    ],
+    [
+      409,
+      'Esta questão não precisa ser reenviada: o edital não está publicado ou o IndexNow já confirmou.',
+    ],
+    [404, 'Questão não encontrada.'],
+    [500, 'Não foi possível reenviar a questão ao IndexNow.'],
+  ])('shows a Portuguese message for HTTP %i, never the server text', (status, expected) => {
     examService.resubmitQuestionToIndexNow.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 503, error: 'Fila indisponível' })),
+      throwError(() => new HttpErrorResponse({ status, error: 'Server-side English message' })),
     );
     component.publicNotice = publicNotice(true);
     component.selectedQuestion = question('failed');
@@ -75,6 +86,6 @@ describe('QuestionsManagerComponent', () => {
     component.resubmitToIndexNow();
 
     expect(component.selectedQuestion?.indexNowStatus).toBe('failed');
-    expect(component.indexNowMessage()).toBe('Fila indisponível');
+    expect(component.indexNowMessage()).toBe(expected);
   });
 });

@@ -24,7 +24,7 @@ public class UpdateAIPromptCommandHandler : CommandHandler, ICommandHandler<Upda
         var prompt = await _promptRepository.GetById(command.Id);
         if (prompt is null)
         {
-            AddError("Prompt não encontrado.");
+            AddError("Prompt not found.");
             return Result();
         }
 

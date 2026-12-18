@@ -41,15 +41,12 @@ namespace EstudaKi.Controllers
 
             try
             {
-                _logger.LogInformation("Buscando questões para o sitemap...");
-
                 var result = await _queryDispatcher
                                     .DispatchAsync<GetAllQuestionsQuery, List<QuestionSitemapDto>>(new GetAllQuestionsQuery());
-                _logger.LogInformation($"Resultado da busca - TotalItems: {result.Count}");
 
                 if (result.Count == 0)
                 {
-                    _logger.LogWarning("⚠️ Nenhuma questão retornada pela busca!");
+                    _logger.LogWarning("No questions returned for the sitemap.");
                 }
 
                 int addedCount = 0;
@@ -60,19 +57,17 @@ namespace EstudaKi.Controllers
                     addedCount++;
                 }
 
-                _logger.LogInformation($"✅ {addedCount} questões adicionadas ao sitemap");
+                _logger.LogInformation("Added {QuestionCount} questions to the sitemap.", addedCount);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "❌ ERRO ao buscar questões para o sitemap");
-                _logger.LogError($"Message: {ex.Message}");
-                _logger.LogError($"StackTrace: {ex.StackTrace}");
+                _logger.LogError(ex, "Failed to load questions for the sitemap.");
             }
 
             sitemap.AppendLine("</urlset>");
 
             var sitemapContent = sitemap.ToString();
-            _logger.LogInformation($"Sitemap gerado com {sitemapContent.Split("<url>").Length - 1} URLs");
+            _logger.LogInformation("Generated sitemap with {UrlCount} URLs.", sitemapContent.Split("<url>").Length - 1);
 
             return Content(sitemapContent, "application/xml", Encoding.UTF8);
         }

@@ -10,7 +10,7 @@ public class DeleteQuestionCommandValidator : AbstractValidator<DeleteQuestionCo
 {
     public DeleteQuestionCommandValidator()
     {
-        RuleFor(x => x.QuestionId).NotNull().WithMessage("QuestionId não pode ser nulo.");
-        RuleFor(x => x.ExamId).NotNull().WithMessage("ExamId não pode ser nulo.");
+        RuleFor(x => x.QuestionId).NotNull().WithMessage("QuestionId cannot be null.");
+        RuleFor(x => x.ExamId).NotNull().WithMessage("ExamId cannot be null.");
     }
 }

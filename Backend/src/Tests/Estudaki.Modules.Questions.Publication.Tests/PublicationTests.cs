@@ -310,7 +310,7 @@ public sealed class HttpTransport : HttpMessageHandler
         Assert.Equal("https://api.indexnow.org/indexnow", request.RequestUri?.ToString());
         Bodies.Add(await request.Content!.ReadAsStringAsync(cancellationToken));
         if (Bodies.Count == 2 && FailNext)
-            throw new HttpRequestException("Falha simulada");
+            throw new HttpRequestException("Simulated failure");
         return new HttpResponseMessage(Responses.Dequeue());
     }
 }
@@ -331,7 +331,7 @@ public sealed class FakeBus : IMessageBus
     {
         SubscribeAttempts++;
         if (SubscribeFailures-- > 0)
-            throw new InvalidOperationException("Broker fora do ar");
+            throw new InvalidOperationException("Broker is down");
         handlers[typeof(T)] = (message, token) => onMessage((T)message, token);
         subscribed.TrySetResult();
         return Task.CompletedTask;
@@ -364,7 +364,7 @@ public sealed class Publisher : IPublicationEventPublisher
 
     public Task RequestIndexNowAsync(IReadOnlyList<string> questionIds, CancellationToken cancellationToken)
     {
-        if (Fail) throw new InvalidOperationException("Broker fora do ar");
+        if (Fail) throw new InvalidOperationException("Broker is down");
         Batches.Add(questionIds);
         return Task.CompletedTask;
     }

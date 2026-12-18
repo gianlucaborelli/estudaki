@@ -14,6 +14,9 @@ export async function createContact(
 	});
 
 	if (!response.ok) {
-		throw new ApiRequestError(`Erro ao enviar contato: ${response.status}`, response.status);
+		throw new ApiRequestError(
+			`Failed to send contact message: ${response.status}`,
+			response.status
+		);
 	}
 }

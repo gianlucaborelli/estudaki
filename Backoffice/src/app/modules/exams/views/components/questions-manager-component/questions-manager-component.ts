@@ -24,6 +24,14 @@ import { MatSort } from '@angular/material/sort';
 import { ImagePickerDialog } from '../image-picker-dialog/image-picker-dialog';
 import { HttpErrorResponse } from '@angular/common/http';
 
+/** Mensagens exibidas ao reenviar uma questão ao IndexNow, pelo status HTTP da resposta. */
+const RESUBMIT_ERROR_MESSAGES: Record<number, string> = {
+  404: 'Questão não encontrada.',
+  409: 'Esta questão não precisa ser reenviada: o edital não está publicado ou o IndexNow já confirmou.',
+  503: 'A fila do IndexNow está indisponível. A questão foi publicada; tente reenviar mais tarde.',
+};
+const GENERIC_RESUBMIT_ERROR = 'Não foi possível reenviar a questão ao IndexNow.';
+
 @Component({
   imports: [
     ...MATERIAL_MODULES,
@@ -302,11 +310,7 @@ export class QuestionsManagerComponent implements OnChanges {
         },
         error: (error: HttpErrorResponse) => {
           this.isResubmitting.set(false);
-          this.indexNowMessage.set(
-            typeof error.error === 'string' && error.error
-              ? error.error
-              : 'Não foi possível reenviar a questão ao IndexNow.',
-          );
+          this.indexNowMessage.set(RESUBMIT_ERROR_MESSAGES[error.status] ?? GENERIC_RESUBMIT_ERROR);
         },
       });
   }

@@ -12,6 +12,6 @@ public class UpdateExamCommandValidator : AbstractValidator<UpdateExamCommand>
     public UpdateExamCommandValidator()
     {
         RuleFor(x => x.Exam.Id).NotEmpty()
-            .WithMessage("O ID do exame é obrigatório.");
+            .WithMessage("Exam ID is required.");
     }
 }

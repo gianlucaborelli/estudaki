@@ -11,14 +11,14 @@ public class CreateAIPromptCommandValidator : AbstractValidator<CreateAIPromptCo
     {
         RuleFor(x => x.Name)
             .NotEmpty()
-            .WithMessage("O nome do prompt é obrigatório.")
+            .WithMessage("Prompt name is required.")
             .MaximumLength(120)
-            .WithMessage("O nome do prompt deve ter no máximo 120 caracteres.")
+            .WithMessage("Prompt name must be at most 120 characters long.")
             .Matches("^[a-z0-9-]+$")
-            .WithMessage("O nome do prompt deve conter apenas letras minúsculas, números e hífens (ex.: \"review-question\").");
+            .WithMessage("Prompt name must contain only lowercase letters, numbers and hyphens (e.g. \"review-question\").");
 
         RuleFor(x => x.Content)
             .NotEmpty()
-            .WithMessage("O conteúdo do prompt é obrigatório.");
+            .WithMessage("Prompt content is required.");
     }
 }

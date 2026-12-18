@@ -64,12 +64,12 @@ export async function getQuestions(
 		const response = await fetch(`${API_URL}/api/questions?${query}`);
 
 		if (!response.ok) {
-			throw new Error(`Erro ao buscar questões: ${response.status}`);
+			throw new Error(`Failed to fetch questions: ${response.status}`);
 		}
 
 		return await response.json();
 	} catch (error) {
-		console.error('Erro ao buscar questões:', error);
+		console.error('Failed to fetch questions:', error);
 		throw error;
 	}
 }
@@ -81,12 +81,12 @@ export async function getFilterParameters(
 		const response = await fetch(`${API_URL}/api/questions/parameters`);
 
 		if (!response.ok) {
-			throw new Error(`Erro ao buscar questões: ${response.status}`);
+			throw new Error(`Failed to fetch questions: ${response.status}`);
 		}
 
 		return await response.json();
 	} catch (error) {
-		console.error('Erro ao buscar questões:', error);
+		console.error('Failed to fetch questions:', error);
 		throw error;
 	}
 }
@@ -102,7 +102,7 @@ export async function getQuestionById(
 	}
 
 	if (!response.ok) {
-		throw new Error(`Erro ao buscar questão: ${response.status}`);
+		throw new Error(`Failed to fetch question: ${response.status}`);
 	}
 
 	return await response.json();
@@ -121,6 +121,9 @@ export async function createQuestionIssue(
 	});
 
 	if (!response.ok) {
-		throw new ApiRequestError(`Erro ao sinalizar questão: ${response.status}`, response.status);
+		throw new ApiRequestError(
+			`Failed to report question issue: ${response.status}`,
+			response.status
+		);
 	}
 }

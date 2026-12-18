@@ -21,7 +21,7 @@ public class PublicNoticeRepository : MongoRepositoryBase<PublicNotice>, IPublic
             Builders<PublicNotice>.Update.Set(notice => notice.IsPublished, true),
             cancellationToken: cancellationToken);
         if (result.MatchedCount == 0)
-            throw new InvalidOperationException($"Edital {publicNoticeId} não encontrado para publicação.");
+            throw new InvalidOperationException($"Public notice {publicNoticeId} not found for publication.");
     }
 
     public async Task<List<PublicNotice>> GetPublicNoticesList()

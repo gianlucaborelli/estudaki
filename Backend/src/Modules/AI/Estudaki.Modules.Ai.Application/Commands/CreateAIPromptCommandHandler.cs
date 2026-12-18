@@ -25,7 +25,7 @@ public class CreateAIPromptCommandHandler : CommandHandler, ICommandHandler<Crea
         var existing = await _promptRepository.GetByNameAsync(command.Name);
         if (existing is not null)
         {
-            AddError($"Já existe um prompt cadastrado com o nome \"{command.Name}\".");
+            AddError($"A prompt named \"{command.Name}\" already exists.");
             return Result();
         }
 

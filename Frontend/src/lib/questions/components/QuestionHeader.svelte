@@ -68,7 +68,7 @@
 				showCopyToast = false;
 			}, 2500);
 		} catch (error) {
-			console.error('Não foi possível copiar a questão:', error);
+			console.error('Failed to copy the question:', error);
 		}
 	}
 

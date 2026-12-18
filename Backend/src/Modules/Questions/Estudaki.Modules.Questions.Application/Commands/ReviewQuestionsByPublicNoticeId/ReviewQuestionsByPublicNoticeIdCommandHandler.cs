@@ -48,7 +48,7 @@ public class ReviewQuestionsByPublicNoticeIdCommandHandler
 
         if(string.IsNullOrEmpty(prompt))
         {
-            AddError("Prompt de revisão de questões não configurado.");
+            AddError("Question review prompt is not configured.");
             return Result();
         }
 

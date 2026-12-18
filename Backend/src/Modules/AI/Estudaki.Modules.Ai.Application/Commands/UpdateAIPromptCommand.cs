@@ -9,7 +9,7 @@ public class UpdateAIPromptCommandValidator : AbstractValidator<UpdateAIPromptCo
 {
     public UpdateAIPromptCommandValidator()
     {
-        RuleFor(x => x.Id).NotEmpty().WithMessage("O ID do prompt é obrigatório.");
-        RuleFor(x => x.Content).NotEmpty().WithMessage("O conteúdo do prompt é obrigatório.");
+        RuleFor(x => x.Id).NotEmpty().WithMessage("Prompt ID is required.");
+        RuleFor(x => x.Content).NotEmpty().WithMessage("Prompt content is required.");
     }
 }

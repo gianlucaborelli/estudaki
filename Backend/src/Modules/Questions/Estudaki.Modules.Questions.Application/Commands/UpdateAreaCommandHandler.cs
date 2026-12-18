@@ -27,7 +27,7 @@ public class UpdateAreaCommandHandler : CommandHandler, ICommandHandler<UpdateAr
         var area = await _areaRepository.GetByIdAsync(command.Id);
         if (area == null)
         {
-            AddError("Área não encontrada.");
+            AddError("Area not found.");
             return Result();
         }
 

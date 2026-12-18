@@ -58,7 +58,7 @@ export const actions: Actions = {
 				});
 			}
 
-			console.error('Erro ao enviar contato:', error);
+			console.error('Failed to send contact message:', error);
 
 			const serverError: ContactFormErrors = {
 				general: 'Não foi possível enviar sua mensagem. Tente novamente.'

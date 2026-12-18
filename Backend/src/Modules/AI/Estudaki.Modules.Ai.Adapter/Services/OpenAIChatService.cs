@@ -57,7 +57,7 @@ public class OpenAIChatService : IAIService
         }
         catch (Exception ex)
         {
-            throw new InvalidOperationException("Erro ao executar o agente de IA.", ex);
+            throw new InvalidOperationException("Failed to run the AI agent.", ex);
         }
     }
 

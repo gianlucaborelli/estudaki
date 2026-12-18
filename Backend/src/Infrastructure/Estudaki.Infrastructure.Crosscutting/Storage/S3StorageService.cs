@@ -99,7 +99,7 @@ public class S3StorageService : IStorageService
     public async Task<string> UploadImageFromLocalAsync(string localFilePath, string s3FolderPath)
     {
         if (!File.Exists(localFilePath))
-            throw new FileNotFoundException($"Arquivo local não encontrado: {localFilePath}");
+            throw new FileNotFoundException($"Local file not found: {localFilePath}");
 
         var extension = Path.GetExtension(localFilePath);
         var guid = Guid.NewGuid().ToString();

@@ -20,7 +20,7 @@ public static class QuestionMapper
 
         if (exam == null)
         {
-            throw new InvalidOperationException($"Questão {question.Id} não possui exames associados.");
+            throw new InvalidOperationException($"Question {question.Id} has no associated exams.");
         }
 
         // Agregar todas as positions dos exames da questão
@@ -74,7 +74,7 @@ public static class QuestionMapper
 
         if (exam == null)
         {
-            throw new InvalidOperationException($"Questão {question.Id} não possui exames associados.");
+            throw new InvalidOperationException($"Question {question.Id} has no associated exams.");
         }
 
         var allPositions = question.Exams

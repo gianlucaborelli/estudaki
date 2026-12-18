@@ -105,7 +105,7 @@ export const actions: Actions = {
 				});
 			}
 
-			console.error('Erro ao sinalizar questão:', err);
+			console.error('Failed to report question issue:', err);
 
 			const serverError: QuestionIssueFormErrors = {
 				general: 'Não foi possível enviar sua sinalização. Tente novamente.'

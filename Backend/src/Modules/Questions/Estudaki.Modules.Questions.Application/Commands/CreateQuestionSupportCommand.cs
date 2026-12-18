@@ -11,8 +11,8 @@ public class CreateQuestionSupportCommandValidator : AbstractValidator<CreateQue
     public CreateQuestionSupportCommandValidator()
     {
         RuleFor(x => x.QuestionSupportDto).NotNull()
-            .WithMessage("O suporte de questão é obrigatório.");
+            .WithMessage("Question support is required.");
         RuleFor(x => x.PublicNoticeId).NotEmpty()
-            .WithMessage("O ID do edital é obrigatório.");
+            .WithMessage("Public notice ID is required.");
     }
 }
