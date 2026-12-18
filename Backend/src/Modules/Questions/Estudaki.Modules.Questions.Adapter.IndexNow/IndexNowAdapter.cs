@@ -15,7 +15,7 @@ public class IndexNowAdapter(HttpClient httpClient, IConfiguration configuration
         var key = configuration["IndexNow:ApiKey"];
         var host = configuration["IndexNow:Host"];
         if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(host))
-            throw new InvalidOperationException("IndexNow:ApiKey e IndexNow:Host precisam estar configurados.");
+            throw new InvalidOperationException("IndexNow:ApiKey and IndexNow:Host must be configured.");
 
         using var response = await httpClient.PostAsJsonAsync(Endpoint, new
         {

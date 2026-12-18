@@ -94,7 +94,7 @@ public sealed class MessageBus : IMessageBus, IAsyncDisposable
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !delivery.CancellationToken.IsCancellationRequested)
             {
-                _logger.LogError(ex, "Falha ao processar mensagem da fila {Queue}; movendo para {ErrorQueue}.",
+                _logger.LogError(ex, "Failed to process a message from queue {Queue}; moving it to {ErrorQueue}.",
                     queue, errorQueue);
                 await MoveToErrorQueueAsync(channel, delivery, errorQueue, ex);
             }
@@ -102,7 +102,7 @@ public sealed class MessageBus : IMessageBus, IAsyncDisposable
 
         await channel.BasicConsumeAsync(queue, autoAck: false, consumer, cancellationToken);
         lock (_consumerChannels) _consumerChannels.Add(channel);
-        _logger.LogInformation("Assinando a fila {Queue} (exchange {Exchange}).", queue, exchange);
+        _logger.LogInformation("Subscribing to queue {Queue} (exchange {Exchange}).", queue, exchange);
     }
 
     private async Task MoveToErrorQueueAsync(IChannel channel, BasicDeliverEventArgs delivery, string errorQueue,
@@ -126,7 +126,7 @@ public sealed class MessageBus : IMessageBus, IAsyncDisposable
         catch (Exception ex)
         {
             // Sem fila de erro disponível: devolve a mensagem para não perdê-la.
-            _logger.LogError(ex, "Não foi possível mover a mensagem para {ErrorQueue}; ela volta para a fila.", errorQueue);
+            _logger.LogError(ex, "Could not move the message to {ErrorQueue}; requeueing it.", errorQueue);
             await channel.BasicNackAsync(delivery.DeliveryTag, multiple: false, requeue: true);
         }
     }
