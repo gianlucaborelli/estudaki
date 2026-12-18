@@ -99,7 +99,9 @@ public class ExamsController(ICommandDispatcher commandDispatcher, IQueryDispatc
     public async Task<IActionResult> UploadImagensFromPublicNoticeId([FromRoute] string publicNoticeId, [FromForm] IFormFile file)
     {        
         var command = new UploadQuestionImagesCommand(file, publicNoticeId);
-        var result = await _commandDispatcher.DispatchAsync<UploadQuestionImagesCommand, CommandResult>(command);        
+        var result = await _commandDispatcher.DispatchAsync<UploadQuestionImagesCommand, CommandResult>(command);
+        if (!result.Success)
+            return BadRequest(result.ValidationResult.Errors.Select(error => error.ErrorMessage));
         return Ok(result.Data);
     }
 
@@ -161,6 +163,9 @@ public class ExamsController(ICommandDispatcher commandDispatcher, IQueryDispatc
     }
 
     [HttpPost("{publicNoticeId}/exams/{examId}/contents/exam-files")]
+    // Two PDFs of up to 25 MB each, plus the multipart overhead.
+    [RequestSizeLimit(60 * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 60 * 1024 * 1024)]
     public async Task<IActionResult> UploadExamFiles(
         [FromRoute] string publicNoticeId,
         [FromRoute] string examId,
@@ -173,6 +178,8 @@ public class ExamsController(ICommandDispatcher commandDispatcher, IQueryDispatc
         };
 
         var result = await _commandDispatcher.DispatchAsync<UploadExamFilesCommand, CommandResult>(command);
+        if (!result.Success)
+            return BadRequest(result.ValidationResult.Errors.Select(error => error.ErrorMessage));
         return Ok(result);
     }
 

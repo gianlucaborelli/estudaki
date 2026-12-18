@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { Component, ElementRef, ViewChild, inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -80,10 +81,14 @@ export class UploadExamFilesDialog {
           this.isUploading.set(false);
           this.dialogRef.close(true);
         },
-        error: (error) => {
+        error: (error: unknown) => {
           this.isUploading.set(false);
 
-          this.errorMessage.set('Não foi possível enviar os arquivos. Tente novamente.');
+          this.errorMessage.set(
+            error instanceof HttpErrorResponse && error.status === 400
+              ? 'Envie a prova e o gabarito em PDF, com até 25 MB cada.'
+              : 'Não foi possível enviar os arquivos. Tente novamente.',
+          );
 
           console.error(error);
         },

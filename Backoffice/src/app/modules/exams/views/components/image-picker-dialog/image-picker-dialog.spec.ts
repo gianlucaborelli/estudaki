@@ -1,8 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import { ExamService } from '../../../services/exam.service';
-import { ImagePickerDialog } from './image-picker-dialog';
+import { ImagePickerDialog, UNSUPPORTED_IMAGE_MESSAGE } from './image-picker-dialog';
 import { ImagePickerDialogData } from './image-picker-dialog-data';
 
 describe('ImagePickerDialog', () => {
@@ -70,5 +71,24 @@ describe('ImagePickerDialog', () => {
 
     expect(component.errorMessage()).toBe('Não foi possível enviar a imagem. Tente novamente.');
     expect(fixture.nativeElement.textContent).toContain('Não foi possível enviar a imagem');
+  });
+  it('does not send SVG or other unsupported files and explains the accepted formats', async () => {
+    await createComponent();
+
+    upload(new File(['<svg/>'], 'a.svg', { type: 'image/svg+xml' }));
+
+    expect(examService.uploadImage).not.toHaveBeenCalled();
+    expect(component.errorMessage()).toBe(UNSUPPORTED_IMAGE_MESSAGE);
+  });
+
+  it('explains the accepted formats when the API rejects the file', async () => {
+    examService.uploadImage.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 400, error: ['Unsupported image type.'] })),
+    );
+    await createComponent();
+
+    upload(new File(['image'], 'a.png', { type: 'image/png' }));
+
+    expect(component.errorMessage()).toBe(UNSUPPORTED_IMAGE_MESSAGE);
   });
 });
