@@ -27,7 +27,7 @@ namespace EstudaKi.Controllers
         [Produces("application/xml")]
         public async Task<IActionResult> Get()
         {
-            _logger.LogInformation("=== GERANDO SITEMAP ===");
+            _logger.LogInformation("Generating sitemap.");
 
             var sitemap = new StringBuilder();
             sitemap.AppendLine("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
