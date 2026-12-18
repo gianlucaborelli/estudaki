@@ -1,5 +1,6 @@
 ﻿using Estudaki.Commons.Core.CQRS;
-using Estudaki.Commons.Core.Storage;
+using Estudaki.Commons.Storage;
+using Estudaki.Commons.Storage.Files;
 using Estudaki.Modules.Questions.Domain.Repositories;
 using Estudaki.Modules.Questions.Domain.Extensions;
 using FluentValidation;
@@ -12,17 +13,17 @@ namespace Estudaki.Modules.Questions.Application.Commands
         private readonly IValidator<UploadExamFilesCommand> _validator;
         private readonly IPublicNoticeRepository _publicNoticeRepository;
         private readonly IQuestionRepository _questionRepository;
-        private readonly IStorageService _storageService;
+        private readonly IFileStorage _fileStorage;
 
         public UploadExamFilesCommandHandler(IValidator<UploadExamFilesCommand> validator, 
             IPublicNoticeRepository publicNoticeRepository, 
             IQuestionRepository questionRepository,
-            IStorageService storageService) : base() 
+            IFileStorage fileStorage) : base() 
         {
             _validator = validator;
             _publicNoticeRepository = publicNoticeRepository;
             _questionRepository = questionRepository;
-            _storageService = storageService;
+            _fileStorage = fileStorage;
         }
 
         public async Task<CommandResult> HandleAsync(UploadExamFilesCommand command, CancellationToken cancellationToken = default)
@@ -39,15 +40,32 @@ namespace Estudaki.Modules.Questions.Application.Commands
                 return Result();
             }            
 
-            var examFile = await _storageService.UploadFileAsync(
-                command.examFile.OpenReadStream(), 
-                publicNotice.BuildExamFilePath(command.examId), 
-                FileSignature.Pdf);
+            await using var examStream = command.examFile.OpenReadStream();
+            var examUpload = await _fileStorage.UploadAsync(
+                publicNotice.BuildExamFilePath(command.examId),
+                examStream,
+                FileSignature.Pdf,
+                cancellationToken);
+            if (!examUpload.Success)
+            {
+                AddError("Failed to store the exam booklet.");
+                return Result();
+            }
 
-            var answerKeyFile = await _storageService.UploadFileAsync(
-                command.answerKeyFile.OpenReadStream(),
+            await using var answerKeyStream = command.answerKeyFile.OpenReadStream();
+            var answerKeyUpload = await _fileStorage.UploadAsync(
                 publicNotice.BuildAnswerKeyPath(command.examId),
-                FileSignature.Pdf);
+                answerKeyStream,
+                FileSignature.Pdf,
+                cancellationToken);
+            if (!answerKeyUpload.Success)
+            {
+                AddError("Failed to store the answer key.");
+                return Result();
+            }
+
+            var examFile = _fileStorage.GetPublicUrl(examUpload.Data!);
+            var answerKeyFile = _fileStorage.GetPublicUrl(answerKeyUpload.Data!);
             
             if (exam != null)
             {

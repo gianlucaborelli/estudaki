@@ -1,4 +1,5 @@
 using Estudaki.Commons.Core.CQRS.Extensions;
+using Estudaki.Commons.Storage;
 using Estudaki.Modules.Questions.Application.Commands;
 using Estudaki.Modules.Questions.Application.Commands.CreateQuestionIssue;
 using Estudaki.Modules.Questions.Application.Queries.GetAllQuestions;
@@ -43,6 +44,8 @@ public static class ServiceCollectionExtensions
         services.AddDbContext<QuestionsDbContext>(options =>
             options.UseNpgsql(postgresConnectionString));
         services.AddScoped<IAreaRepository, AreaRepository>();
+
+        services.AddStorageService(configuration);
 
         services.AddValidatorsFromAssembly(typeof(UploadExamFilesCommandValidator).Assembly);
 

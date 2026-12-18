@@ -1,5 +1,5 @@
 ﻿using Estudaki.Commons.Core.CQRS;
-using Estudaki.Commons.Core.Storage;
+using Estudaki.Commons.Storage;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
 

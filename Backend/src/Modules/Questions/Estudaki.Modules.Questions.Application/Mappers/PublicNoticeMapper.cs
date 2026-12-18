@@ -1,4 +1,3 @@
-using Estudaki.Commons.Core.Storage;
 using Estudaki.Modules.Questions.Application.DTOs;
 using Estudaki.Modules.Questions.Domain.Entities;
 using Estudaki.Modules.Questions.Domain.Extensions;
@@ -7,7 +6,7 @@ namespace Estudaki.Modules.Questions.Application.Mappers;
 
 public static class PublicNoticeMapper
 {
-    public static PublicNoticeDto ToDto(this PublicNotice notice, IStorageService storageService)
+    public static PublicNoticeDto ToDto(this PublicNotice notice)
     {
         return new PublicNoticeDto
         {
@@ -43,8 +42,8 @@ public static class PublicNoticeMapper
         };
     }
 
-    public static List<PublicNoticeDto> ToDtoList(this List<PublicNotice> notices, IStorageService storageService)
+    public static List<PublicNoticeDto> ToDtoList(this List<PublicNotice> notices)
     {
-        return notices.Select(notice => notice.ToDto(storageService)).ToList();
+        return notices.Select(notice => notice.ToDto()).ToList();
     }
 }

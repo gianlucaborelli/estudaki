@@ -1,7 +1,9 @@
 using System.Text;
 using Estudaki.Api.Controllers.Backoffice;
 using Estudaki.Commons.Core.CQRS;
-using Estudaki.Commons.Core.Storage;
+using Estudaki.Commons.Core.Models;
+using Estudaki.Commons.Storage;
+using Estudaki.Commons.Storage.Files;
 using Estudaki.Modules.Questions.Application.Commands;
 using Estudaki.Modules.Questions.Domain.Entities;
 using Estudaki.Modules.Questions.Tests.Fakes;
@@ -143,26 +145,38 @@ public class UploadValidationTests
         Assert.IsType<BadRequestObjectResult>(response);
     }
 
-    private sealed class RecordingStorage : IStorageService
+    private sealed class RecordingStorage : IFileStorage
     {
         public string? FileName { get; private set; }
         public string? ContentType { get; private set; }
 
-        public Task<string> UploadFileAsync(Stream fileStream, string fileName, string contentType)
+        public Task<ServiceResponse<string>> UploadAsync(string key, Stream stream, string contentType, CancellationToken cancellationToken = default)
         {
-            FileName = fileName;
+            FileName = key;
             ContentType = contentType;
-            return Task.FromResult("https://storage/" + fileName);
+            return Task.FromResult(ServiceResponse<string>.Ok(key));
         }
 
-        public string GetFileUrl() => throw new NotSupportedException();
-        public Task<bool> FileExistsAsync(string fileName) => throw new NotSupportedException();
-        public Task DeleteFileAsync(string fileName) => throw new NotSupportedException();
-        public Task<List<string>> ListFilesAsync(string folderPath) => throw new NotSupportedException();
-        public Task<string> UploadImageFromLocalAsync(string localFilePath, string s3FolderPath) => throw new NotSupportedException();
-        public Task<string> CopyFileAsync(string sourceKey, string destinationKey) => throw new NotSupportedException();
-        public Task<string> MoveFileAsync(string sourceKey, string destinationKey) => throw new NotSupportedException();
-        public Task<List<string>> CopyFolderAsync(string sourceFolderPath, string destinationFolderPath) => throw new NotSupportedException();
+        public string GetPublicUrl(string key) => "https://storage/" + key;
+
+        public Task<ServiceResponse<string>> PutFileAsync(Stream stream, string schemaName, string typeName, string id, string chunkName = IFileStorage.DefaultChunkName,
+            string fileExtension = IFileStorage.DefaultExtension, string contentType = IFileStorage.DefaultContentType, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+        public Task<ServiceResponse<string>> PutFileAsync(FileStoragePutRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public IAsyncEnumerable<ServiceResponse<string>> GetFileChunksAsync(Stream stream, string schemaName, string typeName, string id, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+        public IAsyncEnumerable<ServiceResponse<string>> GetFileChunksAsync(FileStorageGetRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<ServiceResponse<IReadOnlyList<string>>> GetFileKeyListAsync(string schemaName, string typeName, string id, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+        public string BuildFileKey(string schemaName, string typeName, string id, string chunkName = IFileStorage.DefaultChunkName, string fileExtension = IFileStorage.DefaultExtension)
+            => throw new NotSupportedException();
+        public Task<ServiceResponse> DownloadAsync(string key, Stream destination, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<ServiceResponse<Stream>> OpenReadAsync(string key, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<ServiceResponse<bool>> ExistsAsync(string key, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<ServiceResponse> DeleteAsync(string key, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<ServiceResponse<IReadOnlyList<string>>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<ServiceResponse<string>> CopyAsync(string sourceKey, string destinationKey, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<ServiceResponse<string>> MoveAsync(string sourceKey, string destinationKey, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 
     /// <summary>Runs the real validators, as the command pipeline would, and returns their result.</summary>

@@ -21,7 +21,8 @@ public class FakeQuestionRepository : InMemoryRepository<Question>, IQuestionRep
     public Task<List<Question>> GetManyById(List<string> questionIds) =>
         Task.FromResult(Items.Where(question => questionIds.Contains(question.Id)).ToList());
 
-    public Task<List<Question>> GetByPublicNoticeId(string publicNoticeId) => throw new NotSupportedException();
+    public Task<List<Question>> GetByPublicNoticeId(string publicNoticeId) =>
+        Task.FromResult(Items.Where(question => question.Exams.Any(exam => exam.PublicNoticeId == publicNoticeId)).ToList());
 
     public Task<List<(string QuestionId, DateTime CreatedAt)>> GetPublishedQuestionsForSitemapAsync() =>
         throw new NotSupportedException();
@@ -66,7 +67,7 @@ public class FakePublicNoticeRepository : InMemoryRepository<PublicNotice>, IPub
 public class FakeQuestionSupportRepository : InMemoryRepository<QuestionSupport>, IQuestionSupportRepository
 {
     public Task<List<QuestionSupport>> GetAllByPublicNoticeIdAsync(string publicNoticeId) =>
-        throw new NotSupportedException();
+        Task.FromResult(Items.Where(item => item.PublicNoticeId == publicNoticeId).ToList());
 
     public Task<(List<QuestionSupport> items, long totalItems)> GetByPublicNoticeIdPagedAsync(
         string publicNoticeId, int page, int pageSize, string? sortLabel, string? sortDirection) =>

@@ -1,5 +1,6 @@
 ﻿using Estudaki.Commons.Core.CQRS;
-using Estudaki.Commons.Core.Storage;
+using Estudaki.Commons.Storage;
+using Estudaki.Commons.Storage.Files;
 using Estudaki.Modules.Questions.Domain.Extensions;
 using Estudaki.Modules.Questions.Domain.Repositories;
 using FluentValidation;
@@ -10,13 +11,13 @@ namespace Estudaki.Modules.Questions.Application.Commands
     {
         private readonly IValidator<UploadQuestionImagesCommand> _validator;
         private readonly IPublicNoticeRepository _publicNoticeRepository;
-        private readonly IStorageService _storageService;
+        private readonly IFileStorage _fileStorage;
 
-        public UploadQuestionImagesCommandHandler(IValidator<UploadQuestionImagesCommand> validator, IPublicNoticeRepository publicNoticeRepository, IStorageService storageService) : base()
+        public UploadQuestionImagesCommandHandler(IValidator<UploadQuestionImagesCommand> validator, IPublicNoticeRepository publicNoticeRepository, IFileStorage fileStorage) : base()
         {
             _validator = validator;
             _publicNoticeRepository = publicNoticeRepository;
-            _storageService = storageService;
+            _fileStorage = fileStorage;
         }
 
         public async Task<CommandResult> HandleAsync(UploadQuestionImagesCommand command, CancellationToken cancellationToken = default)
@@ -48,12 +49,15 @@ namespace Estudaki.Modules.Questions.Application.Commands
             var guid = Guid.NewGuid().ToString();
             var newFileName = $"{publicNotice.GetImagesFolder()}/{guid}{extension}";
 
-            var imageUrl = await _storageService.UploadFileAsync(
-                file.OpenReadStream(),
-                newFileName,
-                contentType);
+            await using var stream = file.OpenReadStream();
+            var upload = await _fileStorage.UploadAsync(newFileName, stream, contentType, cancellationToken);
+            if (!upload.Success)
+            {
+                AddError("Failed to store the image.");
+                return Result();
+            }
 
-            return Result(new { fileUrl = imageUrl});
+            return Result(new { fileUrl = _fileStorage.GetPublicUrl(upload.Data!) });
         }
     }
 }
