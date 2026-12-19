@@ -9,6 +9,7 @@
 		trackQuestionView,
 		type QuestionViewContext
 	} from '$lib/analytics/analytics.service';
+	import { onFirstVisible } from '$lib/analytics/visibility';
 
 	type Props = {
 		question: Question;
@@ -20,6 +21,7 @@
 	let selectedChoices = $state<string[]>([]);
 	let attemptSent = $state(false);
 	let hasSelection = $derived(selectedChoices.length > 0);
+	let card = $state<HTMLElement>();
 
 	$effect(() => {
 		void question.questionId;
@@ -27,11 +29,16 @@
 		attemptSent = false;
 	});
 
+	// Na página da questão a visualização conta ao abrir; na busca, só quando a questão entra na tela.
 	$effect(() => {
 		const questionId = question.questionId;
-		if (questionId) {
-			trackQuestionView(questionId, viewContext);
+		const context = viewContext;
+		if (!questionId) return;
+		if (context === 'Direct') {
+			trackQuestionView(questionId, context);
+			return;
 		}
+		if (card) return onFirstVisible(card, () => trackQuestionView(questionId, context));
 	});
 
 	function handleChoiceChange(option: string) {
@@ -42,7 +49,7 @@
 	}
 </script>
 
-<div class={`question-card ${className}`}>
+<div bind:this={card} class={`question-card ${className}`}>
 	<div class="question-card-head">
 		<QuestionHeader {question} />
 	</div>
