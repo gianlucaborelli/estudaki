@@ -22,7 +22,7 @@ class FakeObserver {
 		this.disconnected = true;
 	}
 	emit(isIntersecting: boolean, intersectionRatio: number) {
-		this.callback([{ isIntersecting, intersectionRatio }]);
+		if (!this.disconnected) this.callback([{ isIntersecting, intersectionRatio }]);
 	}
 }
 
