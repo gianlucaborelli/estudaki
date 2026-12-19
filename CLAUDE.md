@@ -55,6 +55,6 @@ Quando o argumento do `/speckit-specify` for `#<N>`, `<N>` ou uma URL de issue:
 ## Portões de qualidade (rodar antes de abrir PR)
 
 - Backend: `dotnet build Backend/src/EstudaKi.slnx` e `dotnet test Backend/src/EstudaKi.slnx`
-- Frontend: `npm run check`, `npm run lint`, `npm run build` (em `Frontend/`)
+- Frontend: `npm run check`, `npm run lint`, `npm test`, `npm run build` (em `Frontend/`)
 - Backoffice: `npm run lint`, `npm test -- --watch=false`, `npm run build` (em `Backoffice/`)
   (`npm run format` aplica o Prettier)
