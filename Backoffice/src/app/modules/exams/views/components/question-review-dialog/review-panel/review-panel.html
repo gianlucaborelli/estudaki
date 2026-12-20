@@ -1,0 +1,281 @@
+<div class="panel-toolbar">
+  <button
+    mat-stroked-button
+    type="button"
+    [disabled]="!canRequestReview() || isRequesting()"
+    (click)="requestReview()"
+  >
+    <mat-icon>auto_fix_high</mat-icon>
+    Revisar esta questão
+  </button>
+  <button mat-button type="button" [disabled]="!latestReviewId()" (click)="toggleHistory()">
+    <mat-icon>history</mat-icon>
+    {{ history() ? 'Ocultar histórico' : 'Histórico' }}
+  </button>
+</div>
+
+@if (message()) {
+  <p class="message" role="status">{{ message() }}</p>
+}
+
+@if (history(); as entries) {
+  <section class="history" aria-label="Histórico de revisões">
+    @for (entry of entries; track entry.reviewId) {
+      <button
+        type="button"
+        class="history-entry"
+        [class.current]="entry.reviewId === detail()?.reviewId"
+        (click)="openHistoryEntry(entry)"
+      >
+        <span>{{ entry.requestedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+        <span>{{ statusLabels[entry.status] }}</span>
+        @if (entry.error) {
+          <span>{{ errorLabel(entry.error) }}</span>
+        }
+        <span>
+          {{ entry.acceptedCount }} aceito(s), {{ entry.partiallyAcceptedCount }} parcialmente,
+          {{ entry.rejectedCount }} recusado(s)
+        </span>
+      </button>
+    } @empty {
+      <p>Esta questão ainda não foi revisada.</p>
+    }
+
+    @if (notes(); as noteList) {
+      <h3 class="notes-title">Observações</h3>
+      @for (note of noteList; track note.id) {
+        <div class="note-entry">
+          <span class="change-text">
+            {{ plain(note.contextBefore) }}<del>{{ visible(note.removed) }}</del
+            ><ins>{{ visible(note.inserted) }}</ins
+            >{{ plain(note.contextAfter) }}
+          </span>
+          <span>“{{ note.note }}”</span>
+          <span class="note-meta">
+            {{ note.targetType === 'QuestionSupport' ? 'Texto de apoio · ' : ''
+            }}{{ note.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+          </span>
+        </div>
+      } @empty {
+        <p>Nenhuma observação registrada.</p>
+      }
+    }
+  </section>
+}
+
+@if (isLoading()) {
+  <mat-progress-spinner diameter="28" mode="indeterminate" />
+} @else if (detail(); as review) {
+  <section class="review">
+    @if (isReadOnly()) {
+      <p class="read-only" role="note">
+        Revisão anterior, só para leitura.
+        <button mat-button type="button" (click)="backToLatest()">Voltar à revisão atual</button>
+      </p>
+    }
+    <p class="review-status">
+      {{ statusLabels[review.status] }}
+      @if (review.error) {
+        — {{ errorLabel(review.error) }}
+      }
+    </p>
+
+    @if (review.summary) {
+      <p class="summary">{{ review.summary }}</p>
+    }
+
+    @if (review.defects.length > 0) {
+      <ul class="defects">
+        @for (defect of review.defects; track $index) {
+          <li>
+            <strong>{{ defect.type }}</strong> ({{ defect.severity }}): {{ defect.description }}
+          </li>
+        }
+      </ul>
+    }
+
+    @if (review.status === 'Decided' && review.items.length === 0) {
+      <p>A IA não sugeriu mudanças para esta questão.</p>
+    }
+
+    @for (item of review.items; track item.field) {
+      <article class="item" [class]="'item-' + item.state.toLowerCase()">
+        <header>
+          <strong>{{ itemLabel(item) }}</strong>
+          @switch (item.state) {
+            @case ('Accepted') {
+              <span class="state">Aceito</span>
+            }
+            @case ('Rejected') {
+              <span class="state">Recusado</span>
+            }
+            @case ('PartiallyAccepted') {
+              <span class="state">Parcialmente aceito</span>
+            }
+            @case ('Outdated') {
+              <span class="state">Desatualizado</span>
+            }
+          }
+          @if (item.typographyOnly) {
+            <span class="state typography">Só pontuação/tipografia</span>
+          }
+        </header>
+
+        @if (item.supportUsageCount !== null && item.supportUsageCount > 1) {
+          <p class="warning">
+            Este texto de apoio é usado por {{ item.supportUsageCount }} questões; a mudança vale
+            para todas.
+          </p>
+        }
+        @if (item.state === 'Outdated') {
+          <p class="warning">
+            A questão mudou desde a revisão; este item não pode mais ser aplicado.
+          </p>
+        }
+
+        <div class="diff">
+          <div class="before">
+            <span class="diff-label">Antes</span>
+            @if (isHtml(item) && !isList(item.before)) {
+              <app-content-render [content]="item.before" />
+            } @else {
+              <p>{{ text(item.before) }}</p>
+            }
+          </div>
+          <div class="after">
+            <span class="diff-label">Depois</span>
+            @if (isHtml(item) && !isList(item.after)) {
+              <app-content-render [content]="item.after" />
+            } @else {
+              <p>{{ text(item.after) }}</p>
+            }
+          </div>
+        </div>
+
+        @if (item.hiddenChanges.length > 0) {
+          <details class="hidden-changes">
+            <summary>
+              {{ item.hiddenChanges.length }}
+              {{
+                item.hiddenChanges.length === 1
+                  ? 'sugestão repetida escondida'
+                  : 'sugestões repetidas escondidas'
+              }}
+            </summary>
+            <ul>
+              @for (hidden of item.hiddenChanges; track $index) {
+                <li>
+                  <del>{{ visible(hidden.removed) }}</del
+                  ><ins>{{ visible(hidden.inserted) }}</ins> — “{{ hidden.note }}”
+                </li>
+              }
+            </ul>
+          </details>
+        }
+
+        @let decidable =
+          !isReadOnly() &&
+          review.status === 'AwaitingDecision' &&
+          (item.state === 'Pending' || item.state === 'Outdated');
+
+        <ol class="changes" [attr.aria-label]="'Mudanças de ' + itemLabel(item)">
+          @for (change of item.changes; track change.id; let index = $index) {
+            <li class="change">
+              <p class="change-text">
+                <span class="change-number">({{ index + 1 }})</span>
+                {{ plain(change.contextBefore) }}
+                @if (change.removed) {
+                  <del [attr.aria-label]="'removido: ' + change.removed">{{
+                    visible(change.removed)
+                  }}</del>
+                }
+                @if (change.inserted) {
+                  <ins [attr.aria-label]="'incluído: ' + change.inserted">{{
+                    visible(change.inserted)
+                  }}</ins>
+                }
+                {{ plain(change.contextAfter) }}
+              </p>
+              @for (label of change.labels; track label) {
+                <span class="lookalike">{{ describeLookalike(label) }}</span>
+              }
+
+              @if (decidable) {
+                <div
+                  class="change-actions"
+                  role="group"
+                  [attr.aria-label]="'Decisão da mudança ' + (index + 1)"
+                >
+                  @if (canAccept(item)) {
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      [class.selected]="choice(item, change) === 'accept'"
+                      [attr.aria-pressed]="choice(item, change) === 'accept'"
+                      (click)="choose(item, change, 'accept')"
+                    >
+                      Aceitar
+                    </button>
+                  }
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [class.selected]="choice(item, change) === 'reject'"
+                    [attr.aria-pressed]="choice(item, change) === 'reject'"
+                    (click)="choose(item, change, 'reject')"
+                  >
+                    Recusar
+                  </button>
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [class.selected]="choice(item, change) === 'note'"
+                    [attr.aria-pressed]="choice(item, change) === 'note'"
+                    (click)="choose(item, change, 'note')"
+                  >
+                    Recusar com observação
+                  </button>
+                </div>
+                @if (choice(item, change) === 'note') {
+                  <mat-form-field class="note-field" appearance="outline">
+                    <mat-label>Observação</mat-label>
+                    <textarea
+                      matInput
+                      rows="2"
+                      [attr.maxlength]="noteMaxLength"
+                      [value]="noteText(item, change)"
+                      (input)="setNote(item, change, $any($event.target).value)"
+                      placeholder="Ex.: está assim no caderno oficial."
+                    ></textarea>
+                    <mat-hint align="end">
+                      {{ noteText(item, change).length }} / {{ noteMaxLength }}
+                    </mat-hint>
+                  </mat-form-field>
+                }
+              } @else if (change.decision) {
+                <span class="state">{{
+                  change.decision === 'Accepted' ? 'Aceita' : 'Recusada'
+                }}</span>
+              }
+            </li>
+          }
+        </ol>
+
+        @if (decidable) {
+          <div class="item-actions">
+            <button
+              mat-flat-button
+              type="button"
+              [disabled]="!canConfirm(item)"
+              (click)="confirm(item)"
+            >
+              Confirmar {{ itemLabel(item).toLowerCase() }}
+            </button>
+          </div>
+        }
+      </article>
+    }
+  </section>
+} @else if (!latestReviewId()) {
+  <p class="empty">Esta questão ainda não foi revisada.</p>
+}

@@ -24,3 +24,12 @@ mat-sidenav-container {
   padding: 16px;
   overflow: auto;
 }
+
+.menu-section {
+  margin: 12px 0 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #2f4f46;
+}

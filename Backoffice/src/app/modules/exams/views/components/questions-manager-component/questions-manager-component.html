@@ -149,6 +149,17 @@
                 <mat-icon>delete</mat-icon>
               </button>
 
+              <!-- Revisão por IA -->
+              <button
+                mat-stroked-button
+                matTooltip="Revisar as questões do edital com IA"
+                [disabled]="!publicNotice"
+                (click)="openReviewDialog(selectedQuestion)"
+              >
+                <mat-icon>auto_fix_high</mat-icon>
+                Revisar com IA
+              </button>
+
               @if (canResubmitToIndexNow()) {
                 <!-- Republicar / reenviar ao IndexNow -->
                 <button

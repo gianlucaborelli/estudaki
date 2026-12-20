@@ -8,6 +8,8 @@ import {
 } from '@angular/ssr/node';
 import express from 'express';
 import { join } from 'node:path';
+import { Readable } from 'node:stream';
+import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -25,6 +27,14 @@ const angularApp = new AngularNodeAppEngine({
 const apiUrl = process.env['API_URL'];
 
 app.use('/api', async (req, res) => {
+  // Cancela a chamada à API quando o navegador desiste (ex.: modal de revisão fechado no meio do SSE).
+  const upstream = new AbortController();
+  res.on('close', () => {
+    if (!res.writableFinished) {
+      upstream.abort();
+    }
+  });
+
   try {
     const targetUrl = `${apiUrl}${req.originalUrl}`;
     console.log(`Proxying request to: ${targetUrl}`);
@@ -49,6 +59,7 @@ app.use('/api', async (req, res) => {
       // Node's fetch accepts the incoming request stream as body when `duplex` is declared
       body: (hasBody ? req : undefined) as unknown as BodyInit | undefined,
       duplex: hasBody ? 'half' : undefined,
+      signal: upstream.signal,
     } as RequestInit);
 
     // Status
@@ -71,11 +82,32 @@ app.use('/api', async (req, res) => {
       res.setHeader('Set-Cookie', setCookie);
     }
 
+    // Server-Sent Events: repassa o corpo em streaming, sem bufferizar (cada evento chega na hora).
+    const contentType = response.headers.get('content-type') ?? '';
+    if (contentType.startsWith('text/event-stream') && response.body) {
+      res.removeHeader('content-length');
+      res.setHeader('Cache-Control', 'no-cache');
+      res.setHeader('X-Accel-Buffering', 'no');
+      res.flushHeaders();
+      const stream = Readable.fromWeb(response.body as WebReadableStream<Uint8Array>);
+      stream.on('error', () => res.end());
+      stream.pipe(res);
+      return;
+    }
+
     const body = await response.arrayBuffer();
 
     res.send(Buffer.from(body));
   } catch (error) {
+    if (upstream.signal.aborted) {
+      return;
+    }
     console.error(error);
+
+    if (res.headersSent) {
+      res.end();
+      return;
+    }
 
     res.status(502).json({
       message: 'Erro ao comunicar com a API',

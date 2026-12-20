@@ -1,0 +1,130 @@
+<section class="ai-usage">
+  <div class="page-header">
+    <div>
+      <h1>Uso de IA</h1>
+      <p>Consultas à IA e tokens consumidos no período.</p>
+    </div>
+  </div>
+
+  <div class="filters">
+    <mat-form-field appearance="outline">
+      <mat-label>De</mat-label>
+      <input matInput type="date" [(ngModel)]="from" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Até</mat-label>
+      <input matInput type="date" [(ngModel)]="to" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Tipo</mat-label>
+      <mat-select [(ngModel)]="type">
+        <mat-option value="">Todos</mat-option>
+        @for (item of types; track item) {
+          <mat-option [value]="item">{{ typeLabels[item] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Modelo</mat-label>
+      <mat-select [(ngModel)]="model">
+        <mat-option value="">Todos</mat-option>
+        @for (item of models(); track item) {
+          <mat-option [value]="item">{{ item }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="notice-filter">
+      <mat-label>Edital</mat-label>
+      <mat-select [(ngModel)]="publicNoticeId">
+        <mat-option value="">Todos</mat-option>
+        @for (notice of publicNotices(); track notice.id) {
+          <mat-option [value]="notice.id">{{ publicNoticeLabel(notice) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <button mat-flat-button type="button" [disabled]="loading()" (click)="load()">Aplicar</button>
+  </div>
+
+  @if (error()) {
+    <mat-card class="state-card error" role="alert">{{ error() }}</mat-card>
+  }
+
+  @if (loading()) {
+    <mat-card class="state-card">Carregando o uso de IA...</mat-card>
+  } @else if (report(); as data) {
+    <div class="cards">
+      <mat-card class="metric">
+        <span class="label">Consultas</span>
+        <strong>{{ formatNumber(data.consultations) }}</strong>
+      </mat-card>
+      <mat-card class="metric">
+        <span class="label">Tokens de entrada</span>
+        <strong>{{ formatNumber(data.inputTokens) }}</strong>
+      </mat-card>
+      <mat-card class="metric">
+        <span class="label">Tokens de saída</span>
+        <strong>{{ formatNumber(data.outputTokens) }}</strong>
+      </mat-card>
+      <mat-card class="metric">
+        <span class="label">Falhas (sem tokens)</span>
+        <strong>{{ formatNumber(data.failed) }}</strong>
+      </mat-card>
+    </div>
+
+    <h2>Por modelo</h2>
+    @if (data.byModel.length === 0) {
+      <p class="empty">Nenhuma consulta concluída no período.</p>
+    } @else {
+      <table mat-table [dataSource]="data.byModel" class="usage-table">
+        <ng-container matColumnDef="model">
+          <th mat-header-cell *matHeaderCellDef>Modelo</th>
+          <td mat-cell *matCellDef="let row">{{ modelLabel(row.model) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="consultations">
+          <th mat-header-cell *matHeaderCellDef>Consultas</th>
+          <td mat-cell *matCellDef="let row">{{ formatNumber(row.consultations) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="inputTokens">
+          <th mat-header-cell *matHeaderCellDef>Entrada</th>
+          <td mat-cell *matCellDef="let row">{{ formatNumber(row.inputTokens) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="outputTokens">
+          <th mat-header-cell *matHeaderCellDef>Saída</th>
+          <td mat-cell *matCellDef="let row">{{ formatNumber(row.outputTokens) }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="modelColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: modelColumns"></tr>
+      </table>
+    }
+
+    <h2>Por dia</h2>
+    @if (data.byDay.length > 0) {
+      <table mat-table [dataSource]="data.byDay" class="usage-table">
+        <ng-container matColumnDef="date">
+          <th mat-header-cell *matHeaderCellDef>Dia</th>
+          <td mat-cell *matCellDef="let row">{{ formatDate(row.date) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="model">
+          <th mat-header-cell *matHeaderCellDef>Modelo</th>
+          <td mat-cell *matCellDef="let row">{{ modelLabel(row.model) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="consultations">
+          <th mat-header-cell *matHeaderCellDef>Consultas</th>
+          <td mat-cell *matCellDef="let row">{{ formatNumber(row.consultations) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="inputTokens">
+          <th mat-header-cell *matHeaderCellDef>Entrada</th>
+          <td mat-cell *matCellDef="let row">{{ formatNumber(row.inputTokens) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="outputTokens">
+          <th mat-header-cell *matHeaderCellDef>Saída</th>
+          <td mat-cell *matCellDef="let row">{{ formatNumber(row.outputTokens) }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="dayColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: dayColumns"></tr>
+      </table>
+    } @else {
+      <p class="empty">Nenhuma consulta concluída no período.</p>
+    }
+  }
+</section>
