@@ -99,21 +99,20 @@ public sealed class AnalyticsController(
                 new GetPublishedQuestionOptionsQuery(questionId), cancellationToken)
             : Task.FromResult<IReadOnlyList<string>?>(null);
 
-    /// <summary>Renova o cookie de uma sessão ativa ou descarta o de uma sessão expirada.</summary>
+    /// <summary>
+    /// Renova o cookie de uma sessão ativa ou descarta o de uma sessão expirada, e diz ao cliente se
+    /// o evento foi ligado a uma sessão: se não foi, quem consentiu cria uma sessão nova.
+    /// </summary>
     private IActionResult EventResponse(CommandResult result, Guid? sessionId)
     {
         if (!result.Success)
             return BadRequest(result.ValidationResult.Errors);
 
+        var sessionActive = sessionId is not null && result.Data is EventResult { SessionActive: true };
         if (sessionId is { } id)
-        {
-            if (result.Data is EventResult { SessionActive: true })
-                WriteCookie(SessionCookie, id, SessionLifetime);
-            else
-                WriteCookie(SessionCookie, null, TimeSpan.Zero);
-        }
+            WriteCookie(SessionCookie, sessionActive ? id : null, sessionActive ? SessionLifetime : TimeSpan.Zero);
 
-        return Ok();
+        return Ok(new AnalyticsEventResponse(sessionActive));
     }
 
     private Guid? ReadGuidCookie(string name)
@@ -135,3 +134,6 @@ public sealed class AnalyticsController(
 public sealed record RegisterQuestionAttemptRequest(string? OptionSelected);
 
 public sealed record RegisterQuestionViewRequest(string Context);
+
+/// <param name="SessionActive">O evento foi ligado a uma sessão ativa, que foi renovada.</param>
+public sealed record AnalyticsEventResponse(bool SessionActive);
