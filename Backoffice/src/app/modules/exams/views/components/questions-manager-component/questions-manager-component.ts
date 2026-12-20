@@ -23,6 +23,7 @@ import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { ImagePickerDialog } from '../image-picker-dialog/image-picker-dialog';
 import { HttpErrorResponse } from '@angular/common/http';
+import type { QuestionReviewDialogData } from '../question-review-dialog/question-review-dialog-data';
 
 /** Mensagens exibidas ao reenviar uma questão ao IndexNow, pelo status HTTP da resposta. */
 const RESUBMIT_ERROR_MESSAGES: Record<number, string> = {
@@ -270,6 +271,38 @@ export class QuestionsManagerComponent implements OnChanges {
       this.loadQuestions();
       this.selectedQuestion = result;
     });
+  }
+
+  /**
+   * Abre o modal da revisão por IA do edital (opcionalmente já na questão selecionada). O modal é
+   * carregado sob demanda, fora do bundle inicial.
+   */
+  async openReviewDialog(question: Question | null = null): Promise<void> {
+    if (!this.publicNotice) {
+      return;
+    }
+
+    const questionNumbers = Object.fromEntries(
+      this.questionDataSource().map((item) => [item.questionId, item.questionNumber]),
+    );
+    const data: QuestionReviewDialogData = {
+      publicNoticeId: this.publicNotice.id,
+      questionNumbers,
+      selectedQuestionId: question?.questionId ?? null,
+    };
+
+    const { QuestionReviewDialog } =
+      await import('../question-review-dialog/question-review-dialog');
+    this.dialog
+      .open(QuestionReviewDialog, {
+        width: '1200px',
+        maxWidth: '95vw',
+        maxHeight: '95vh',
+        autoFocus: false,
+        data,
+      })
+      .afterClosed()
+      .subscribe(() => this.loadQuestions());
   }
 
   openAddExistingQuestionIntoExamModal() {

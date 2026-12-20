@@ -42,6 +42,11 @@ export const routes: Routes = [
         component: AnalyticsDashboard,
         canActivate: [backofficeGuard]
       },
+      {
+        path: 'ai/usage',
+        loadComponent: () => import('./modules/ai/views/ai-usage/ai-usage').then((m) => m.AiUsage),
+        canActivate: [backofficeGuard]
+      },
     ]
   }
 ];

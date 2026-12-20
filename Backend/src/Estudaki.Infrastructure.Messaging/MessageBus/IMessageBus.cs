@@ -15,6 +15,8 @@ public interface IMessageBus
     /// <summary>
     /// Assina um evento de integração numa fila durável própria do assinante. Mensagens cujo
     /// processamento lança exceção são movidas para a fila "[Error] {fila}".
+    /// Até <paramref name="prefetchCount"/> mensagens são entregues e processadas ao mesmo tempo
+    /// (com 1, uma por vez e na ordem de chegada).
     /// </summary>
     Task SubscribeAsync<T>(string subscriberName, Func<T, CancellationToken, Task> onMessage,
         CancellationToken cancellationToken = default, ushort prefetchCount = 1) where T : Event;

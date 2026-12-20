@@ -10,4 +10,7 @@
     <ProjectReference Include="..\Estudaki.Modules.Questions.Application\Estudaki.Modules.Questions.Application.csproj" />
     <ProjectReference Include="..\Estudaki.Modules.Questions.Adapter.IndexNow\Estudaki.Modules.Questions.Adapter.IndexNow.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Estudaki.Modules.Questions.Tests" />
+  </ItemGroup>
 </Project>

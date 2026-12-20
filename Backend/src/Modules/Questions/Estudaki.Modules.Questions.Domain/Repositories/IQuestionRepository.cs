@@ -19,4 +19,13 @@ public interface IQuestionRepository : IRepository<Question>
     Task<List<Question>> GetManyById(List<string> questionIds);
     Task<List<Question>> GetByPublicNoticeId(string publicNoticeId);
     Task<List<(string QuestionId, DateTime CreatedAt)>> GetPublishedQuestionsForSitemapAsync();
+
+    // Conditional writes of the AI review (#15): each one changes the field only if it still holds
+    // the expected value, and returns whether it changed. A false means the question changed meanwhile.
+    Task<bool> UpdateStatementIfUnchangedAsync(string questionId, string? expected, string value, CancellationToken cancellationToken = default);
+    Task<bool> UpdateChoiceExplanationIfUnchangedAsync(string questionId, string option, string? expected, string value, CancellationToken cancellationToken = default);
+    Task<bool> UpdateMainAreaIfUnchangedAsync(string questionId, string expected, string value, CancellationToken cancellationToken = default);
+    Task<bool> UpdateSubAreasIfUnchangedAsync(string questionId, string[] expected, string[] value, CancellationToken cancellationToken = default);
+    /// <summary>How many questions use the support text (FR-019).</summary>
+    Task<long> CountByQuestionSupportAsync(string questionSupportId, CancellationToken cancellationToken = default);
 }

@@ -1,0 +1,97 @@
+<h2 mat-dialog-title>Revisão por IA</h2>
+
+<mat-dialog-content class="review-dialog">
+  <div class="review-summary">
+    <span class="count status-pending">Em revisão: {{ counts().pending }}</span>
+    <span class="count status-awaitingdecision"
+      >Aguardando decisão: {{ counts().awaitingDecision }}</span
+    >
+    <span class="count status-decided">Decididas: {{ counts().decided }}</span>
+    <span class="count status-failed">Falharam: {{ counts().failed }}</span>
+    <span class="count status-none">Não revisadas: {{ counts().none }}</span>
+
+    <span class="spacer"></span>
+
+    <button
+      mat-flat-button
+      type="button"
+      [disabled]="isSending() || !!confirmation() || questions().length === 0"
+      (click)="askReviewAll()"
+    >
+      <mat-icon>auto_fix_high</mat-icon>
+      Revisar tudo
+    </button>
+  </div>
+
+  @if (confirmation(); as pending) {
+    <div class="confirmation" role="alertdialog" aria-label="Confirmar revisão">
+      <p>
+        {{ pending.sent }} questão(ões) serão enviadas para revisão.
+        @if (pending.skippedInProgress > 0) {
+          {{ pending.skippedInProgress }} serão puladas por já estarem em revisão.
+        }
+      </p>
+      <div class="confirmation-actions">
+        <button mat-button type="button" (click)="cancelReviewAll()">Cancelar</button>
+        <button
+          mat-flat-button
+          type="button"
+          [disabled]="pending.sent === 0"
+          (click)="confirmReviewAll()"
+        >
+          Enviar
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (message()) {
+    <p class="message" role="status">{{ message() }}</p>
+  }
+
+  <div class="review-layout">
+    <div class="review-list" role="listbox" aria-label="Questões do edital">
+      @if (isLoading() && questions().length === 0) {
+        <mat-progress-spinner diameter="28" mode="indeterminate" />
+      }
+      @for (item of questions(); track item.questionId) {
+        <button
+          type="button"
+          role="option"
+          class="review-list-item"
+          [class.selected]="item.questionId === selectedQuestionId()"
+          [attr.aria-selected]="item.questionId === selectedQuestionId()"
+          (click)="selectQuestion(item.questionId)"
+        >
+          <span class="question-label">{{ questionLabel(item) }}</span>
+          <span class="status" [class]="statusClass(item.status)">{{ statusLabel(item) }}</span>
+        </button>
+      } @empty {
+        @if (!isLoading()) {
+          <p class="empty">Este edital não tem questões.</p>
+        }
+      }
+    </div>
+
+    <div class="review-detail">
+      @if (selectedItem(); as item) {
+        <app-review-panel
+          [questionId]="item.questionId"
+          [latestReviewId]="item.latestReviewId"
+          [status]="item.status"
+          [updates]="selectedQuestionUpdates"
+          (changed)="onPanelChanged()"
+        />
+      } @else {
+        <div class="empty">
+          <mat-icon>rule</mat-icon>
+          <span>Selecione uma questão para ver a revisão.</span>
+        </div>
+      }
+    </div>
+  </div>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close type="button">Fechar</button>
+</mat-dialog-actions>

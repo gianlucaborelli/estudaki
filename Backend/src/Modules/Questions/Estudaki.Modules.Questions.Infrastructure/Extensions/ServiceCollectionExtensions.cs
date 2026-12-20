@@ -18,6 +18,8 @@ using Estudaki.Modules.Questions.Domain.Repositories;
 using Estudaki.Modules.Questions.Infrastructure.Data;
 using Estudaki.Modules.Questions.Infrastructure.Data.Mappings;
 using Estudaki.Modules.Questions.Infrastructure.Data.Repositories;
+using Estudaki.Modules.Questions.Infrastructure.Reviews;
+using Estudaki.Modules.Questions.Application.Reviews;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -44,6 +46,12 @@ public static class ServiceCollectionExtensions
         services.AddDbContext<QuestionsDbContext>(options =>
             options.UseNpgsql(postgresConnectionString));
         services.AddScoped<IAreaRepository, AreaRepository>();
+        services.AddScoped<IQuestionReviewRepository, QuestionReviewRepository>();
+        services.AddScoped<IQuestionReviewNoteRepository, QuestionReviewNoteRepository>();
+        services.AddSingleton<IQuestionReviewNotifier, InMemoryQuestionReviewNotifier>();
+        services.AddScoped<QuestionReviewProgressService>();
+        services.AddScoped<QuestionReviewRecordReader>();
+        services.AddScoped<QuestionReviewDetailService>();
 
         services.AddStorageService(configuration);
 

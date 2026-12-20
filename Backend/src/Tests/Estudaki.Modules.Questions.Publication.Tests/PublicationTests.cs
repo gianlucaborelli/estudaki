@@ -421,4 +421,9 @@ public sealed class QuestionRepository : IQuestionRepository
     public Task<List<Question>> GetManyById(List<string> ids) => throw new NotSupportedException();
     public Task<List<Question>> GetByPublicNoticeId(string id) => throw new NotSupportedException();
     public Task<List<(string QuestionId, DateTime CreatedAt)>> GetPublishedQuestionsForSitemapAsync() => throw new NotSupportedException();
+    public Task<bool> UpdateStatementIfUnchangedAsync(string questionId, string? expected, string value, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Task<bool> UpdateChoiceExplanationIfUnchangedAsync(string questionId, string option, string? expected, string value, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Task<bool> UpdateMainAreaIfUnchangedAsync(string questionId, string expected, string value, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Task<bool> UpdateSubAreasIfUnchangedAsync(string questionId, string[] expected, string[] value, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Task<long> CountByQuestionSupportAsync(string questionSupportId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 }

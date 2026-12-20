@@ -1,6 +1,7 @@
 ﻿using Estudaki.Commons.Core.CQRS.Extensions;
 using Estudaki.Commons.Core.Data.Context;
 using Estudaki.Modules.Ai.Infrastructure;
+using Estudaki.Modules.Ai.WorkerService;
 using Estudaki.Modules.Analytics.Infrastructure.Extensions;
 using Estudaki.Modules.Comunications.Infrastructure.Extensions;
 using Estudaki.Modules.Identity.Infrastructure;
@@ -73,5 +74,7 @@ public static class ConfigureExtensions
         services.AddAiModule(configuration);
         services.AddIdentityModule(configuration);
         services.AddQuestionsPublication();
+        services.AddQuestionReviews();
+        services.AddAiConsultations();
     }
 }

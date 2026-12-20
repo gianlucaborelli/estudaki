@@ -60,4 +60,32 @@ public class AreaRepository :EfRepositoryBase<Area>, IAreaRepository
             TotalItems = totalItems
         };
     }
+
+    public async Task<IReadOnlyCollection<string>> GetExistingNamesAsync(AreaType type, IReadOnlyCollection<string> names,
+        CancellationToken cancellationToken = default)
+    {
+        if (names.Count == 0)
+            return [];
+
+        var typeValue = type.ToString();
+        var wanted = names.Distinct().ToList();
+        return await _dbSet
+            .AsNoTracking()
+            .Where(area => area.Type == typeValue && wanted.Contains(area.Name))
+            .Select(area => area.Name)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task AddMissingAsync(AreaType type, IReadOnlyCollection<string> names,
+        CancellationToken cancellationToken = default)
+    {
+        var existing = await GetExistingNamesAsync(type, names, cancellationToken);
+        var missing = names.Distinct().Except(existing).ToList();
+        if (missing.Count == 0)
+            return;
+
+        await _dbSet.AddRangeAsync(missing.Select(name => Area.Create(name, type)), cancellationToken);
+        await _context.SaveChangesAsync(cancellationToken);
+    }
 }

@@ -1,0 +1,219 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.panel-toolbar,
+.item-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.item-actions {
+  justify-content: flex-end;
+}
+
+.message,
+.review-status,
+.summary {
+  margin: 0;
+}
+
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--mat-sys-surface-container, #f4f4f4);
+}
+
+.history-entry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--mat-sys-outline-variant, #ddd);
+  border-radius: 8px;
+}
+
+.item header {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.item-accepted {
+  border-color: #7cc49a;
+}
+
+.item-rejected {
+  opacity: 0.7;
+}
+
+.item-outdated {
+  border-style: dashed;
+}
+
+.state {
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  background: var(--mat-sys-surface-container-high, #eee);
+}
+
+.warning {
+  margin: 0;
+  color: #8a5a00;
+}
+
+.diff {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.diff-label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--mat-sys-on-surface-variant, #666);
+}
+
+.before {
+  background: #fff5f5;
+  padding: 8px;
+  border-radius: 6px;
+}
+
+.after {
+  background: #f3fbf5;
+  padding: 8px;
+  border-radius: 6px;
+}
+
+.empty {
+  color: var(--mat-sys-on-surface-variant, #666);
+}
+
+button.history-entry {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  padding: 4px 0;
+}
+
+button.history-entry.current {
+  font-weight: 600;
+}
+
+.read-only {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant, #666);
+}
+
+.changes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.change {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--mat-sys-surface-container-low, #fafafa);
+}
+
+.change-text {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.change-number {
+  font-weight: 600;
+  margin-right: 4px;
+}
+
+/* Destaque que não depende só da cor: riscado e sublinhado (FR-014). */
+del {
+  padding: 0 2px;
+  color: #8b1a1a;
+  background: #fde2e2;
+  text-decoration: line-through;
+}
+
+ins {
+  padding: 0 2px;
+  color: #14532d;
+  background: #dcfce7;
+  text-decoration: underline;
+}
+
+.lookalike {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  background: #fff4d6;
+}
+
+.typography {
+  background: #fff4d6;
+}
+
+.change-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.change-actions .selected {
+  background: var(--mat-sys-secondary-container, #dde3ea);
+  font-weight: 600;
+}
+
+.note-field {
+  width: 100%;
+}
+
+.hidden-changes ul {
+  margin: 4px 0 0;
+}
+
+.notes-title {
+  margin: 8px 0 0;
+  font-size: 1rem;
+}
+
+.note-entry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.note-meta {
+  color: var(--mat-sys-on-surface-variant, #555);
+}

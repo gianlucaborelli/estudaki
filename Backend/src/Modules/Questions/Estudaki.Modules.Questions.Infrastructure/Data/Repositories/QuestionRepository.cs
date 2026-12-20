@@ -7,6 +7,7 @@ using Estudaki.Modules.Questions.Domain.Repositories;
 using Estudaki.Modules.Questions.Domain.ValueObjects;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using MongoDB.Driver.Linq;
 
 namespace Estudaki.Modules.Questions.Infrastructure.Data.Repositories;
 
@@ -495,5 +496,58 @@ public class QuestionRepository : MongoRepositoryBase<Question>, IQuestionReposi
             .ToList();
 
         return sitemapdatas;
+    }
+
+    public Task<bool> UpdateStatementIfUnchangedAsync(string questionId, string? expected, string value,
+        CancellationToken cancellationToken = default)
+        => UpdateIfAsync(
+            Builders<Question>.Filter.Eq(question => question.Statement, expected),
+            questionId,
+            Builders<Question>.Update.Set(question => question.Statement, value),
+            cancellationToken);
+
+    public Task<bool> UpdateChoiceExplanationIfUnchangedAsync(string questionId, string option, string? expected,
+        string value, CancellationToken cancellationToken = default)
+        => UpdateIfAsync(
+            Builders<Question>.Filter.ElemMatch(question => question.Choices,
+                Builders<Choice>.Filter.Eq(choice => choice.Option, option)
+                & Builders<Choice>.Filter.Eq(choice => choice.Explanation, expected)),
+            questionId,
+            ChoiceExplanationUpdate(value),
+            cancellationToken);
+
+    /// <summary>Sets the explanation of the choice matched by the filter (positional operator <c>$</c>).</summary>
+    internal static UpdateDefinition<Question> ChoiceExplanationUpdate(string value)
+        => Builders<Question>.Update.Set(question => question.Choices!.FirstMatchingElement().Explanation, value);
+
+    public Task<bool> UpdateMainAreaIfUnchangedAsync(string questionId, string expected, string value,
+        CancellationToken cancellationToken = default)
+        => UpdateIfAsync(
+            Builders<Question>.Filter.Eq(question => question.MainArea, expected),
+            questionId,
+            Builders<Question>.Update.Set(question => question.MainArea, value),
+            cancellationToken);
+
+    public Task<bool> UpdateSubAreasIfUnchangedAsync(string questionId, string[] expected, string[] value,
+        CancellationToken cancellationToken = default)
+        => UpdateIfAsync(
+            Builders<Question>.Filter.Eq(question => question.SubAreas, expected),
+            questionId,
+            Builders<Question>.Update.Set(question => question.SubAreas, value),
+            cancellationToken);
+
+    public Task<long> CountByQuestionSupportAsync(string questionSupportId, CancellationToken cancellationToken = default)
+        => DbSet.CountDocumentsAsync(
+            Builders<Question>.Filter.AnyEq(question => question.QuestionSupports, questionSupportId),
+            cancellationToken: cancellationToken);
+
+    private async Task<bool> UpdateIfAsync(FilterDefinition<Question> unchanged, string questionId,
+        UpdateDefinition<Question> update, CancellationToken cancellationToken)
+    {
+        var result = await DbSet.UpdateOneAsync(
+            Builders<Question>.Filter.Eq(question => question.Id, questionId) & unchanged,
+            update,
+            cancellationToken: cancellationToken);
+        return result.MatchedCount == 1;
     }
 }

@@ -18,7 +18,7 @@ namespace Estudaki.Modules.Questions.Infrastructure.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("Questions")
-                .HasAnnotation("ProductVersion", "10.0.7")
+                .HasAnnotation("ProductVersion", "10.0.11")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -47,6 +47,209 @@ namespace Estudaki.Modules.Questions.Infrastructure.Data.Migrations
                     b.HasIndex("Type", "Name");
 
                     b.ToTable("Areas", "Questions");
+                });
+
+            modelBuilder.Entity("Estudaki.Modules.Questions.Domain.Entities.QuestionReviewDecision", b =>
+                {
+                    b.Property<Guid>("ConsultationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Field")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<DateTime>("DecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DecidedBy")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Decision")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("ConsultationId", "Field");
+
+                    b.ToTable("QuestionAiConsultationDecisions", "Questions");
+                });
+
+            modelBuilder.Entity("Estudaki.Modules.Questions.Domain.Entities.QuestionReviewNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ConsultationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContextAfter")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<string>("ContextBefore")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Field")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("Inserted")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Removed")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TargetId")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<string>("TargetType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TargetType", "TargetId")
+                        .HasDatabaseName("IX_QuestionReviewNotes_TargetType_TargetId");
+
+                    b.ToTable("QuestionReviewNotes", "Questions");
+                });
+
+            modelBuilder.Entity("Estudaki.Modules.Questions.Domain.Entities.QuestionReviewRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("PublicNoticeId")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<string>("QuestionId")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RequestedBy")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PublicNoticeId", "Status")
+                        .HasDatabaseName("IX_QuestionAiConsultations_PublicNoticeId_Status");
+
+                    b.HasIndex("QuestionId", "RequestedAt")
+                        .HasDatabaseName("IX_QuestionAiConsultations_QuestionId_RequestedAt");
+
+                    b.HasIndex("QuestionId", "Type")
+                        .IsUnique()
+                        .HasDatabaseName("UX_QuestionAiConsultations_Open")
+                        .HasFilter("\"Status\" IN ('Pending','AwaitingDecision')");
+
+                    b.ToTable("QuestionAiConsultations", "Questions");
+                });
+
+            modelBuilder.Entity("Estudaki.Modules.Questions.Domain.Entities.QuestionReviewDecision", b =>
+                {
+                    b.HasOne("Estudaki.Modules.Questions.Domain.Entities.QuestionReviewRequest", null)
+                        .WithMany("Decisions")
+                        .HasForeignKey("ConsultationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("Estudaki.Modules.Questions.Domain.Entities.QuestionReviewChangeDecision", "Changes", b1 =>
+                        {
+                            b1.Property<Guid>("ConsultationId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Field")
+                                .HasColumnType("character varying(60)");
+
+                            b1.Property<string>("ChangeId")
+                                .HasMaxLength(40)
+                                .HasColumnType("character varying(40)");
+
+                            b1.Property<string>("Decision")
+                                .IsRequired()
+                                .HasMaxLength(10)
+                                .HasColumnType("character varying(10)");
+
+                            b1.Property<string>("Inserted")
+                                .IsRequired()
+                                .HasColumnType("text");
+
+                            b1.Property<string>("Removed")
+                                .IsRequired()
+                                .HasColumnType("text");
+
+                            b1.HasKey("ConsultationId", "Field", "ChangeId");
+
+                            b1.ToTable("QuestionAiConsultationChangeDecisions", "Questions");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ConsultationId", "Field");
+                        });
+
+                    b.Navigation("Changes");
+                });
+
+            modelBuilder.Entity("Estudaki.Modules.Questions.Domain.Entities.QuestionReviewRequest", b =>
+                {
+                    b.Navigation("Decisions");
                 });
 #pragma warning restore 612, 618
         }

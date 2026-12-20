@@ -76,7 +76,11 @@ public sealed class MessageBus : IMessageBus, IAsyncDisposable
         var errorQueue = $"[Error] {queue}";
 
         var connection = await GetConnectionAsync(cancellationToken);
-        var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
+        // Up to prefetchCount messages are handled at the same time (1 keeps the previous, ordered behavior).
+        var channel = await connection.CreateChannelAsync(
+            new CreateChannelOptions(publisherConfirmationsEnabled: false, publisherConfirmationTrackingEnabled: false,
+                consumerDispatchConcurrency: Math.Max(prefetchCount, (ushort)1)),
+            cancellationToken);
         await channel.ExchangeDeclareAsync(exchange, ExchangeType.Fanout, durable: true, autoDelete: false,
             cancellationToken: cancellationToken);
         await channel.QueueDeclareAsync(queue, durable: true, exclusive: false, autoDelete: false,
