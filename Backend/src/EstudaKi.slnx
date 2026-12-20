@@ -14,6 +14,7 @@
     <Project Path="Modules/AI/Estudaki.Modules.Ai.Application/Estudaki.Modules.Ai.Application.csproj" />
     <Project Path="Modules/AI/Estudaki.Modules.Ai.Domain/Estudaki.Modules.Ai.Domain.csproj" />
     <Project Path="Modules/AI/Estudaki.Modules.Ai.Infrastructure/Estudaki.Modules.Ai.Infrastructure.csproj" />
+    <Project Path="Modules/AI/Estudaki.Modules.Ai.WorkerService/Estudaki.Modules.Ai.WorkerService.csproj" />
   </Folder>
   <Folder Name="/Modules/Analytics/">
     <Project Path="Modules/Analytics/Estudaki.Modules.Analytics.Application/Estudaki.Modules.Analytics.Application.csproj" />
@@ -44,6 +45,7 @@
   <Folder Name="/Tests/">
     <Project Path="Tests/Estudaki.Commons.Storage.Tests/Estudaki.Commons.Storage.Tests.csproj" />
     <Project Path="Tests/Estudaki.Infrastructure.Crosscutting.Tests/Estudaki.Infrastructure.Crosscutting.Tests.csproj" />
+    <Project Path="Tests/Estudaki.Modules.Ai.Tests/Estudaki.Modules.Ai.Tests.csproj" />
     <Project Path="Tests/Estudaki.Modules.Analytics.Tests/Estudaki.Modules.Analytics.Tests.csproj" />
     <Project Path="Tests/Estudaki.Modules.Identity.Tests/Estudaki.Modules.Identity.Tests.csproj" />
     <Project Path="Tests/Estudaki.Modules.Questions.Publication.Tests/Estudaki.Modules.Questions.Publication.Tests.csproj" />

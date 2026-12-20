@@ -1,6 +1,7 @@
 using Estudaki.Modules.Questions.Domain.Common;
 using Estudaki.Modules.Questions.Domain.Entities;
 using Estudaki.Modules.Questions.Domain.Repositories;
+using Estudaki.Modules.Questions.Domain.ValueObjects;
 
 namespace Estudaki.Modules.Questions.Tests.Fakes;
 
@@ -43,6 +44,35 @@ public class FakeQuestionRepository : InMemoryRepository<Question>, IQuestionRep
 
     public Task<IReadOnlyDictionary<string, QuestionPublicationCount>> CountPublicationByPublicNoticeAsync(IReadOnlyCollection<string> publicNoticeIds, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
+
+    /// <summary>Simulates someone editing the question between the read and the conditional write.</summary>
+    public bool FailConditionalWrites { get; set; }
+
+    private Task<bool> UpdateIf(string questionId, Func<Question, bool> unchanged, Action<Question> apply)
+    {
+        var question = Items.FirstOrDefault(item => item.Id == questionId);
+        if (FailConditionalWrites || question is null || !unchanged(question))
+            return Task.FromResult(false);
+        apply(question);
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> UpdateStatementIfUnchangedAsync(string questionId, string? expected, string value, CancellationToken cancellationToken = default)
+        => UpdateIf(questionId, question => question.Statement == expected, question => question.Statement = value);
+
+    public Task<bool> UpdateChoiceExplanationIfUnchangedAsync(string questionId, string option, string? expected, string value, CancellationToken cancellationToken = default)
+        => UpdateIf(questionId,
+            question => (question.Choices ?? []).Any(choice => choice.Option == option && choice.Explanation == expected),
+            question => question.Choices!.First(choice => choice.Option == option).Explanation = value);
+
+    public Task<bool> UpdateMainAreaIfUnchangedAsync(string questionId, string expected, string value, CancellationToken cancellationToken = default)
+        => UpdateIf(questionId, question => question.MainArea == expected, question => question.MainArea = value);
+
+    public Task<bool> UpdateSubAreasIfUnchangedAsync(string questionId, string[] expected, string[] value, CancellationToken cancellationToken = default)
+        => UpdateIf(questionId, question => question.SubAreas.SequenceEqual(expected), question => question.SubAreas = value);
+
+    public Task<long> CountByQuestionSupportAsync(string questionSupportId, CancellationToken cancellationToken = default)
+        => Task.FromResult((long)Items.Count(question => question.QuestionSupports?.Contains(questionSupportId) == true));
 }
 
 public class FakePublicNoticeRepository : InMemoryRepository<PublicNotice>, IPublicNoticeRepository
@@ -75,6 +105,45 @@ public class FakeQuestionSupportRepository : InMemoryRepository<QuestionSupport>
 
     public Task<List<QuestionSupport>> GetByIds(List<string> ids) =>
         Task.FromResult(Items.Where(item => ids.Contains(item.Id)).ToList());
+
+    public Task<bool> UpdateContentIfUnchangedAsync(string questionSupportId, string? expected, string value, CancellationToken cancellationToken = default)
+    {
+        var support = Items.FirstOrDefault(item => item.Id == questionSupportId);
+        if (support is null || support.Content != expected)
+            return Task.FromResult(false);
+        support.Content = value;
+        return Task.FromResult(true);
+    }
+}
+
+public class FakeAreaRepository : InMemoryRepository<Area>, IAreaRepository
+{
+    public Task AddAsync(Area area)
+    {
+        Items.Add(area);
+        return Task.CompletedTask;
+    }
+
+    public Task UpdateAsync(Area area) => Update(area);
+
+    public Task<Area?> GetByIdAsync(string id) => Task.FromResult(Items.FirstOrDefault(area => area.Id == id));
+
+    public Task<PagedResult<Area>> GetPaginatedAsync(AreaType type, string? name, int pageNumber, int pageSize) => throw new NotSupportedException();
+
+    public Task<IReadOnlyCollection<string>> GetExistingNamesAsync(AreaType type, IReadOnlyCollection<string> names, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyCollection<string>>(Items
+            .Where(area => area.Type == type.ToString() && names.Contains(area.Name))
+            .Select(area => area.Name)
+            .Distinct()
+            .ToList());
+
+    public Task AddMissingAsync(AreaType type, IReadOnlyCollection<string> names, CancellationToken cancellationToken = default)
+    {
+        foreach (var name in names.Distinct())
+            if (!Items.Any(area => area.Type == type.ToString() && area.Name == name))
+                Items.Add(Area.Create(name, type));
+        return Task.CompletedTask;
+    }
 }
 
 public class FakeQuestionIssueRepository : InMemoryRepository<QuestionIssue>, IQuestionIssueRepository

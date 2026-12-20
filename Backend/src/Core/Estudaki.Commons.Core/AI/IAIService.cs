@@ -21,6 +21,11 @@ public interface IAIService
     Task<string> GetPromptAsync(string promptName, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtém o conteúdo de um prompt ativo, ou <c>null</c> quando ele não está cadastrado.
+    /// </summary>
+    Task<string?> GetPromptOrDefaultAsync(string promptName, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Envia um histórico de mensagens para a IA, permitindo manter contexto de conversação.
     /// </summary>
     Task<AIChatResponse> ChatAsync(IEnumerable<AIChatMessage> messages, CancellationToken cancellationToken = default);
@@ -33,6 +38,17 @@ public interface IAIService
     /// <param name="instructions">Instruções (prompt de sistema) que orientam o comportamento do agente.</param>
     /// <param name="messages">Mensagens/dados adicionais de entrada para o agente processar.</param>
     Task<TResponse> RunAgentAsync<TResponse>(
+        string instructions,
+        IEnumerable<AIChatMessage>? messages = null,
+        CancellationToken cancellationToken = default)
+        where TResponse : class;
+
+    /// <summary>
+    /// Como <see cref="RunAgentAsync{TResponse}"/>, mas devolve também o texto bruto, o modelo e os
+    /// tokens consumidos. Lança <see cref="AIResponseFormatException"/> quando a resposta não segue
+    /// o formato de <typeparamref name="TResponse"/>; falhas do provedor são propagadas.
+    /// </summary>
+    Task<AIAgentResult<TResponse>> RunAgentWithUsageAsync<TResponse>(
         string instructions,
         IEnumerable<AIChatMessage>? messages = null,
         CancellationToken cancellationToken = default)

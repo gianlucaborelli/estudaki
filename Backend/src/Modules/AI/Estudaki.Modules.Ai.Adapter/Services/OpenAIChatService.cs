@@ -1,4 +1,4 @@
-﻿using Estudaki.Commons.Core.AI;
+using Estudaki.Commons.Core.AI;
 using Estudaki.Modules.Ai.Application.Interfaces;
 using Microsoft.Extensions.AI;
 
@@ -7,6 +7,10 @@ namespace Estudaki.Modules.Ai.Adapter.Services;
 /// <summary>
 /// Implementação de <see cref="IAIService"/> baseada na abstração <see cref="IChatClient"/>
 /// do Microsoft.Extensions.AI, compatível com OpenAI e demais provedores compatíveis.
+/// <para>
+/// Resiliência (princípio III): o timeout e a retentativa de falhas transitórias são os do SDK da
+/// OpenAI, configurados no <see cref="IChatClient"/> (<c>AI:TimeoutInSeconds</c> e <c>AI:MaxRetries</c>).
+/// </para>
 /// </summary>
 public class OpenAIChatService : IAIService
 {
@@ -43,22 +47,53 @@ public class OpenAIChatService : IAIService
     {
         try
         {
-            var chatMessages = new List<ChatMessage> { new(ChatRole.System, instructions) };
-
-            if (messages is not null)
-                chatMessages.AddRange(messages.Select(MapToChatMessage));
-
-            var response = await _chatClient.GetResponseAsync<TResponse>(
-                chatMessages,
-                useJsonSchemaResponseFormat: false,
-                cancellationToken: cancellationToken);
-
-            return response.Result;
+            var result = await RunAgentWithUsageAsync<TResponse>(instructions, messages, cancellationToken);
+            return result.Result;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             throw new InvalidOperationException("Failed to run the AI agent.", ex);
         }
+    }
+
+    public async Task<AIAgentResult<TResponse>> RunAgentWithUsageAsync<TResponse>(
+        string instructions,
+        IEnumerable<AIChatMessage>? messages = null,
+        CancellationToken cancellationToken = default)
+        where TResponse : class
+    {
+        var chatMessages = new List<ChatMessage> { new(ChatRole.System, instructions) };
+
+        if (messages is not null)
+            chatMessages.AddRange(messages.Select(MapToChatMessage));
+
+        var response = await _chatClient.GetResponseAsync<TResponse>(
+            chatMessages,
+            useJsonSchemaResponseFormat: false,
+            cancellationToken: cancellationToken);
+
+        var rawText = response.Text ?? string.Empty;
+        TResponse? result;
+        try
+        {
+            if (!response.TryGetResult(out result))
+                result = null;
+        }
+        catch (Exception ex)
+        {
+            throw new AIResponseFormatException(
+                $"The AI answer is not a valid {typeof(TResponse).Name}.", rawText, ex);
+        }
+
+        if (result is null)
+            throw new AIResponseFormatException($"The AI answer is not a valid {typeof(TResponse).Name}.", rawText);
+
+        return new AIAgentResult<TResponse>(
+            result,
+            rawText,
+            response.ModelId,
+            response.Usage?.InputTokenCount,
+            response.Usage?.OutputTokenCount);
     }
 
     private static AIChatResponse MapToChatResponse(ChatResponse response) =>
@@ -76,10 +111,12 @@ public class OpenAIChatService : IAIService
     };
 
     public async Task<string> GetPromptAsync(string promptName, CancellationToken cancellationToken = default)
+        => await GetPromptOrDefaultAsync(promptName, cancellationToken)
+           ?? throw new InvalidOperationException($"Prompt '{promptName}' not found.");
+
+    public async Task<string?> GetPromptOrDefaultAsync(string promptName, CancellationToken cancellationToken = default)
     {
         var prompt = await _promptRepository.GetByNameAsync(promptName);
-        if (prompt == null) 
-            throw new InvalidOperationException($"Prompt '{promptName}' not found.");
-        return prompt.Content;
+        return prompt?.Content;
     }
 }

@@ -54,6 +54,17 @@ namespace Estudaki.Modules.Questions.Infrastructure.Data.Repositories
             return await questionSupports.ToListAsync();
         }
 
+        public async Task<bool> UpdateContentIfUnchangedAsync(string questionSupportId, string? expected, string value,
+            CancellationToken cancellationToken = default)
+        {
+            var result = await DbSet.UpdateOneAsync(
+                Builders<QuestionSupport>.Filter.Eq(qs => qs.Id, questionSupportId)
+                & Builders<QuestionSupport>.Filter.Eq(qs => qs.Content, expected),
+                Builders<QuestionSupport>.Update.Set(qs => qs.Content, value),
+                cancellationToken: cancellationToken);
+            return result.MatchedCount == 1;
+        }
+
         
     }
 }

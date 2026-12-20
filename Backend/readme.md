@@ -59,3 +59,15 @@ No Backoffice, a lista de Provas mostra o total de questões e, para editais pub
 aviso confirmado. Na toolbar da questão, o botão **Republicar**
 (`POST /api/exams/{id}/questions/{questionId}/indexnow`) publica a questão (útil para questões incluídas
 depois da publicação do edital) e reenvia o aviso. Publicar o edital de novo reenvia todas as questões.
+
+## Revisão de questões por IA
+
+Guia completo (uso, endpoints, falhas parciais e scripts SQL):
+[`docs/015-correcao-de-questoes-por-ia`](docs/015-correcao-de-questoes-por-ia/README.md).
+
+- **Configurações**: `Ai:Consultations:MaxConcurrency` (padrão 20, consultas simultâneas à IA) e
+  `Questions:Reviews:PendingTimeoutMinutes` (padrão 30, prazo até a revisão pendente falhar com `timeout`).
+- **Filas**: `[IntegrationEvent] AiConsultationRequested through the AiConsultationWorker` (módulo AI) e
+  `[IntegrationEvent] AiConsultationCompleted through the QuestionReviewCompletionWorker` (módulo Questions).
+- **Migrations**: `AiDbContext` (schema `Ai`, histórico em `Ai.__EFMigrationsHistory`) e
+  `AddQuestionAiConsultations` no `QuestionsDbContext`, aplicadas à mão pelos scripts do guia.

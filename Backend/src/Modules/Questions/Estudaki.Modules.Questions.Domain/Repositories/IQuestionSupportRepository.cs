@@ -14,5 +14,8 @@ namespace Estudaki.Modules.Questions.Domain.Repositories
             string? sortDirection);
 
         Task<List<QuestionSupport>> GetByIds(List<string> ids);
+
+        /// <summary>Changes the content only if it still holds <paramref name="expected"/>; returns whether it changed.</summary>
+        Task<bool> UpdateContentIfUnchangedAsync(string questionSupportId, string? expected, string value, CancellationToken cancellationToken = default);
     }
 }

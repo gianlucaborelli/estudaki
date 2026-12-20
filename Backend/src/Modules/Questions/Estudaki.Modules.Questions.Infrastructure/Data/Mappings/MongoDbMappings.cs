@@ -9,9 +9,16 @@ namespace Estudaki.Modules.Questions.Infrastructure.Data.Mappings;
 
 public static class MongoDbMappings
 {
+    private static readonly Lock Gate = new();
     private static bool _isRegistered = false;
 
     public static void RegisterMappings()
+    {
+        lock (Gate)
+            Register();
+    }
+
+    private static void Register()
     {
         if (_isRegistered) return;
 

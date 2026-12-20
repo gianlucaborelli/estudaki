@@ -19,4 +19,7 @@
     <ProjectReference Include="..\..\Infrastructure\Estudaki.Infrastructure.Crosscutting\Estudaki.Infrastructure.Crosscutting.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Estudaki.Modules.Questions.Tests" />
+  </ItemGroup>
 </Project>

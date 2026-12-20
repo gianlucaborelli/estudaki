@@ -10,6 +10,7 @@ namespace Estudaki.Modules.Questions.Domain.Entities;
 public class Area : Entity
 {
     private const int IdSize = 10;
+    public const int NameMaxLength = 120;
 
     public string Name { get; set; } = default!;
     public string Type { get; set; } = default!;

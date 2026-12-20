@@ -1,16 +1,20 @@
-﻿using System.ClientModel;
+using System.ClientModel;
 using System.ClientModel.Primitives;
 using Estudaki.Commons.Core.AI;
 using Estudaki.Commons.Core.CQRS.Extensions;
+using Estudaki.Commons.Storage;
 using Estudaki.Modules.Ai.Adapter.Configuration;
 using Estudaki.Modules.Ai.Adapter.Services;
 using Estudaki.Modules.Ai.Application.Commands;
+using Estudaki.Modules.Ai.Application.Consultations;
 using Estudaki.Modules.Ai.Application.Interfaces;
+using Estudaki.Modules.Ai.Infrastructure.Data;
 using Estudaki.Modules.Ai.Infrastructure.Repository;
+using FluentValidation;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using FluentValidation;
 using OpenAI;
 
 namespace Estudaki.Modules.Ai.Infrastructure;
@@ -45,18 +49,21 @@ public static class ServiceCollectionExtensions
             return openAIClient.GetChatClient(aiSettings.Model).AsIChatClient();
         });
 
-        services.AddScoped<IAIService, OpenAIChatService>();
+        // Consultations (#15): Postgres (schema Ai) for usage, bucket for the full record.
+        var postgresConnectionString = configuration.GetConnectionString("PostgresConnection")
+            ?? throw new InvalidOperationException("Connection string 'PostgresConnection' not found.");
+        services.AddDbContext<AiDbContext>(options => options.UseNpgsql(
+            postgresConnectionString,
+            npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", AiDbContext.Schema)));
+        services.AddScoped<IAiConsultationRepository, AiConsultationRepository>();
+        services.AddStorageService(configuration);
+        services.AddOptions<AiConsultationOptions>()
+            .Bind(configuration.GetSection(AiConsultationOptions.SectionName))
+            .Validate(options => options.MaxConcurrency is > 0 and <= ushort.MaxValue,
+                $"{AiConsultationOptions.SectionName}:MaxConcurrency must be a positive number.");
 
-        // Remova esta linha:
         services.AddValidatorsFromAssembly(typeof(CreateAIPromptCommandValidator).Assembly);
-        
-        // E adicione registros manuais:
-        //services.AddScoped<IValidator<CreateAIPromptCommand>, CreateAIPromptCommandValidator>();
-        // Adicione outros validadores conforme necessário
-
         services.AddCQRSHandlers(typeof(CreateAIPromptCommandHandler).Assembly);
-        services.AddCQRSHandlers(typeof(DeleteAIPromptCommandHandler).Assembly);
-        services.AddCQRSHandlers(typeof(UpdateAIPromptCommandHandler).Assembly);
 
         return services;
     }

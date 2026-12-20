@@ -324,22 +324,6 @@ public class StateChangingHandlersTests
         Assert.Equal(202, recorded.HttpStatus);
     }
 
-    private sealed class FakeAreaRepository : InMemoryRepository<Area>, IAreaRepository
-    {
-        public Task AddAsync(Area area)
-        {
-            Items.Add(area);
-            return Task.CompletedTask;
-        }
-
-        public Task UpdateAsync(Area area) => Update(area);
-
-        public Task<Area?> GetByIdAsync(string id) => Task.FromResult(Items.FirstOrDefault(area => area.Id == id));
-
-        public Task<PagedResult<Area>> GetPaginatedAsync(AreaType type, string? name, int pageNumber, int pageSize) =>
-            throw new NotSupportedException();
-    }
-
     private sealed class FakeAiRepository : InMemoryRepository<AIPrompt>, IAiRepository
     {
         public Task<AIPrompt?> GetByNameAsync(string name) =>

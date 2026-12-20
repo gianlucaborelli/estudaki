@@ -19,6 +19,7 @@
     <ProjectReference Include="..\..\Core\Estudaki.Commons.Core\Estudaki.Commons.Core.csproj" />
     <ProjectReference Include="..\..\Estudaki.Infrastructure.Messaging\Estudaki.Infrastructure.Messaging.csproj" />
     <ProjectReference Include="..\..\Modules\AI\Estudaki.Modules.Ai.Infrastructure\Estudaki.Modules.Ai.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\AI\Estudaki.Modules.Ai.WorkerService\Estudaki.Modules.Ai.WorkerService.csproj" />
     <ProjectReference Include="..\..\Modules\Comunications\Estudaki.Modules.Comunications.Infrastructure\Estudaki.Modules.Comunications.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Identity\Estudaki.Modules.Identity.Infrastructure\Estudaki.Modules.Identity.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Questions\Estudaki.Modules.Questions.Infrastructure\Estudaki.Modules.Questions.Infrastructure.csproj" />
