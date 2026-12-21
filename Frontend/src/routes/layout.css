@@ -26,6 +26,35 @@
 	--text: #252824;
 	--text-muted: #62655f;
 	--border: #cccbc4;
+
+	/* Estados (nunca usar --secondary para erro/alerta) */
+	--danger: #b3261e;
+	--danger-soft: #ead5d0;
+	--warning: #7a4f00;
+	--warning-soft: #e0d8c7;
+	--success-soft: #dbe2d8;
+
+	/* Texto sobre --primary (branco não atinge 4.5:1) */
+	--on-primary: #252824;
+
+	/* Foco: --primary puro não atinge 3:1 sobre as superfícies */
+	--focus-color: var(--primary-active);
+	--focus-ring: 0 0 0 3px var(--focus-color);
+
+	/* Forma (nomes fora do namespace do Tailwind v4: --radius-*, --text-*) */
+	--radius-control: 6px;
+	--radius-card: 12px;
+	--radius-pill: 999px;
+	--shadow-float: 0 12px 32px rgb(0 0 0 / 0.14);
+
+	/* Tipografia */
+	--type-sm: 0.875rem;
+	--type-body: 1.0625rem;
+	--type-lg: 1.25rem;
+	--type-xl: 1.5rem;
+	--type-2xl: 2rem;
+	--type-leading: 1.6;
+	--measure: 72ch;
 }
 
 .dark {
@@ -47,6 +76,13 @@
 	--text: #c0c1c0;
 	--text-muted: #a8ada6;
 	--border: #464946;
+
+	--danger: #f2b8b5;
+	--danger-soft: #3d3935;
+	--warning: #f0c36b;
+	--warning-soft: #3d3a2b;
+	--success-soft: #344036;
+	--on-primary: #161816;
 }
 
 body {

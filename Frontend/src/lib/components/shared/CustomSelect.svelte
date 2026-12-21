@@ -97,7 +97,7 @@
 	:global(.select:focus-visible) {
 		border-color: var(--secondary);
 		outline: none;
-		box-shadow: 0 0 0 3px color-mix(in srgb, var(--secondary) 24%, transparent);
+		box-shadow: var(--focus-ring);
 	}
 
 	:global(.select > span) {

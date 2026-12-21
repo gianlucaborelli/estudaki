@@ -184,7 +184,7 @@
 	.searchable-select-trigger:focus-visible {
 		border-color: var(--secondary);
 		outline: none;
-		box-shadow: 0 0 0 3px color-mix(in srgb, var(--secondary) 24%, transparent);
+		box-shadow: var(--focus-ring);
 	}
 
 	.searchable-select-value {
@@ -247,7 +247,7 @@
 
 	.searchable-select-search:focus-visible {
 		border-color: var(--secondary);
-		box-shadow: 0 0 0 3px color-mix(in srgb, var(--secondary) 24%, transparent);
+		box-shadow: var(--focus-ring);
 	}
 
 	.searchable-select-list {
