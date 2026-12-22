@@ -1,11 +1,11 @@
 ---
 name: "speckit-design-gate"
-description: "Portão do implement: exige design aprovado no Figma quando a feature altera o Frontend e carrega os frames como referência visual das tarefas de UI."
+description: "Portão do implement: exige design aprovado no Penpot quando a feature altera o Frontend e carrega os boards como referência visual das tarefas de UI."
 argument-hint: "(sem argumentos; roda como hook before_implement)"
-compatibility: "Requires spec-kit project structure with .specify/ directory and the Figma MCP"
+compatibility: "Requires spec-kit project structure with .specify/ directory and the local Penpot MCP (penpot)"
 metadata:
   author: "estudaki"
-  version: "1.0.0"
+  version: "2.0.0"
 user-invocable: true
 disable-model-invocation: false
 ---
@@ -14,7 +14,7 @@ disable-model-invocation: false
 
 Roda como hook `before_implement` do `/speckit-implement` (ou à mão, para depurar). Aplica o
 princípio X da constituição: código visual do Frontend só é escrito a partir de um design
-aprovado no Figma.
+aprovado no Penpot.
 
 ## Fluxo
 
@@ -31,7 +31,7 @@ aprovado no Figma.
    - Arquivo ausente ou status `Rascunho`: **PARE o implement**. Imprima:
 
      > Esta feature altera o Frontend e o design ainda não foi aprovado. Rode
-     > `/speckit-design` e aprove os frames no Figma antes de implementar.
+     > `/speckit-design` e aprove os boards no Penpot antes de implementar.
 
      Encerre o `/speckit-implement` aqui: não siga para o Outline nem execute nenhuma tarefa
      do `tasks.md`, nem as de backend. O usuário decide se quer seguir só com elas e, nesse
@@ -40,21 +40,24 @@ aprovado no Figma.
    - `Dispensado (...)`: confira se as tarefas do Frontend continuam sem mudança visual
      (dados, SEO, analytics). Se sim, imprima `Design dispensado — portão liberado.` e
      termine. Se alguma tarefa agora muda a interface, pare como no caso `Rascunho`.
-   - `Aprovado (...)` ou `Validado (...)`: siga para o passo 4.
+   - `Aprovado (...)`, `Validado (...)` ou `Promovido (...)`: siga para o passo 4.
 
 4. **Referência para o restante do implement**: leia a tabela `Telas` do `design.md` e
-   imprima a ligação rota → frames → arquivos. Depois, valem estas regras até o fim do
+   imprima a ligação rota → boards → arquivos. Depois, valem estas regras até o fim do
    `/speckit-implement`:
    - Antes da primeira tarefa que toca um arquivo da coluna "Arquivos do Frontend" (ou
-     qualquer `.svelte`/`.css` do `Frontend/`): carregue a skill `frontend-design` e
-     `figma:figma-design-to-code`; `create_session` com o `fileKey`
-     `ALRKyASuq9JaqbPCQr4DhB`.
-   - Antes de cada uma dessas tarefas: `get_design_context` e `get_screenshot` dos frames da
-     rota correspondente, sempre lidos agora (o usuário pode ter ajustado o Figma depois da
-     aprovação). O frame é a referência visual; adapte ao código e aos tokens do projeto, não
-     copie o código gerado.
+     qualquer `.svelte`/`.css` do `Frontend/`): carregue a skill `frontend-design`; confira a
+     conexão do MCP `penpot` (um `execute_code` simples; se falhar, siga a seção
+     "Penpot: conexão" do `CLAUDE.md` e pare até o usuário reconectar) e abra o arquivo do
+     link `**Penpot**:` do `design.md`.
+   - Antes de cada uma dessas tarefas: leia os boards da rota correspondente, sempre agora
+     (o usuário pode ter ajustado o Penpot depois da aprovação):
+     `execute_code` com `penpotUtils.shapeStructure(board)`, os textos, os tokens aplicados
+     (`shape.tokens`) e, quando ajudar, `penpot.generateStyle([board], { type: "css", withChildren: true })`;
+     e `export_shape` do board (PNG no scratchpad) para ver a imagem. O board é a referência
+     visual; adapte ao código e aos tokens do projeto, não copie o CSS gerado.
    - Divergência necessária (limitação técnica, acessibilidade, dado inexistente): adicione
-     uma linha em "Desvios" do `design.md` com tarefa, frame e motivo. Divergência silenciosa
+     uma linha em "Desvios" do `design.md` com tarefa, board e motivo. Divergência silenciosa
      não é permitida.
-   - Arquivo do Frontend tocado pela tarefa sem frame correspondente na tabela: pare e
+   - Arquivo do Frontend tocado pela tarefa sem board correspondente na tabela: pare e
      pergunte ao usuário se a mudança é visual (e precisa de design) ou não.
