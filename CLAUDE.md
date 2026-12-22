@@ -71,7 +71,7 @@ Sem `#<N>`, os comandos usam a feature registrada em `.specify/feature.json`.
   (`dotnet sln Backend/src/EstudaKi.slnx add <proj>.csproj --solution-folder <Pasta>`).
   Nunca edite o `.slnx` à mão.
 
-## Frontend: design system e Figma
+## Frontend: design system e Penpot
 
 As regras visuais do site público (tokens, cor 60-30-10, tipografia, estados, acessibilidade)
 estão em `Frontend/docs/design-system.md` (constituição, princípio X). A skill
@@ -79,63 +79,83 @@ estão em `Frontend/docs/design-system.md` (constituição, princípio X). A ski
 Svelte (plugin oficial `svelte@svelte`, habilitado em `.claude/settings.json`) sempre que o
 front for criado ou alterado.
 
-O arquivo Figma "EstudaKi — Site" (`fileKey` `ALRKyASuq9JaqbPCQr4DhB`,
-https://www.figma.com/design/ALRKyASuq9JaqbPCQr4DhB) vem **antes** do código. A página
-"Design System" guarda as variáveis e os componentes base.
+O design vive no Penpot (nuvem, https://design.penpot.app, time "Estudaki") e vem **antes**
+do código:
+
+| Projeto | Arquivo | Conteúdo |
+| ------- | ------- | -------- |
+| Raiz | EstudaKi — Design System | biblioteca compartilhada: tokens (conjuntos "Base", "Cor/Claro", "Cor/Escuro"; temas "Claro" e "Escuro") e componentes |
+| Raiz | EstudaKi — Site | todas as telas do site como estão na `main`; só recebe telas pela promoção |
+| Em Andamento | `#<N> — <slug>` (ajuste avulso: `<branch>`) | cópia do Site em que a issue é desenhada |
+| Concluidas | `#<N> — <slug>` | cópias já promovidas (histórico) |
+
+### Penpot: conexão
+
+O MCP do Penpot (`penpot`, em `.mcp.json`) roda na máquina e fala com o Penpot por um plugin
+aberto na aba do arquivo.
+
+1. Servidor (uma instalação por máquina, fora do repositório): `@penpot/mcp` na mesma versão
+   do Penpot (hoje 2.20.0, para o Penpot 2.20.1), instalado com
+   `npm install @penpot/mcp@<versão>` em `%LOCALAPPDATA%\penpot-mcp`, e subido em segundo
+   plano com `%LOCALAPPDATA%\penpot-mcp\start.sh`:
+   `export pnpm_config_pm_on_fail=ignore npm_config_pm_on_fail=ignore` e, na pasta
+   `node_modules/@penpot/mcp`, `npx -y -p corepack@latest corepack pnpm@<packageManager do pacote> run bootstrap`
+   (o Node 26 não traz o corepack; o corepack global conflita com o `yarn` já instalado).
+   Pronto quando `http://localhost:4400/manifest.json` responde.
+2. No Chrome, com `design.penpot.app` em "Sempre manter estes sites ativos"
+   (`chrome://settings/performance`): abrir um arquivo do time, `Ctrl+Alt+P`, instalar
+   `http://localhost:4400/manifest.json` (reinstalar quando a versão do servidor mudar), abrir
+   o "Penpot MCP Plugin" e clicar em "Connect to MCP server". A sessão continua ao abrir outro
+   arquivo pelo MCP.
+3. No Claude Code, `/mcp` mostra `penpot` conectado (servidor do projeto aprovado ao iniciar).
+
+O MCP lista, cria, duplica e move arquivos, salva versões nomeadas, cria tokens/temas e
+componentes, exporta (`export_shape`) e importa imagens (`import_image`). Ele não apaga
+arquivos: isso é com o usuário, no dashboard.
 
 ### Ciclo de design (features com mudança visual no Frontend)
 
 Os hooks de `.specify/extensions.yml` disparam as etapas; cada skill se dispensa sozinha
 quando a feature não tem escopo visual no Frontend.
 
-1. `/speckit-design` (após `/speckit-plan`): o agente desenha as telas na página
-   `<branch> (<data>) — design` e cria `specs/<NNN>-<slug>/design.md` com status `Rascunho`.
-2. O usuário revisa no Figma (pode editar lá) e aprova na conversa → status
-   `Aprovado (<data>)`, versão salva no Figma e comentário na issue.
+1. `/speckit-design` (após `/speckit-plan`): primeiro promove para o Site o design das
+   features com `design.md` `Validado` cujo PR já foi mesclado (`gh pr list --state merged`),
+   salva a versão `#<N> — merge`, move a cópia para "Concluidas" e marca `Promovido (<data>)`.
+   Depois duplica o Site para "Em Andamento", desenha na cópia e cria
+   `specs/<NNN>-<slug>/design.md` com status `Rascunho`.
+2. O usuário revisa no Penpot (pode editar lá) e aprova na conversa → status
+   `Aprovado (<data>)`, versão `<branch> — design aprovado` e comentário na issue.
 3. `/speckit-implement`: o portão `speckit-design-gate` bloqueia se o design não estiver
-   aprovado; com aprovação, cada tarefa de UI lê o frame atual antes de codificar. Desvios
+   aprovado; com aprovação, cada tarefa de UI lê o board atual antes de codificar. Desvios
    vão para "Desvios" no `design.md`.
-4. `/speckit-design-validate` (após o implement): captura o site ao lado do design, lista as
-   diferenças e, com o aceite do usuário, marca `Validado (<data>)`.
+4. `/speckit-design-validate` (após o implement): captura o site, importa as capturas ao lado
+   dos boards, lista as diferenças e, com o aceite do usuário, marca `Validado (<data>)`.
 
 PR com mudança visual no Frontend MUST ter o `design.md` com status `Validado` (ou
 `Dispensado`, quando a feature toca o Frontend sem mudar a interface). Ajustes visuais fora do
-fluxo Spec Kit (bugfix, ajuste avulso) também passam por design no Figma e aprovação antes do
-código, registrados em `specs/adhoc/<branch>/design.md`.
+fluxo Spec Kit (bugfix, ajuste avulso) também passam por design no Penpot e aprovação antes
+do código, registrados em `specs/adhoc/<branch>/design.md`.
 
 ### Captura (usada pela validação)
 
 1. Subir a API (`dotnet run --launch-profile https` em `Backend/src/Web/Estudaki.Api`) e o
    Frontend com `API_URL=http://localhost:5047 npm run dev` (o HTTPS local tem certificado
    autoassinado que o Node recusa).
-2. Adicionar temporariamente
-   `<script src="https://mcp.figma.com/mcp/html-to-design/capture.js" async></script>` em
-   `Frontend/src/app.html`, após `%sveltekit.head%`.
-3. Para cada página alterada, gerar um `captureId` (`generate_figma_design`) e abrir a URL com
-   o hash no Chrome, uma por vez, com
-   `chrome.exe --new-window "<url>#figmacapture=..."` (abas em segundo plano não capturam;
-   `start`/`Start-Process` perdem o fragmento ou o `&`). Esperar `completed` antes da próxima.
-   **Tema e largura**: para capturar o tema escuro, adicionar também, temporariamente e antes
-   do `capture.js`,
+2. **Tema**: adicionar temporariamente em `Frontend/src/app.html`, após `%sveltekit.head%`,
    `<script>{const t=new URLSearchParams(location.search).get('tema');if(t)localStorage.setItem('theme',t==='escuro'?'dark':'light');document.documentElement.classList.toggle('dark',localStorage.getItem('theme')==='dark')}</script>`
-   e abrir a URL com `?tema=escuro` (ou `?tema=claro`). Para mobile, abrir com
-   `chrome.exe --new-window --window-size=390,844 "<url>#figmacapture=..."`; se o Chrome
-   impuser largura mínima maior, registrar a largura real obtida na validação.
-4. Trocar a fonte "Inter Variable" (do site, ausente no Figma) por "Inter" com o mesmo estilo em
-   todos os textos capturados (`use_figma`, `setRangeFontName`); sem isso os textos ficam
-   bloqueados para edição.
-5. No ciclo de design, as capturas vão para a página de design da feature, ao lado dos frames
-   aprovados, nomeadas `<rota> — implementado · mobile|desktop`. Fora dele, criar uma página
-   `<branch> (<data>)` com os frames nomeados pela rota (ex.: `/questions — Lista de
-   questões`); as páginas anteriores ficam como histórico.
-6. `save_file_version` com título `<branch> — <resumo>` e descrição das telas alteradas.
-7. Remover os scripts do `app.html` (MUST NOT ser commitados; conferir com
+   e abrir as URLs com `?tema=claro` ou `?tema=escuro`.
+3. Para cada rota, largura (390 e 1440) e tema, screenshot da página inteira:
+   `node .claude/skills/speckit-design-validate/capture-page.mjs "<url>?tema=<tema>" <largura> <arquivo.png>`
+   (Chrome sem janela; `CHROME_PATH` muda o executável), salvo no scratchpad.
+4. Importar no arquivo da cópia com `import_image`, ao lado do board correspondente, nomeado
+   `<rota> — implementado · mobile|desktop[ · escuro][ · <estado>]`.
+5. Remover o script do `app.html` (MUST NOT ser commitado; conferir com
    `git diff Frontend/src/app.html` vazio) e parar os servidores.
 
 ## Portões de qualidade (rodar antes de abrir PR)
 
 - Backend: `dotnet build Backend/src/EstudaKi.slnx` e `dotnet test Backend/src/EstudaKi.slnx`
 - Frontend: `npm run check`, `npm run lint`, `npm test`, `npm run build` (em `Frontend/`) e
-  `git grep -nE "figmacapture|capture\.js" -- Frontend/src` sem resultado
+  `git grep -n "get('tema')" -- Frontend/src` sem resultado (script de tema da captura)
 - Backoffice: `npm run lint`, `npm test -- --watch=false`, `npm run build` (em `Backoffice/`)
   (`npm run format` aplica o Prettier)

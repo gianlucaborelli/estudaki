@@ -1,3 +1,5 @@
+> Substituído pelo uso do Penpot: ver docs/superpowers/specs/2026-12-21-penpot-design-design.md.
+
 # Etapa de design no Figma para o speckit — design
 
 **Data**: 2026-12-20

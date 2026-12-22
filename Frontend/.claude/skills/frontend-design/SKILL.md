@@ -1,6 +1,6 @@
 ---
 name: frontend-design
-description: Use sempre que criar, editar ou atualizar telas, componentes ou estilos do Frontend (site público SvelteKit) do EstudaKi, no código ou no Figma. Aplica o design system do projeto, as boas práticas de Svelte 5 e o design aprovado no Figma.
+description: Use sempre que criar, editar ou atualizar telas, componentes ou estilos do Frontend (site público SvelteKit) do EstudaKi, no código ou no Penpot. Aplica o design system do projeto, as boas práticas de Svelte 5 e o design aprovado no Penpot.
 license: Complete terms in LICENSE.txt
 ---
 
@@ -17,14 +17,15 @@ existe.
 1. Leia `Frontend/docs/design-system.md` inteiro. Ele é obrigatório (constituição, princípio
    X) e vence preferências pessoais de estilo.
 2. Verifique se a feature tem `specs/<feature>/design.md`:
-   - status `Aprovado` ou `Validado` → o frame do Figma de cada rota é a **referência
-     visual**. Carregue `figma:figma-design-to-code` e leia o frame atual
-     (`get_design_context` + `get_screenshot`) antes de codificar. Divergência necessária
+   - status `Aprovado`, `Validado` ou `Promovido` → o board do Penpot de cada rota é a
+     **referência visual**. Leia o board atual pelo MCP `penpot` (estrutura, textos e tokens
+     com `execute_code`; imagem com `export_shape`), como descreve o `speckit-design-gate`,
+     antes de codificar. Divergência necessária
      (limitação técnica, acessibilidade) vai para a seção "Desvios" do `design.md`, com o
      motivo.
    - status `Rascunho` ou arquivo ausente numa mudança visual **no código** → pare e sugira
      `/speckit-design`. Exceção: se você está executando o próprio `/speckit-design`
-     (desenhando no Figma), siga em frente: é ele que cria e aprova o design.
+     (desenhando no Penpot), siga em frente: é ele que cria e aprova o design.
 3. Contexto do produto:
    - zona de estudo (`/questions`, `/questions/[id]`): calma máxima, conforto de leitura;
    - zona institucional (`/`, `/about`, `/contact`): a home é a página mais persuasiva, com
@@ -56,11 +57,11 @@ let`, stores para estado local) não entra.
 ## 4. Processo
 
 1. **Planejar**: liste as telas e estados afetados, os componentes que serão reutilizados ou
-   criados e os tokens usados. Esboce o layout (ASCII ou frame) antes de codificar.
+   criados e os tokens usados. Esboce o layout (ASCII ou board) antes de codificar.
 2. **Revisar contra o brief**: compare o plano com a spec da feature, o `design.md` e o
    `Checklist de revisão` do design system. Corrija o que divergir antes de construir.
 3. **Construir** seguindo as seções 2 e 3.
-4. **Autocrítica**: tire screenshots (mobile e desktop, claro e escuro) e compare com o frame
+4. **Autocrítica**: tire screenshots (mobile e desktop, claro e escuro) e compare com o board
    aprovado e com o checklist. Antes de entregar, retire um enfeite: o que não serve ao
    conteúdo sai.
 

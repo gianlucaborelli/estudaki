@@ -1,3 +1,11 @@
+<!--
+Sync Impact Report (1.3.0 → 1.4.0, MINOR)
+- Princípio X: ferramenta de design passa a ser o Penpot; cópia do Site por issue
+  e promoção para o "EstudaKi — Site" após o merge; status `Promovido` aceito no PR.
+- Arquivos alinhados: CLAUDE.md, .specify/extensions.yml, .claude/skills/speckit-design*,
+  Frontend/docs/design-system.md, Frontend/.claude/skills/frontend-design/SKILL.md.
+- Pendências: nenhuma.
+-->
 # EstudaKi Constitution
 
 ## Core Principles
@@ -172,14 +180,17 @@ conteúdo, não para disputá-la.
   `src/routes/layout.css`, regra de cor 60-30-10 nos componentes (fundos e superfícies
   neutros), escala de tipografia e de raios, estados de carregamento/vazio/erro, temas claro
   e escuro e acessibilidade WCAG 2.2 AA.
-- Mudanças visuais no Frontend MUST passar pelo ciclo: design no Figma ("EstudaKi — Site")
-  com `/speckit-design` → aprovação do usuário → implementação seguindo os frames aprovados
-  → validação com `/speckit-design-validate`. O ciclo é registrado em
+- Mudanças visuais no Frontend MUST passar pelo ciclo: design no Penpot (time Estudaki:
+  biblioteca "EstudaKi — Design System", arquivo "EstudaKi — Site" com o site da `main` e uma
+  cópia do Site por issue) com `/speckit-design` → aprovação do usuário → implementação
+  seguindo os boards aprovados → validação com `/speckit-design-validate` → promoção da cópia
+  para o "EstudaKi — Site" depois do merge. O ciclo é registrado em
   `specs/<feature>/design.md`.
-- O frame aprovado é a referência visual do código; divergências necessárias MUST ser
+- O board aprovado é a referência visual do código; divergências necessárias MUST ser
   registradas na seção "Desvios" do `design.md`, nunca silenciosas.
 - Um PR com mudança visual no Frontend MUST ter o `design.md` da feature (ou de
-  `specs/adhoc/<branch>/` em ajustes avulsos) com status `Validado`.
+  `specs/adhoc/<branch>/` em ajustes avulsos) com status `Validado`, `Promovido` ou
+  `Dispensado` (feature que toca o Frontend sem mudar a interface).
 
 **Racional**: estudantes precisam de foco; uma interface agressiva ou inconsistente
 dispersa a atenção. Desenhar e aprovar antes de codificar evita retrabalho e mantém o site
@@ -400,4 +411,4 @@ A versão segue versionamento semântico:
 - A constituição SHOULD ser revisada a cada trimestre, ou quando uma nova aplicação, módulo
   ou tecnologia for adicionada, para confirmar que as regras ainda refletem o projeto.
 
-**Version**: 1.3.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-20
+**Version**: 1.4.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-21

@@ -1,12 +1,11 @@
 # Design system do EstudaKi (site público)
 
 Regras de design system, UI e UX do `Frontend/`. São obrigatórias: a constituição (princípio
-X) exige que toda mudança visual as siga. O arquivo Figma "EstudaKi — Site" (página "Design
-System") espelha estes tokens e componentes.
-No Figma, as cores ficam em duas coleções com os mesmos nomes, "Cor · Claro" e "Cor ·
-Escuro" (o plano do Figma permite um modo por coleção); componentes são ligados a "Cor ·
-Claro" e as telas escuras trocam as ligações para "Cor · Escuro". Raios e espaçamentos estão
-na coleção "Forma".
+X) exige que toda mudança visual as siga. No Penpot, a biblioteca "EstudaKi — Design System"
+(projeto "Raiz", time "Estudaki") espelha estes tokens e componentes, com os nomes do
+`layout.css` sem `--`: cores nos conjuntos "Cor/Claro" e "Cor/Escuro", ativados pelos temas
+"Claro" e "Escuro" (grupo "Tema"); raios, tipografia e sombra no conjunto "Base", ativo nos
+dois temas. Componentes e telas aplicam os tokens; trocar o tema troca as cores.
 
 As palavras MUST, SHOULD e MAY seguem o sentido da constituição.
 
@@ -37,7 +36,7 @@ com o conteúdo (enunciados, alternativas, explicações).
 
 ## Tipografia
 
-- Uma família: **Inter** (`Inter Variable` no site, `Inter` no Figma).
+- Uma família: **Inter** (`Inter Variable` no site, `Inter` no Penpot).
 - Escala: `--type-sm` (14px), `--type-body` (17px), `--type-lg` (20px), `--type-xl` (24px),
   `--type-2xl` (32px). Tamanhos fora da escala MAY aparecer apenas no hero da home.
 - Títulos com peso 600–700. Peso 800 e tamanhos grandes (`clamp` acima de `--type-2xl`) só no
@@ -53,8 +52,8 @@ com o conteúdo (enunciados, alternativas, explicações).
 
 ## Layout e leitura
 
-- **Mobile primeiro**: toda tela é pensada no celular e expandida para desktop. O Figma MUST
-  ter frames mobile (390px) e desktop (1440px) de cada tela.
+- **Mobile primeiro**: toda tela é pensada no celular e expandida para desktop. O Penpot MUST
+  ter boards mobile (390px) e desktop (1440px) de cada tela.
 - Container máximo de 1440px (`.page-container`).
 - Zona de estudo:
   - texto de enunciado e alternativas em `--type-body` (17px) ou maior, entrelinha
@@ -98,7 +97,7 @@ com o conteúdo (enunciados, alternativas, explicações).
   filtros." + ação "Limpar filtros").
 - **Erro**: mensagem em português (via handler central, conforme a constituição) e uma ação
   de recuperação quando houver ("Tentar novamente").
-- Todo design no Figma MUST incluir os estados que a tela pode ter.
+- Todo design no Penpot MUST incluir os estados que a tela pode ter.
 
 ## Feedback de resposta
 
@@ -233,7 +232,7 @@ ser corrigida pela próxima feature que tocar o arquivo, passando pelo ciclo de 
 
 ## Checklist de revisão
 
-Aplicado pelas etapas `/speckit-design` (nos frames) e `/speckit-design-validate` (no site
+Aplicado pelas etapas `/speckit-design` (nos boards) e `/speckit-design-validate` (no site
 implementado), e na revisão de PR.
 
 - [ ] Fundos e superfícies neutros; componentes com cor seguem 60-30-10 (lilás ≤ 1 detalhe).
@@ -243,7 +242,7 @@ implementado), e na revisão de PR.
 - [ ] Inter, escala de tamanhos, títulos 600–700 (800 só no hero da home).
 - [ ] Zona de estudo: texto ≥ 17px, entrelinha 1.6, coluna ≤ 72 caracteres, sem colunas
       competindo.
-- [ ] Frames/telas em mobile (390px) e desktop (1440px).
+- [ ] Boards/telas em mobile (390px) e desktop (1440px).
 - [ ] Temas claro e escuro desenhados e conferidos.
 - [ ] Estados de carregamento (skeleton), vazio e erro presentes, com próximo passo.
 - [ ] Contraste AA nos dois temas; foco visível com `--focus-ring`; alvos ≥ 44px.

@@ -1,19 +1,19 @@
 hooks:
   after_plan:
-    - extension: figma-design
+    - extension: penpot-design
       command: speckit.design
       enabled: true
       optional: false
-      description: Desenhar no Figma as telas do Frontend afetadas (dispensa sozinha se não houver)
+      description: Desenhar no Penpot as telas do Frontend afetadas (dispensa sozinha se não houver)
   before_implement:
-    - extension: figma-design
+    - extension: penpot-design
       command: speckit.design.gate
       enabled: true
       optional: false
-      description: Exigir design aprovado no Figma e carregá-lo como referência das tarefas de UI
+      description: Exigir design aprovado no Penpot e carregá-lo como referência das tarefas de UI
   after_implement:
-    - extension: figma-design
+    - extension: penpot-design
       command: speckit.design.validate
       enabled: true
       optional: false
-      description: Comparar o site implementado com o design aprovado no Figma
+      description: Comparar o site implementado com o design aprovado no Penpot

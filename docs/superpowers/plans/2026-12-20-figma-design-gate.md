@@ -1,3 +1,5 @@
+> Substituído pelo uso do Penpot: ver docs/superpowers/specs/2026-12-21-penpot-design-design.md.
+
 # Etapa de design no Figma + regras do Frontend — Plano de implementação
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
