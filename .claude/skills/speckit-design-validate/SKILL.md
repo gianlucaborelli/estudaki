@@ -48,7 +48,8 @@ merge, no próximo `/speckit-design`.
      "Validação" como limitação, nunca omitido.
    - Importe cada captura com `import_image` na página da rota, ao lado do board de design
      correspondente (mesmo `y`, `x` à direita do board), e renomeie o retângulo criado
-     `<rota> — implementado · mobile|desktop[ · escuro][ · <estado>]`.
+     `implementado · mobile|desktop[ · escuro][ · <estado>]` (sem a rota: `/` no nome vira
+     pasta). A captura escura é comparada com o board ativando o tema "Escuro".
    - Preencha a coluna "Board (implementado)" do `design.md` com o link de cada captura.
 
 3. **Comparar** cada par design × implementado (`export_shape` do board e leitura da

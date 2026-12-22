@@ -113,18 +113,21 @@ e aprovadas pelo usuário antes da implementação. O `/speckit-implement` é bl
    - Rota existente: altere só os boards da página da rota que a feature muda.
    - Rota nova: página nova com o nome da rota, composta com os padrões das telas existentes.
    - Use os componentes e os tokens da biblioteca; nada de cor, raio ou sombra solta.
-   - Para cada rota: boards mobile (390px) e desktop (1440px), tema claro; tema escuro ao
-     menos no desktop; estados que a spec exige (vazio, erro, carregando, sucesso).
-   - Nome dos boards: `<rota> — <descrição> · mobile|desktop[ · escuro][ · <estado>]`
-     (ex.: `/questions — Lista de questões · mobile · vazio`).
+   - Para cada rota: boards mobile (390px) e desktop (1440px) e os estados que a spec exige
+     (vazio, erro, carregando, sucesso). Os temas do Penpot valem para o arquivo inteiro:
+     o escuro não ganha board próprio, é conferido ativando o tema "Escuro".
+   - Cada rota tem uma página com o nome da rota (ex.: `/questions`). Nome dos boards:
+     `<descrição> · mobile|desktop[ · <estado>]` (ex.: `Lista de questões · mobile · vazio`),
+     sem a rota: o Penpot trata `/` no nome de um board como pasta.
    - Textos em "Inter", conteúdo realista em português (nada de lorem ipsum).
    - Token ou componente que não existe: crie-o na biblioteca (abrindo o arquivo
      "EstudaKi — Design System"), registre em "Decisões de design" e inclua no plano a
      tarefa de criá-lo em `layout.css`/`lib/components/shared` e no `design-system.md`.
 
 7. **Revisar**: aplique o `Checklist de revisão` do design system a cada board
-   (`export_shape` com `filePath` no scratchpad e leitura da imagem; tema escuro conferido
-   com o tema "Escuro" ativo) e corrija antes de mostrar ao usuário.
+   (`export_shape` com `filePath` no scratchpad e leitura da imagem, com o tema "Claro" e
+   depois com o "Escuro" ativo, voltando ao "Claro" no fim) e corrija antes de mostrar ao
+   usuário.
 
 8. **Registrar**: crie ou atualize `FEATURE_DIR/design.md`:
 

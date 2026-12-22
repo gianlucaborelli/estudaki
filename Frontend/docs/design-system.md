@@ -210,6 +210,13 @@ ser corrigida pela próxima feature que tocar o arquivo, passando pelo ciclo de 
   `.choice-option`, `outline` em `:focus-visible`) e `--secondary` para incorreta
   (`.choice-incorrect`). Deve usar `--primary`, `--danger`/`--danger-soft` e
   `--focus-ring`; falta ícone + rótulo "Correta"/"Incorreta".
+- **Home estoura a largura no mobile**: em 390px a página chega a 594px por causa da
+  grade de 3 colunas de `Categories.svelte`; a paginação de `/questions` também passa da
+  tela (9 botões de 40px). No Penpot os boards mobile têm 390px e cortam o excesso.
+- **Card do Flowbite fora dos tokens**: `Features.svelte` usa `<Card>` do Flowbite (branco
+  no claro, `gray-800` no escuro), sem `--surface`/`--text`; no Penpot o card tem cor fixa
+  branca e não acompanha o tema "Escuro".
+- **Página "Sobre" provisória**: `routes/about/+page.svelte` mostra só "Teste".
 - **Lilás acima de 10%**: uso extenso de `--tertiary` em `FilterSection.svelte`,
   `QuestionHeader.svelte`, `EmptyQuestionsState.svelte`, `Categories.svelte`,
   `Features.svelte`, `Modal.svelte:126` e nos degradês do `Hero.svelte:86,110`.

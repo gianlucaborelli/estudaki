@@ -106,7 +106,9 @@ aberto na aba do arquivo.
    (`chrome://settings/performance`): abrir um arquivo do time, `Ctrl+Alt+P`, instalar
    `http://localhost:4400/manifest.json` (reinstalar quando a versão do servidor mudar), abrir
    o "Penpot MCP Plugin" e clicar em "Connect to MCP server". A sessão continua ao abrir outro
-   arquivo pelo MCP.
+   arquivo pelo MCP. Deixe o Penpot numa janela própria e visível (sem minimizar nem ficar
+   atrás de outra aba): em segundo plano o Chrome atrasa os timers da página e as chamadas
+   estouram o tempo; se travar, recarregar a aba e reconectar o plugin.
 3. No Claude Code, `/mcp` mostra `penpot` conectado (servidor do projeto aprovado ao iniciar).
 
 O MCP lista, cria, duplica e move arquivos, salva versões nomeadas, cria tokens/temas e
@@ -148,7 +150,7 @@ do código, registrados em `specs/adhoc/<branch>/design.md`.
    `node .claude/skills/speckit-design-validate/capture-page.mjs "<url>?tema=<tema>" <largura> <arquivo.png>`
    (Chrome sem janela; `CHROME_PATH` muda o executável), salvo no scratchpad.
 4. Importar no arquivo da cópia com `import_image`, ao lado do board correspondente, nomeado
-   `<rota> — implementado · mobile|desktop[ · escuro][ · <estado>]`.
+   `implementado · mobile|desktop[ · escuro][ · <estado>]` (a página já é a rota).
 5. Remover o script do `app.html` (MUST NOT ser commitado; conferir com
    `git diff Frontend/src/app.html` vazio) e parar os servidores.
 
