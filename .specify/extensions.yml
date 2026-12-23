@@ -1,0 +1,19 @@
+hooks:
+  after_plan:
+    - extension: penpot-design
+      command: speckit.design
+      enabled: true
+      optional: false
+      description: Desenhar no Penpot as telas do Frontend afetadas (dispensa sozinha se não houver)
+  before_implement:
+    - extension: penpot-design
+      command: speckit.design.gate
+      enabled: true
+      optional: false
+      description: Exigir design aprovado no Penpot e carregá-lo como referência das tarefas de UI
+  after_implement:
+    - extension: penpot-design
+      command: speckit.design.validate
+      enabled: true
+      optional: false
+      description: Comparar o site implementado com o design aprovado no Penpot
