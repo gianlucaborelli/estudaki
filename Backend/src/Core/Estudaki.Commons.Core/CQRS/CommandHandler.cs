@@ -16,6 +16,12 @@ public abstract class CommandHandler
         CommandResult.ValidationResult.Errors.Add(new ValidationFailure(string.Empty, mensagem));
     }
 
+    /// <summary>Adds a failure with a stable <paramref name="code"/>, which the API can translate.</summary>
+    protected void AddError(string message, string code)
+    {
+        CommandResult.ValidationResult.Errors.Add(new ValidationFailure(string.Empty, message) { ErrorCode = code });
+    }
+
     protected CommandResult Result()
     {
         return CommandResult;

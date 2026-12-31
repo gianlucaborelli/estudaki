@@ -29,14 +29,14 @@ public class CreateQuestionCommandHandler : CommandHandler, ICommandHandler<Crea
         var publicNotice = await _publicNoticeRepository.GetById(command.Question.PublicNoticeId);
         if (publicNotice == null)
         {
-            AddError("Public notice not found.");
+            AddError("Public notice not found.", QuestionErrorCodes.PublicNoticeNotFound);
             return Result();
         }
 
         var exam = publicNotice.Exams.FirstOrDefault(e => e.Id == command.Question.ExamId);
         if (exam == null)
         {
-            AddError("Exam not found for the question.");
+            AddError("Exam not found for the question.", QuestionErrorCodes.ExamNotFound);
             return Result();
         }
 
@@ -48,6 +48,8 @@ public class CreateQuestionCommandHandler : CommandHandler, ICommandHandler<Crea
         question.QuestionSupports = command.Question.QuestionSupports.Select(s => s.Id).ToList();
         question.Statement = command.Question.Statement;
         question.Choices = command.Question.Choices;
+        question.IsNullified = command.Question.IsNullified ?? false;
+        question.ApplyReview(command.Reviewed);
 
         var examQuestion = QuestionExam.Create(exam, publicNotice);
         examQuestion.QuestionNumber = command.Question.QuestionNumber;

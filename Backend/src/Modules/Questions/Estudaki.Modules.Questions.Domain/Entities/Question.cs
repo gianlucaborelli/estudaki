@@ -10,6 +10,12 @@ public class Question : Entity
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;    
     public bool IsPublished { get; set; } = false;
 
+    /// <summary>
+    /// Uma pessoa já revisou a questão. Vale para todos os exames relacionados;
+    /// documentos sem este campo são lidos como não revisados.
+    /// </summary>
+    public bool IsReviewed { get; set; } = false;
+
     /// <summary>Situação do aviso ao IndexNow (<see cref="ValueObjects.IndexNowStatus"/>); null se nunca solicitado.</summary>
     public string? IndexNowStatus { get; set; }
     public DateTime? IndexNowUpdatedAt { get; set; }
@@ -33,6 +39,9 @@ public class Question : Entity
     /// Desnormalizado para melhor performance em queries.
     /// </summary>
     public List<QuestionExam> Exams { get; set; } = [];
+
+    /// <summary>Marca (<c>true</c>) ou desmarca (<c>false</c>) a revisão; <c>null</c> mantém como está.</summary>
+    public void ApplyReview(bool? reviewed) => IsReviewed = reviewed ?? IsReviewed;
 
     public static Question Create(
         string type, 

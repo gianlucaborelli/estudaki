@@ -17,6 +17,17 @@ public class QuestionMapperTests
         Assert.Equal(2, dto.ExamCount);
     }
 
+    // The public endpoints use this mapper: only the backoffice list fills the mark.
+    [Fact]
+    public void Leaves_the_reviewed_mark_out()
+    {
+        var question = Question("1", "exam-a", 5);
+        question.IsReviewed = true;
+
+        Assert.Null(question.ToDto(Notice("exam-a"), question.Exams[0]).IsReviewed);
+        Assert.Null(question.ToDto(question.Exams[0]).IsReviewed);
+    }
+
     [Fact]
     public void Counts_each_exam_once()
     {

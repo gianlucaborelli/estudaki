@@ -1,4 +1,5 @@
-﻿using Estudaki.Commons.Core.CQRS;
+﻿using Estudaki.Api.Http;
+using Estudaki.Commons.Core.CQRS;
 using Estudaki.Modules.Questions.Application.Commands;
 using Estudaki.Modules.Questions.Application.DTOs;
 using Estudaki.Modules.Questions.Application.Queries.GetImageListByPublicNoticeId;
@@ -7,6 +8,7 @@ using Estudaki.Modules.Questions.Application.Queries.GetPublicNoticeList;
 using Estudaki.Modules.Questions.Application.Queries.GetQuestionsByExamId;
 using Estudaki.Modules.Questions.Application.Queries.GetQuestionSupportsByPublicNoticeId;
 using Estudaki.Modules.Questions.Domain.Common;
+using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MongoDB.Bson;
@@ -150,16 +152,22 @@ public class ExamsController(ICommandDispatcher commandDispatcher, IQueryDispatc
     }
 
     [HttpPost("{publicNoticeId}/exams/{examId}/questions")]
+    [ProducesResponseType<CommandResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, ApiProblem.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ApiProblem.ContentType)]
     public async Task<IActionResult> CreateQuestion(
         [FromRoute] string publicNoticeId, 
         [FromRoute] string examId, 
         [FromBody] CreateQuestionCommand command)
     {        
+        if (command.Question is null)
+            return ApiProblem.Validation(HttpContext, "question", "Question cannot be null.");
+
         command.Question.PublicNoticeId = publicNoticeId;
         command.Question.ExamId = examId;
 
         var result = await _commandDispatcher.DispatchAsync<CreateQuestionCommand, CommandResult>(command);
-        return Ok(result);
+        return QuestionSaved(result);
     }
 
     [HttpPost("{publicNoticeId}/exams/{examId}/contents/exam-files")]
@@ -184,14 +192,33 @@ public class ExamsController(ICommandDispatcher commandDispatcher, IQueryDispatc
     }
 
     [HttpPatch("{publicNoticeId}/exams/{examId}/questions/{questionId}")]
+    [ProducesResponseType<CommandResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, ApiProblem.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ApiProblem.ContentType)]
     public async Task<IActionResult> UpdateQuestion(
         [FromRoute] string publicNoticeId,
         [FromRoute] string examId,
         [FromRoute] string questionId,
         [FromBody] UpdateQuestionCommand command)
     {
+        if (command.Question is null)
+            return ApiProblem.Validation(HttpContext, "question", "Question cannot be null.");
+
         var result = await _commandDispatcher.DispatchAsync<UpdateQuestionCommand, CommandResult>(command);
-        return Ok(result);
+        return QuestionSaved(result);
+    }
+
+    private IActionResult QuestionSaved(CommandResult result)
+    {
+        if (result.Success)
+            return Ok(result);
+
+        var errors = result.ValidationResult.Errors;
+        var notFound = errors.FirstOrDefault(error => error.ErrorCode is QuestionErrorCodes.QuestionNotFound
+            or QuestionErrorCodes.ExamNotFound or QuestionErrorCodes.PublicNoticeNotFound);
+        return notFound is not null
+            ? ApiProblem.Result(HttpContext, StatusCodes.Status404NotFound, notFound.ErrorCode, notFound.ErrorMessage)
+            : ApiProblem.Validation(HttpContext, new ValidationException(errors));
     }
 }
 

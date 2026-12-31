@@ -5,7 +5,9 @@ using FluentValidation.Results;
 
 namespace Estudaki.Modules.Questions.Application.Commands;
 
-public record UpdateQuestionCommand(QuestionDto Question): ICommand<CommandResult>;
+/// <param name="Question">The new content; its <c>IsReviewed</c> is ignored, as it may be outdated.</param>
+/// <param name="Reviewed">Marks (true) or unmarks (false) the question as reviewed; null keeps the current mark.</param>
+public record UpdateQuestionCommand(QuestionDto Question, bool? Reviewed = null): ICommand<CommandResult>;
 
 public class UpdateQuestionCommandValidator : AbstractValidator<UpdateQuestionCommand>
 {

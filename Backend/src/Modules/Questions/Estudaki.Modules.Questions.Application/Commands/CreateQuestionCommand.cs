@@ -4,7 +4,9 @@ using FluentValidation;
 
 namespace Estudaki.Modules.Questions.Application.Commands;
 
-public record CreateQuestionCommand(QuestionDto Question) : ICommand<CommandResult>;
+/// <param name="Question">The content; its <c>IsReviewed</c> is ignored.</param>
+/// <param name="Reviewed">Marks (true) or unmarks (false) the question as reviewed; null creates it as not reviewed.</param>
+public record CreateQuestionCommand(QuestionDto Question, bool? Reviewed = null) : ICommand<CommandResult>;
 
 public class AddNewQuestionIntoExamCommandValidator : AbstractValidator<CreateQuestionCommand>
 {
