@@ -18,4 +18,8 @@ describe('ExamDetailComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('does not offer the unification, which belongs to the public notice', () => {
+    expect((fixture.nativeElement as HTMLElement).innerHTML).not.toContain('merge_type');
+  });
 });

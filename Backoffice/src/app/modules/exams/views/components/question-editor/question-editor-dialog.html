@@ -90,6 +90,10 @@
           </button>
         </div>
 
+        @if (sourceNotice) {
+          <p role="note">{{ sourceNotice }}</p>
+        }
+
         @for (choice of question.choices; track choice; let i = $index) {
           <div class="choice" [class.choice-correct]="choice.isCorrect">
             <div class="choice-header">

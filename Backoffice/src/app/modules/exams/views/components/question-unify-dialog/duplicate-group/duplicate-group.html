@@ -1,0 +1,136 @@
+<div class="header">
+  <strong
+    >{{ group().similarity }}% de similaridade · {{ questions().length }}
+    {{ questions().length === 1 ? 'questão' : 'questões' }}</strong
+  >
+  @if (group().invertedMeaningWords.length > 0) {
+    <span class="alert">
+      <mat-icon aria-hidden="true">warning</mat-icon>
+      Atenção: há diferença em palavras que invertem o sentido ({{
+        group().invertedMeaningWords.join(', ')
+      }}).
+    </span>
+  }
+  @if (group().alternativeOrderDiffers) {
+    <span class="info">
+      <mat-icon aria-hidden="true">swap_vert</mat-icon>
+      As alternativas estão em ordem diferente.
+    </span>
+  }
+  @if (hasWithdrawn()) {
+    <span class="hint">Similaridade e avisos referem-se ao grupo original.</span>
+  }
+</div>
+
+<div class="questions">
+  @if (isComparing()) {
+    <div class="loading" role="status">
+      <mat-progress-spinner diameter="24" mode="indeterminate" />
+      <span>Carregando as diferenças…</span>
+    </div>
+  }
+
+  <mat-radio-group
+    aria-label="Versão mantida"
+    [value]="keptId()"
+    [disabled]="isUnifying() || isIncomplete()"
+    (change)="choose($event.value)"
+  >
+    @for (question of questions(); track question.questionId) {
+      <section class="question" [class.kept]="question.questionId === keptId()">
+        <header>
+          <strong>{{ labels(question) }}</strong>
+          @if (question.isPublished) {
+            <span class="published">Publicada</span>
+          }
+          @if (question.questionId === referenceId()) {
+            <span class="hint">Diferenças em relação a esta questão</span>
+          }
+          <div class="choices">
+            <mat-radio-button [value]="question.questionId">Manter esta versão</mat-radio-button>
+            <button
+              mat-button
+              type="button"
+              [disabled]="isUnifying() || isIncomplete()"
+              (click)="withdraw(question.questionId)"
+            >
+              Retirar do grupo
+            </button>
+          </div>
+        </header>
+
+        @if (comparisons()[question.questionId]; as comparison) {
+          <div class="text">
+            <ng-container
+              [ngTemplateOutlet]="content"
+              [ngTemplateOutletContext]="{ $implicit: comparison.statement }"
+            />
+          </div>
+          @for (alternative of comparison.alternatives; track $index) {
+            <div class="alternative">
+              <span class="option">
+                {{ alternative.option ?? '—' }}
+                @if (alternative.referenceOption !== alternative.option) {
+                  <span class="hint">
+                    @if (alternative.option === null) {
+                      (só na referência, letra {{ alternative.referenceOption }})
+                    } @else if (alternative.referenceOption === null) {
+                      (não existe na referência)
+                    } @else {
+                      ({{ alternative.referenceOption }} na referência)
+                    }
+                  </span>
+                }
+              </span>
+              <div class="text">
+                <ng-container
+                  [ngTemplateOutlet]="content"
+                  [ngTemplateOutletContext]="{ $implicit: alternative }"
+                />
+              </div>
+            </div>
+          }
+        }
+      </section>
+    }
+  </mat-radio-group>
+</div>
+
+<div class="footer">
+  @if (message()) {
+    <p class="error" role="alert">{{ message() }}</p>
+  }
+
+  <div class="actions">
+    @if (keptId() === null) {
+      <span class="hint">Escolha a versão que será mantida.</span>
+    }
+    @if (comparisonFailed()) {
+      <button mat-stroked-button type="button" (click)="reloadComparison()">
+        Recarregar diferenças
+      </button>
+    }
+    <button mat-flat-button type="button" [disabled]="!canUnify()" (click)="askUnify()">
+      {{ isIncomplete() ? 'Tentar de novo' : 'Unificar' }}
+    </button>
+  </div>
+</div>
+
+<ng-template #content let-comparison>
+  @for (part of comparison.parts; track $index) {
+    @switch (part.kind) {
+      @case ('removed') {
+        <del [attr.aria-label]="'só na referência: ' + part.text">{{ part.text }}</del>
+      }
+      @case ('inserted') {
+        <ins [attr.aria-label]="'só nesta questão: ' + part.text">{{ part.text }}</ins>
+      }
+      @default {
+        <span>{{ part.text }}</span>
+      }
+    }
+  }
+  @for (image of comparison.images; track $index) {
+    <img [src]="image" alt="Imagem da questão" loading="lazy" />
+  }
+</ng-template>

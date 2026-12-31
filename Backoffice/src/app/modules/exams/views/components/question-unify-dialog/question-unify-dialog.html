@@ -1,0 +1,102 @@
+<h2 mat-dialog-title>Unificar questões repetidas</h2>
+
+<mat-dialog-content class="unify-dialog">
+  <div class="toolbar">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Similaridade mínima</mat-label>
+      <mat-select [value]="level()" (selectionChange)="changeLevel($event.value)">
+        @for (option of levels; track option) {
+          <mat-option [value]="option">{{ option }}%</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (groups().length > 0) {
+      <span class="total">
+        {{ groups().length }} {{ groups().length === 1 ? 'grupo' : 'grupos' }}
+      </span>
+    }
+  </div>
+
+  @if (message()) {
+    <p class="message" role="status">{{ message() }}</p>
+  }
+
+  @if (isLoading()) {
+    <div class="state" role="status">
+      <mat-progress-spinner diameter="28" mode="indeterminate" />
+      <span>Comparando as questões do edital…</span>
+    </div>
+  } @else if (error()) {
+    <div class="state" role="alert">
+      <span>{{ error() }}</span>
+      <button mat-stroked-button type="button" (click)="analyze()">Tentar de novo</button>
+    </div>
+  } @else if (nothingToCompare()) {
+    <p class="state">Este edital não tem questões de provas diferentes para comparar.</p>
+  } @else if (groups().length === 0) {
+    <p class="state">
+      @if (changed() && message()) {
+        Todos os grupos deste nível foram unificados.
+      } @else {
+        Nenhuma questão repetida encontrada com {{ level() }}% de similaridade.
+      }
+    </p>
+  } @else {
+    <div class="panes">
+      <div class="groups">
+        <table>
+          <caption class="cdk-visually-hidden">
+            Grupos de questões repetidas
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Simil.</th>
+              <th scope="col">Qtd.</th>
+              <th scope="col">Questão</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of groups(); track item.key) {
+              <tr
+                [class.selected]="item.key === selectedKey()"
+                [attr.aria-current]="item.key === selectedKey() ? 'true' : null"
+                (click)="select(item.key)"
+              >
+                <td class="number">{{ item.group.similarity }}%</td>
+                <td class="number">{{ item.group.questions.length }}</td>
+                <td>
+                  <button type="button">{{ item.group.excerpt || '(sem enunciado)' }}</button>
+                  <span class="exams">{{ summary(item.group) }}</span>
+                  @if (item.group.invertedMeaningWords.length > 0) {
+                    <span class="alert">
+                      <mat-icon aria-hidden="true">warning</mat-icon>
+                      Pode ter sentido invertido
+                    </span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @for (item of groups(); track item.key) {
+        @if (openedKeys().has(item.key)) {
+          <app-duplicate-group
+            [hidden]="item.key !== selectedKey()"
+            [publicNoticeId]="data.publicNoticeId"
+            [exams]="data.exams"
+            [group]="item.group"
+            (questionsChanged)="changed.set(true)"
+            (unified)="onUnified(item.key, $event)"
+          />
+        }
+      }
+    </div>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close type="button">Fechar</button>
+</mat-dialog-actions>

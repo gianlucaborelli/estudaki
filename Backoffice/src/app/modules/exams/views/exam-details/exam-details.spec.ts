@@ -1,11 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { of } from 'rxjs';
+import { Observable, of, Subject } from 'rxjs';
+import { PublicNotice } from '../../models/publicNotice';
 import { ExamService } from '../../services/exam.service';
 import { ExamDetails } from './exam-details';
 
 describe('ExamDetails', () => {
-  const examService = { getPubicNoticeById: vi.fn(() => of(null)) };
+  const examService = {
+    getPubicNoticeById: vi.fn((): Observable<PublicNotice | null> => of(null)),
+    getImagesByPublicNoticeId: vi.fn(() => of([])),
+    getQuestionSupportByPublicNoticeIdPaged: vi.fn(() => of({ items: [], totalItems: 0 })),
+  };
   let component: ExamDetails;
   let fixture: ComponentFixture<ExamDetails>;
 
@@ -33,5 +38,22 @@ describe('ExamDetails', () => {
   it('reads the public notice id from the route', () => {
     fixture.detectChanges();
     expect(component.publicNoticeId).toBe('notice-1');
+  });
+
+  it('shows the public notice when the answer arrives later', async () => {
+    const answer = new Subject<PublicNotice>();
+    examService.getPubicNoticeById.mockReturnValueOnce(answer);
+    const late = TestBed.createComponent(ExamDetails);
+    await late.whenStable();
+    const button = () =>
+      (late.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        '[aria-label="Unificar Questões"]',
+      )!;
+    expect(button().disabled).toBe(true);
+
+    answer.next({ id: 'notice-1', exams: [] } as unknown as PublicNotice);
+    await late.whenStable();
+
+    expect(button().disabled).toBe(false);
   });
 });

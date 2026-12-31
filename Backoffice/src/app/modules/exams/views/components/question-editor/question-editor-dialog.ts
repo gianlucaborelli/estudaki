@@ -7,6 +7,7 @@ import { MATERIAL_MODULES } from '../../../../../shared/imports/material.imports
 import { QuestionType } from '../../../models/question-type';
 import { ContentEditor } from '../content-editor/content-editor';
 import { FormsModule } from '@angular/forms';
+import { sourceExamNotice } from '../../../models/source-exam';
 import { ExamService } from '../../../services/exam.service';
 
 @Component({
@@ -26,8 +27,11 @@ export class QuestionEditorDialog {
 
   question: Question;
 
+  readonly sourceNotice: string | null;
+
   constructor() {
     this.question = this.cloneQuestion(this.data.question ?? null);
+    this.sourceNotice = sourceExamNotice(this.question, this.data.exams ?? []);
   }
 
   get isEditing(): boolean {
@@ -181,6 +185,8 @@ export class QuestionEditorDialog {
         questionId: '',
         publicNoticeId: this.data.publicNoticeId,
         examId: this.data.examId,
+        sourceExamId: null,
+        examCount: 0,
         publicNoticeNumber: '',
         year: new Date().getFullYear(),
         examinerOrganization: '',

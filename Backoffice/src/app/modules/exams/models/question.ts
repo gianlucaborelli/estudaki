@@ -5,6 +5,10 @@ export interface Question {
   questionId: string;
   publicNoticeId: string;
   examId: string;
+  /** Prova de onde veio esta versão; `null` quando não registrada. */
+  sourceExamId: string | null;
+  /** Em quantas provas a questão aparece. */
+  examCount: number;
   publicNoticeNumber: string;
   year: number;
   examinerOrganization: string;

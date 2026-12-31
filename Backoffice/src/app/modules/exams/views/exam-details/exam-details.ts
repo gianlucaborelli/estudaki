@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, inject, OnInit } from '@angular/core';
+import { AfterViewInit, Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { PublicNotice } from '../../models/publicNotice';
 import { ExamService } from '../../services/exam.service';
@@ -24,7 +24,7 @@ export class ExamDetails implements OnInit, AfterViewInit {
   router = inject(ActivatedRoute);
   examService = inject(ExamService);
 
-  publicNotice: PublicNotice | null = null;
+  readonly publicNotice = signal<PublicNotice | null>(null);
   selectedExam: Exam | null = null;
 
   ngOnInit(): void {
@@ -34,7 +34,7 @@ export class ExamDetails implements OnInit, AfterViewInit {
   ngAfterViewInit(): void {
     this.examService.getPubicNoticeById(this.publicNoticeId).subscribe({
       next: (publicNotice) => {
-        this.publicNotice = publicNotice;
+        this.publicNotice.set(publicNotice);
       },
     });
   }

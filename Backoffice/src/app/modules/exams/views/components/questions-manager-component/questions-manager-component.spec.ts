@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ExamService } from '../../../services/exam.service';
+import { Exam } from '../../../models/exam';
 import { PublicNotice } from '../../../models/publicNotice';
 import { Question } from '../../../models/question';
 import { QuestionsManagerComponent } from './questions-manager-component';
@@ -87,5 +88,26 @@ describe('QuestionsManagerComponent', () => {
 
     expect(component.selectedQuestion?.indexNowStatus).toBe('failed');
     expect(component.indexNowMessage()).toBe(expected);
+  });
+
+  it('reloads the list and clears the selection when the questions changed', () => {
+    component.publicNotice = publicNotice(false);
+    component.selectedExam = { id: 'exam-1' } as Exam;
+    component.selectedQuestion = question(null);
+
+    component.onQuestionsChanged();
+
+    expect(component.selectedQuestion).toBeNull();
+    expect(examService.getQuestionsByExamId).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells which exam the selected version came from', () => {
+    component.publicNotice = {
+      ...publicNotice(false),
+      exams: [{ id: 'exam-1', position: 'Contador' }],
+    } as PublicNotice;
+    expect(component.sourceNotice()).toBeNull();
+    component.selectedQuestion = { ...question(null), sourceExamId: 'exam-1', examCount: 2 };
+    expect(component.sourceNotice()).toContain('Contador');
   });
 });

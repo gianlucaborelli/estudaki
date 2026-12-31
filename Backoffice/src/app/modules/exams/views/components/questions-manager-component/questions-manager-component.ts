@@ -13,6 +13,7 @@ import { EducationLevelPipe } from '../../../../../shared/pipes/education-level.
 import { QuestionTypePipe } from '../../../../../shared/pipes/question-type.pipe';
 import { Exam } from '../../../models/exam';
 import { Question, QuestionSupport } from '../../../models/question';
+import { sourceExamNotice } from '../../../models/source-exam';
 import { ExamService } from '../../../services/exam.service';
 import { QuestionRender } from '../../../../../shared/component/question-render/question-render';
 import { QuestionEditorDialog } from '../question-editor/question-editor-dialog';
@@ -135,6 +136,20 @@ export class QuestionsManagerComponent implements OnChanges {
       this.questionPaginatorRef?.firstPage();
       this.loadQuestions();
     }
+  }
+
+  /** As questões mudaram fora desta tela (unificação): a selecionada pode não existir mais. */
+  onQuestionsChanged(): void {
+    this.selectedQuestion = null;
+    this.indexNowMessage.set(null);
+    this.loadQuestions();
+  }
+
+  /** Prova de origem da questão selecionada, referência da ordem das alternativas. */
+  sourceNotice(): string | null {
+    return this.selectedQuestion
+      ? sourceExamNotice(this.selectedQuestion, this.publicNotice?.exams ?? [])
+      : null;
   }
 
   loadQuestions(): void {
@@ -260,6 +275,7 @@ export class QuestionsManagerComponent implements OnChanges {
         availableQuestionSupports: this.questionSupportDataSource(),
         examId: this.selectedExam?.id,
         publicNoticeId: this.publicNotice?.id,
+        exams: this.publicNotice?.exams ?? [],
       },
     });
 

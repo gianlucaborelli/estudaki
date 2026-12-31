@@ -6,6 +6,7 @@ import { Exam } from '../../../models/exam';
 import { ExamCategoryPipe } from '../../../../../shared/pipes/exam-category.pipe';
 import { EducationLevelPipe } from '../../../../../shared/pipes/education-level.pipe';
 import { ExamService } from '../../../services/exam.service';
+import type { QuestionUnifyDialogData } from '../question-unify-dialog/question-unify-dialog-data';
 
 @Component({
   imports: [...MATERIAL_MODULES],
@@ -40,6 +41,8 @@ export class PublicNoticeComponent {
   @Input()
   publicNotice: PublicNotice | null = null;
   selectedExam = output<Exam>();
+  /** Questões do edital foram alteradas; as listas abertas precisam ser recarregadas. */
+  questionsChanged = output<void>();
   examSelected = signal<Exam | null>(null);
   isPublishing = signal(false);
   publicationMessage = signal<string | null>(null);
@@ -55,6 +58,26 @@ export class PublicNoticeComponent {
   attachNotice() { }
 
   reviewQuestionsWithAI() { }
+
+  /** Abre o modal de questões repetidas, carregado sob demanda, fora do bundle inicial. */
+  async openQuestionUnifyDialog(): Promise<void> {
+    const notice = this.publicNotice;
+    if (!notice) return;
+
+    const { QuestionUnifyDialog } = await import('../question-unify-dialog/question-unify-dialog');
+    const data: QuestionUnifyDialogData = { publicNoticeId: notice.id, exams: notice.exams };
+    const dialogRef = this.dialog.open(QuestionUnifyDialog, {
+      width: '1600px',
+      maxWidth: '95vw',
+      maxHeight: '95vh',
+      autoFocus: false,
+      data,
+    });
+    const instance = dialogRef.componentInstance;
+    dialogRef.afterClosed().subscribe(() => {
+      if (instance.changed()) this.questionsChanged.emit();
+    });
+  }
 
   publishPublicNotice(): void {
     const notice = this.publicNotice;
