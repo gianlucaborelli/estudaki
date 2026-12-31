@@ -92,6 +92,7 @@ export class PublicNoticeComponent {
         this.examService.publishPublicNotice(notice.id).subscribe({
           next: ({ questionCount, indexNowQueued }) => {
             notice.isPublished = true;
+            this.questionsChanged.emit();
             this.isPublishing.set(false);
             this.publicationMessage.set(
               indexNowQueued

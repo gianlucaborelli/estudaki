@@ -32,6 +32,7 @@ const MESSAGES: Record<string, string> = {
     'A questão mudou durante a operação. Nada foi alterado; refaça a análise.',
   'question_unification.incomplete':
     'A unificação não terminou: alguma cópia não foi excluída. Tente de novo.',
+  'exam.not_found': 'A prova não existe mais ou a questão não está nela.',
   'question.not_found': 'A questão não existe mais.',
   'public_notice.not_found': 'Edital não encontrado.',
   'ai_usage.invalid_period': 'Período inválido. Escolha até um ano.',

@@ -50,7 +50,10 @@ describe('PublicNoticeComponent', () => {
   it('requests publication after confirmation', () => {
     dialog.open.mockReturnValue({ afterClosed: () => of(true) });
     examService.publishPublicNotice.mockReturnValue(of({ questionCount: 2, indexNowQueued: true }));
+    const emitted = vi.fn();
+    component.questionsChanged.subscribe(emitted);
     component.publishPublicNotice();
+    expect(emitted).toHaveBeenCalledTimes(1);
     expect(examService.publishPublicNotice).toHaveBeenCalledWith('notice-1');
     expect(component.publicNotice?.isPublished).toBe(true);
     expect(component.publicationMessage()).toContain('2 questões publicadas');

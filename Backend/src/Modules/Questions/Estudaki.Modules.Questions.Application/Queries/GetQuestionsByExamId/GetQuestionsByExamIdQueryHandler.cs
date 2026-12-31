@@ -29,7 +29,10 @@ public class GetQuestionsByExamIdQueryHandler(
             var questionExam = question.Exams.FirstOrDefault(qe => qe.ExamId == query.ExamId);
             if (questionExam != null)
             {
-                questionsDto.Add(question.ToDto(publicNotice, questionExam, questionSupports));
+                var questionDto = question.ToDto(publicNotice, questionExam, questionSupports);
+                // Set here and not in the mapper, which the public endpoints also use.
+                questionDto.IsReviewed = question.IsReviewed;
+                questionsDto.Add(questionDto);
             }
         }
 

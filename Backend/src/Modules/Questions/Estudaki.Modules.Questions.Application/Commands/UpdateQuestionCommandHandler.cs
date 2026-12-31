@@ -24,14 +24,14 @@ public class UpdateQuestionCommandHandler : CommandHandler, ICommandHandler<Upda
         var question = await _questionRepository.GetById(command.Question.QuestionId);
         if (question == null)
         {
-            AddError("Question not found.");
+            AddError("Question not found.", QuestionErrorCodes.QuestionNotFound);
             return Result();
         }
 
         var exam = question.Exams.FirstOrDefault(e => e.ExamId == command.Question.ExamId);
         if (exam == null) 
         {
-            AddError("Exam not found for the question.");
+            AddError("Exam not found for the question.", QuestionErrorCodes.ExamNotFound);
             return Result();
         }
 
@@ -40,7 +40,9 @@ public class UpdateQuestionCommandHandler : CommandHandler, ICommandHandler<Upda
         question.SubAreas = command.Question.SubAreas;
         question.QuestionSupports = command.Question.QuestionSupports.Select(s => s.Id).ToList(); 
         question.Statement = command.Question.Statement;
-        question.Choices = command.Question.Choices;        
+        question.Choices = command.Question.Choices;
+        question.IsNullified = command.Question.IsNullified ?? question.IsNullified;
+        question.ApplyReview(command.Reviewed);
 
         exam.QuestionNumber = command.Question.QuestionNumber;
         

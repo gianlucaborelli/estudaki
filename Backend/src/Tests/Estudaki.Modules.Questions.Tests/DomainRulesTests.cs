@@ -28,6 +28,22 @@ public class DomainRulesTests
         AnswerKeyUrl = "answers.pdf"
     };
 
+    [Theory]
+    [InlineData(false, null, false)]
+    [InlineData(false, true, true)]
+    [InlineData(false, false, false)]
+    [InlineData(true, null, true)]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    public void TheReviewedMarkChangesOnlyWhenAsked(bool before, bool? reviewed, bool expected)
+    {
+        var question = new Question { IsReviewed = before };
+
+        question.ApplyReview(reviewed);
+
+        Assert.Equal(expected, question.IsReviewed);
+    }
+
     [Fact]
     public void NewPromptIsActiveAndStampedWithCreationTime()
     {

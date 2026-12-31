@@ -129,6 +129,40 @@ public class StateChangingHandlersTests
         Assert.False(result.Success);
     }
 
+    // Issue #51: the "Questão anulada" checkbox was ignored.
+    [Theory]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(true, null, true)]
+    public async Task UpdatingAQuestionStoresWhetherItIsNullified(bool before, bool? sent, bool expected)
+    {
+        var questions = new FakeQuestionRepository();
+        var question = QuestionIn("q1", "exam-a", "exam-b");
+        question.IsNullified = before;
+        questions.Add(question);
+
+        await new UpdateQuestionCommandHandler(new UpdateQuestionCommandValidator(), questions)
+            .HandleAsync(new UpdateQuestionCommand(new QuestionDto { QuestionId = "q1", ExamId = "exam-a", IsNullified = sent }));
+
+        Assert.Equal(expected, questions.Items[0].IsNullified);
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(null, false)]
+    public async Task CreatingAQuestionStoresWhetherItIsNullified(bool? sent, bool expected)
+    {
+        var questions = new FakeQuestionRepository();
+        var notices = new FakePublicNoticeRepository();
+        notices.Add(new PublicNotice { Id = "notice", Exams = [new Exam { Id = "exam-a" }] });
+
+        await new CreateQuestionCommandHandler(new AddNewQuestionIntoExamCommandValidator(), questions, notices)
+            .HandleAsync(new CreateQuestionCommand(new QuestionDto { PublicNoticeId = "notice", ExamId = "exam-a", IsNullified = sent }));
+
+        Assert.Equal(expected, Assert.Single(questions.Items).IsNullified);
+    }
+
     // ---- UpdateExam ----
 
     [Fact]

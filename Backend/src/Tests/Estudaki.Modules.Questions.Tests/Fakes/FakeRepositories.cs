@@ -16,8 +16,11 @@ public class FakeQuestionRepository : InMemoryRepository<Question>, IQuestionRep
         Task.FromResult(Items.Where(question => question.Exams.Any(exam => exam.ExamId == examId)).ToList());
 
     public Task<(List<Question> Questions, long TotalCount)> GetByExamIdPaged(
-        string examId, int page, int pageSize, string? sortLabel, string? sortDirection) =>
-        throw new NotSupportedException();
+        string examId, int page, int pageSize, string? sortLabel, string? sortDirection)
+    {
+        var questions = Items.Where(question => question.Exams.Any(exam => exam.ExamId == examId)).ToList();
+        return Task.FromResult((questions, (long)questions.Count));
+    }
 
     public Task<List<Question>> GetManyById(List<string> questionIds) =>
         Task.FromResult(Items.Where(question => questionIds.Contains(question.Id)).ToList());
@@ -109,7 +112,7 @@ public class FakePublicNoticeRepository : InMemoryRepository<PublicNotice>, IPub
 
     public Task<List<PublicNotice>> GetPublicNoticesList() => throw new NotSupportedException();
 
-    public Task<PublicNotice> GetPublicNoticeByExamId(string examId) => throw new NotSupportedException();
+    public Task<PublicNotice> GetPublicNoticeByExamId(string examId) => GetByExamId(examId);
 
     public Task<PublicNotice> GetByExamId(string examId) =>
         Task.FromResult(Items.FirstOrDefault(notice => notice.Exams.Any(exam => exam.Id == examId))!);

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { buildQuestion } from '../../../shared/testing/question.fixture';
 import { ExamService } from './exam.service';
 
 describe('ExamService', () => {
@@ -30,6 +31,21 @@ describe('ExamService', () => {
     request.flush({ questionCount: 3, indexNowQueued: true });
 
     expect(result).toEqual({ questionCount: 3, indexNowQueued: true });
+  });
+
+  it.each([true, false, null])('sends whether to mark the question as reviewed: %s', (reviewed) => {
+    const question = buildQuestion();
+    service.updateQuestion('notice-1', 'exam-1', 'question-1', question, reviewed).subscribe();
+    const update = http.expectOne('/api/exams/notice-1/exams/exam-1/questions/question-1');
+    expect(update.request.method).toBe('PATCH');
+    expect(update.request.body).toEqual({ question, reviewed });
+    update.flush({});
+
+    service.createQuestion('notice-1', 'exam-1', question, reviewed).subscribe();
+    const create = http.expectOne('/api/exams/notice-1/exams/exam-1/questions');
+    expect(create.request.method).toBe('POST');
+    expect(create.request.body).toEqual({ question, reviewed });
+    create.flush({});
   });
 
   it('resubmits a question to IndexNow', () => {

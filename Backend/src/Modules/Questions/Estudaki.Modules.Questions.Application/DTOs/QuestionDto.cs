@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Estudaki.Modules.Questions.Domain.Entities;
 using Estudaki.Modules.Questions.Domain.ValueObjects;
 
@@ -26,6 +27,12 @@ public class QuestionDto
     public string AnswerKeyUrl { get; set; } = string.Empty;    
     public bool? IsNullified { get; set; }
     public bool IsPublished { get; set; }
+    /// <summary>
+    /// Uma pessoa já revisou a questão. Só a listagem do Backoffice preenche; nas respostas públicas fica
+    /// null e não vai no JSON. Na entrada é ignorado: a mudança vem no command.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? IsReviewed { get; set; }
     /// <summary>Situação do aviso ao IndexNow (pending, submitted, failed) ou null se nunca solicitado.</summary>
     public string? IndexNowStatus { get; set; }
     public int QuestionNumber { get; set; }

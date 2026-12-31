@@ -5,6 +5,22 @@
 </div>
 
 <mat-dialog-content class="question-editor">
+  @if (question.isReviewed) {
+    <div class="reviewed-notice" [class.removed]="removeReviewed()" role="status">
+      @if (removeReviewed()) {
+        <mat-icon aria-hidden="true">info</mat-icon>
+        <span>A marcação de revisada será removida ao salvar.</span>
+        <button mat-button type="button" (click)="removeReviewed.set(false)">Desfazer</button>
+      } @else {
+        <mat-icon aria-hidden="true">check_circle</mat-icon>
+        <span>Esta questão já foi revisada.</span>
+        <button mat-button type="button" (click)="removeReviewed.set(true)">
+          Remover marcação
+        </button>
+      }
+    </div>
+  }
+
   <section class="section info-section">
     <h3><mat-icon>info</mat-icon> Informações da questão</h3>
 
@@ -158,6 +174,14 @@
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
-  <button mat-button type="button" (click)="cancel()">Cancelar</button>
-  <button mat-flat-button color="primary" type="button" (click)="save()">Salvar</button>
+  @if (error(); as message) {
+    <p class="save-error" role="alert">{{ message }}</p>
+  }
+  <button mat-button type="button" [disabled]="isSaving()" (click)="cancel()">Cancelar</button>
+  <button mat-stroked-button type="button" [disabled]="isSaving()" (click)="save(true)">
+    Salvar como Revisado
+  </button>
+  <button mat-flat-button color="primary" type="button" [disabled]="isSaving()" (click)="save()">
+    Salvar
+  </button>
 </mat-dialog-actions>

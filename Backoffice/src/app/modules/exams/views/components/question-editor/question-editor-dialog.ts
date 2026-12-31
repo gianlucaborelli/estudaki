@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { QuestionEditorDialogData } from './question-editor-dialog-data';
 import { ExamCategory } from '../../../models/exam-category';
 import { Question, QuestionSupport } from '../../../models/question';
@@ -8,6 +8,7 @@ import { QuestionType } from '../../../models/question-type';
 import { ContentEditor } from '../content-editor/content-editor';
 import { FormsModule } from '@angular/forms';
 import { sourceExamNotice } from '../../../models/source-exam';
+import { ApiErrorService } from '../../../../../core/services/api-error.service';
 import { ExamService } from '../../../services/exam.service';
 
 @Component({
@@ -23,7 +24,14 @@ export class QuestionEditorDialog {
 
   readonly service = inject(ExamService);
 
+  private readonly errors = inject(ApiErrorService);
+
   readonly QuestionType = QuestionType;
+
+  readonly isSaving = signal(false);
+  readonly error = signal<string | null>(null);
+  /** A pessoa pediu para tirar a marcação de revisada; só vale ao salvar. */
+  readonly removeReviewed = signal(false);
 
   question: Question;
 
@@ -110,35 +118,43 @@ export class QuestionEditorDialog {
     return this.question.questionSupports.some((s) => s.id === support.id);
   }
 
-  save(): void {
-    if (this.isEditing) {
-      this.service
-        .updateQuestion(
-          this.data.publicNoticeId,
-          this.data.examId,
+  save(markAsReviewed = false): void {
+    if (this.isSaving()) {
+      return;
+    }
+
+    const reviewed = markAsReviewed ? true : this.removeReviewed() ? false : null;
+    const { publicNoticeId, examId } = this.data;
+    const request = this.isEditing
+      ? this.service.updateQuestion(
+          publicNoticeId,
+          examId,
           this.question.questionId,
           this.question,
+          reviewed,
         )
-        .subscribe({
-          next: () => {
-            this.dialogRef.close(this.question);
-          },
-          error: (error) => {
-            console.error(error);
-          },
+      : this.service.createQuestion(publicNoticeId, examId, this.question, reviewed);
+
+    this.setSaving(true);
+    this.error.set(null);
+    request.subscribe({
+      next: () => {
+        this.dialogRef.close({
+          ...this.question,
+          isReviewed: reviewed ?? this.question.isReviewed,
         });
-    } else {
-      this.service
-        .createQuestion(this.data.publicNoticeId, this.data.examId, this.question)
-        .subscribe({
-          next: () => {
-            this.dialogRef.close(this.question);
-          },
-          error: (error) => {
-            console.error(error);
-          },
-        });
-    }
+      },
+      error: (error) => {
+        this.setSaving(false);
+        this.error.set(this.errors.message(error));
+      },
+    });
+  }
+
+  /** Fechar no meio do salvamento deixaria a lista sem a mudança. */
+  private setSaving(isSaving: boolean): void {
+    this.isSaving.set(isSaving);
+    this.dialogRef.disableClose = isSaving;
   }
 
   cancel(): void {
