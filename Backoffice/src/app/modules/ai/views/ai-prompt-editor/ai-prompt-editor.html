@@ -1,0 +1,76 @@
+<section class="ai-prompt-editor">
+  <a class="back" [routerLink]="['/ai/prompts', name]">← Voltar ao prompt</a>
+  <h1>{{ prompt()?.status === 'NotRegistered' ? 'Cadastrar' : 'Editar' }} {{ name }}</h1>
+
+  @if (error()) {
+    <mat-card class="state-card error" role="alert">
+      {{ error() }}
+      @if (conflict()) {
+        <button mat-stroked-button type="button" (click)="loadNewVersion()">
+          Carregar versão nova
+        </button>
+      }
+    </mat-card>
+  }
+  @if (notice()) {
+    <mat-card class="state-card" role="status">{{ notice() }}</mat-card>
+  }
+
+  @if (loading()) {
+    <mat-card class="state-card">Carregando o prompt...</mat-card>
+  } @else if (prompt()?.editable === false) {
+    <mat-card class="state-card"
+      >Este prompt não é mais usado pelo sistema e não pode ser alterado.</mat-card
+    >
+  } @else if (prompt()) {
+    <mat-form-field appearance="outline" class="description-field">
+      <mat-label>Descrição</mat-label>
+      <input
+        matInput
+        class="description"
+        [ngModel]="description()"
+        (ngModelChange)="edit(description, $event)"
+        [readonly]="saving()"
+      />
+      <mat-hint [class.problem]="descriptionTooLong()"
+        >{{ description().length }} / {{ maxDescriptionLength }}</mat-hint
+      >
+    </mat-form-field>
+
+    <div class="columns">
+      <div class="column">
+        <label for="prompt-content">Texto do prompt</label>
+        <textarea
+          id="prompt-content"
+          class="content"
+          spellcheck="false"
+          aria-describedby="prompt-content-status"
+          [ngModel]="content()"
+          (ngModelChange)="edit(content, $event)"
+          [readonly]="saving()"
+        ></textarea>
+        <div id="prompt-content-status" class="status">
+          <span [class.problem]="tooLong()"
+            >{{ formatNumber(content().length) }} / {{ formatNumber(maxLength()) }}</span
+          >
+          @if (blank()) {
+            <span class="problem">O texto não pode ficar vazio.</span>
+          } @else if (tooLong()) {
+            <span class="problem">O texto passa do limite.</span>
+          }
+          @if (unclosedCode()) {
+            <span>Há um bloco de código sem fechamento (```). Você pode salvar assim mesmo.</span>
+          }
+        </div>
+      </div>
+      <div class="column">
+        <span class="title">Pré-visualização</span>
+        <app-prompt-markdown-view class="preview" [text]="content()" />
+      </div>
+    </div>
+
+    <div class="actions">
+      <button mat-flat-button type="button" [disabled]="!canSave()" (click)="save()">Salvar</button>
+    </div>
+  }
+</section>

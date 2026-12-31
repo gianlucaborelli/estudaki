@@ -1,0 +1,62 @@
+<section class="ai-prompts">
+  <div class="page-header">
+    <h1>Prompts</h1>
+    <p>Instruções que o sistema envia à IA e a versão em uso de cada uma.</p>
+  </div>
+
+  @if (error()) {
+    <mat-card class="state-card error" role="alert">{{ error() }}</mat-card>
+  } @else if (loading()) {
+    <mat-card class="state-card">Carregando os prompts...</mat-card>
+  } @else {
+    <div class="table-scroll">
+      <table mat-table [dataSource]="prompts()">
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef>Prompt</th>
+          <td mat-cell *matCellDef="let prompt">
+            <a [routerLink]="['/ai/prompts', prompt.name]">{{ prompt.name }}</a>
+            @if (prompt.description) {
+              <p class="secondary">{{ prompt.description }}</p>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="purpose">
+          <th mat-header-cell *matHeaderCellDef>Para que serve</th>
+          <td mat-cell *matCellDef="let prompt">{{ purpose(prompt.consultationType) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="version">
+          <th mat-header-cell *matHeaderCellDef>Versão em uso</th>
+          <td mat-cell *matCellDef="let prompt">
+            @if (prompt.currentHash) {
+              <code [title]="prompt.currentHash">{{ shortHash(prompt.currentHash) }}</code>
+            } @else {
+              —
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="inUseSince">
+          <th mat-header-cell *matHeaderCellDef>Em uso desde</th>
+          <td mat-cell *matCellDef="let prompt">
+            @if (prompt.inUseSince) {
+              {{ formatDateTime(prompt.inUseSince) }}
+              <p class="secondary">{{ prompt.inUseBy ?? unknownAuthor }}</p>
+            } @else {
+              —
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Situação</th>
+          <td mat-cell *matCellDef="let prompt">
+            {{ statusLabel(prompt.status) }}
+            @if (warning(prompt.status); as message) {
+              <p class="warning">{{ message }}</p>
+            }
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+    </div>
+  }
+</section>

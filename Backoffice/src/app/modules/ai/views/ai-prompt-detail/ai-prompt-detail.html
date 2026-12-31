@@ -1,0 +1,156 @@
+<section class="ai-prompt">
+  <a class="back" routerLink="/ai/prompts">← Prompts</a>
+
+  @if (error()) {
+    <mat-card class="state-card error" role="alert">{{ error() }}</mat-card>
+  }
+  @if (notice()) {
+    <mat-card class="state-card" role="status">{{ notice() }}</mat-card>
+  }
+
+  @if (prompt(); as data) {
+    <div class="page-header">
+      <div>
+        <h1>{{ data.name }}</h1>
+        @if (data.description) {
+          <p>{{ data.description }}</p>
+        }
+      </div>
+      <div class="actions">
+        @if (data.status === 'Inactive') {
+          <button mat-stroked-button type="button" [disabled]="busy()" (click)="reactivate()">
+            Reativar
+          </button>
+        }
+        @if (data.editable) {
+          <a mat-flat-button [routerLink]="['/ai/prompts', data.name, 'edit']">{{
+            data.status === 'NotRegistered' ? 'Cadastrar primeira versão' : 'Editar'
+          }}</a>
+        }
+      </div>
+    </div>
+
+    <dl class="facts">
+      <div>
+        <dt>Situação</dt>
+        <dd>{{ statusLabels[data.status] }}</dd>
+      </div>
+      <div>
+        <dt>Para que serve</dt>
+        <dd>{{ purpose(data.consultationType) }}</dd>
+      </div>
+      @if (data.currentHash && data.inUseSince) {
+        <div>
+          <dt>Versão em uso</dt>
+          <dd>
+            <code [title]="data.currentHash">{{ shortHash(data.currentHash) }}</code>
+          </dd>
+        </div>
+        <div>
+          <dt>Em uso desde</dt>
+          <dd>{{ formatDateTime(data.inUseSince) }} · {{ data.inUseBy ?? unknownAuthor }}</dd>
+        </div>
+      }
+    </dl>
+
+    @if (warning()) {
+      <mat-card class="state-card error">{{ warning() }}</mat-card>
+    }
+
+    @if (data.content !== null) {
+      <mat-card class="panel">
+        <h2>Texto em uso</h2>
+        <app-prompt-markdown-view [text]="data.content" />
+      </mat-card>
+    }
+
+    @if (history(); as past) {
+      <mat-card class="panel">
+        <h2>Histórico</h2>
+        @for (version of past.versions; track version.hash) {
+          <div class="version">
+            <div class="version-info">
+              <code [title]="version.hash">{{ shortHash(version.hash) }}</code>
+              @if (version.isCurrent) {
+                <span class="badge">Em uso</span>
+              }
+              <span class="secondary"
+                >{{ formatDateTime(version.createdAt) }} ·
+                {{ version.createdBy ?? unknownAuthor }} ·
+                {{ consultationCount(version.consultations) }}</span
+              >
+            </div>
+            <div class="actions">
+              <button
+                mat-button
+                type="button"
+                class="open"
+                [attr.aria-label]="'Ver a versão ' + shortHash(version.hash)"
+                (click)="open(version.hash)"
+              >
+                Ver
+              </button>
+              @if (!version.isCurrent && data.editable) {
+                <button mat-button type="button" [disabled]="busy()" (click)="revert(version.hash)">
+                  Voltar para esta versão
+                </button>
+              }
+            </div>
+          </div>
+        } @empty {
+          <p class="secondary">Nenhuma versão cadastrada.</p>
+        }
+
+        @if (past.preHistory.length > 0) {
+          <h3>Versões anteriores ao histórico</h3>
+          <p class="secondary">
+            Usadas antes de o histórico começar. O texto delas não está disponível aqui.
+          </p>
+          <ul>
+            @for (version of past.preHistory; track version.hash) {
+              <li>
+                <code [title]="version.hash">{{ shortHash(version.hash) }}</code> ·
+                {{ consultationCount(version.consultations) }}
+              </li>
+            }
+          </ul>
+        }
+
+        @if (past.changes.length > 0) {
+          <h3>Trocas da versão em uso</h3>
+          <ul>
+            @for (change of past.changes; track $index) {
+              <li>
+                {{ reasonLabels[change.reason] }}:
+                @if (change.fromHash) {
+                  <code>{{ shortHash(change.fromHash) }}</code> →
+                }
+                <code>{{ shortHash(change.toHash) }}</code>
+                <span class="secondary">
+                  · {{ formatDateTime(change.changedAt) }} ·
+                  {{ change.changedBy ?? unknownAuthor }}</span
+                >
+              </li>
+            }
+          </ul>
+        }
+      </mat-card>
+    }
+
+    @if (opened(); as version) {
+      <mat-card #openedPanel class="panel">
+        <div class="page-header">
+          <h2>Versão {{ shortHash(version.hash) }}</h2>
+          <button mat-button type="button" (click)="opened.set(null)">Fechar</button>
+        </div>
+        <app-prompt-markdown-view [text]="version.content" />
+        @if (!version.isCurrent) {
+          <h3>O que muda se ela voltar a ser usada</h3>
+          <app-text-diff-view [before]="data.content ?? ''" [after]="version.content" />
+        }
+      </mat-card>
+    }
+  } @else if (busy()) {
+    <mat-card class="state-card">Carregando o prompt...</mat-card>
+  }
+</section>
