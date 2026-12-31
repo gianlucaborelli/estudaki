@@ -40,8 +40,4 @@ export class ExamDetailComponent {
       },
     });
   }
-
-  openQuestionUnifyDialog() {
-    // Not implemented yet: the button exists but the action is pending.
-  }
 }

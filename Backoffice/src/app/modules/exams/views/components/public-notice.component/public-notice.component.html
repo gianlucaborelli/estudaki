@@ -39,6 +39,17 @@
 
     <button
       mat-icon-button
+      matTooltip="Unificar Questões"
+      matTooltipPosition="above"
+      aria-label="Unificar Questões"
+      [disabled]="!publicNotice"
+      (click)="openQuestionUnifyDialog()"
+    >
+      <mat-icon>merge_type</mat-icon>
+    </button>
+
+    <button
+      mat-icon-button
       [matTooltip]="
         publicNotice?.isPublished ? 'Solicitar publicação novamente' : 'Publicar edital'
       "

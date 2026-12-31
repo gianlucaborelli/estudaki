@@ -71,3 +71,13 @@ Guia completo (uso, endpoints, falhas parciais e scripts SQL):
   `[IntegrationEvent] AiConsultationCompleted through the QuestionReviewCompletionWorker` (módulo Questions).
 - **Migrations**: `AiDbContext` (schema `Ai`, histórico em `Ai.__EFMigrationsHistory`) e
   `AddQuestionAiConsultations` no `QuestionsDbContext`, aplicadas à mão pelos scripts do guia.
+
+## Unificação de questões repetidas
+
+Guia completo (uso, cálculo da similaridade, endpoints e falhas parciais):
+[`docs/048-unificar-questoes-repetidas`](docs/048-unificar-questoes-repetidas/README.md).
+
+- **Sem transação**: os vínculos são gravados na questão mantida antes da exclusão das demais. Uma falha
+  deixa cópias sobrando, nunca uma prova sem a questão, e repetir a operação conclui.
+- **Uma instância**: as unificações são serializadas em memória; com mais de uma instância da API é
+  preciso um bloqueio distribuído.

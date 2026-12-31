@@ -7,6 +7,8 @@ export function buildQuestion(overrides: Partial<Question> = {}): Question {
     questionId: 'question-1',
     publicNoticeId: 'notice-1',
     examId: 'exam-1',
+    sourceExamId: 'exam-1',
+    examCount: 1,
     publicNoticeNumber: '01/2026',
     year: 2026,
     examinerOrganization: 'Banca',

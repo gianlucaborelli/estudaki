@@ -18,6 +18,20 @@ const MESSAGES: Record<string, string> = {
   'question_review.item_not_found': 'Revisão ou item não encontrado.',
   'question_review.record_unavailable':
     'Não foi possível carregar o resultado da revisão. Tente de novo.',
+  'question_unification.question_missing':
+    'Alguma questão do grupo não existe mais. Nada foi alterado; refaça a análise.',
+  'question_unification.not_in_public_notice':
+    'Alguma questão não pertence mais a este edital. Nada foi alterado.',
+  'question_unification.same_exam':
+    'O grupo tem questões diferentes da mesma prova. Nada foi alterado.',
+  'question_unification.content_changed':
+    'O texto de alguma questão mudou. Nada foi alterado; confira o grupo de novo.',
+  'question_unification.published_not_confirmed':
+    'Há questões publicadas no grupo. Confirme a exclusão delas.',
+  'question_unification.outdated':
+    'A questão mudou durante a operação. Nada foi alterado; refaça a análise.',
+  'question_unification.incomplete':
+    'A unificação não terminou: alguma cópia não foi excluída. Tente de novo.',
   'question.not_found': 'A questão não existe mais.',
   'public_notice.not_found': 'Edital não encontrado.',
   'ai_usage.invalid_period': 'Período inválido. Escolha até um ano.',

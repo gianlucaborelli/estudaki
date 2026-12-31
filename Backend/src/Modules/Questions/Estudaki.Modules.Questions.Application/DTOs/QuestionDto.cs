@@ -8,6 +8,10 @@ public class QuestionDto
     public string QuestionId { get; set; } = string.Empty;
     public string? PublicNoticeId { get; set; }
     public string ExamId { get; set; } = string.Empty;
+    /// <summary>Prova de onde veio esta versão (referência da ordem das alternativas) ou null se desconhecida.</summary>
+    public string? SourceExamId { get; set; }
+    /// <summary>Em quantas provas a questão aparece.</summary>
+    public int ExamCount { get; set; }
     public string? PublicNoticeNumber { get; set; }    
     public int Year { get; set; }
     public string? ExaminerOrganization { get; set; }
@@ -62,6 +66,8 @@ public class QuestionDto
             QuestionId = original.QuestionId,
             PublicNoticeId = original.PublicNoticeId,
             ExamId = original.ExamId,
+            SourceExamId = original.SourceExamId,
+            ExamCount = original.ExamCount,
             PublicNoticeNumber = original.PublicNoticeNumber,
             Year = original.Year,
             ExaminerOrganization = original.ExaminerOrganization,

@@ -1,4 +1,5 @@
 using Estudaki.Modules.Questions.Application.DTOs;
+using Estudaki.Modules.Questions.Domain.Duplicates;
 using Estudaki.Modules.Questions.Domain.Entities;
 using Estudaki.Modules.Questions.Domain.ValueObjects;
 
@@ -35,6 +36,8 @@ public static class QuestionMapper
             QuestionId = question.Id,
             PublicNoticeId = exam.PublicNoticeId,
             ExamId = exam.ExamId,
+            SourceExamId = QuestionUnification.SourceExamId(question),
+            ExamCount = question.Exams.DistinctBy(link => link.ExamId).Count(),
             PublicNoticeNumber = null,
             Year = exam.Year,
             ExaminerOrganization = exam.ExaminerOrganization,
@@ -88,6 +91,8 @@ public static class QuestionMapper
             QuestionId = question.Id,
             PublicNoticeId = exam.PublicNoticeId,
             ExamId = exam.ExamId,
+            SourceExamId = QuestionUnification.SourceExamId(question),
+            ExamCount = question.Exams.DistinctBy(link => link.ExamId).Count(),
             PublicNoticeNumber = publicNotice?.Number ?? null,
             Year = exam.Year,
             ExaminerOrganization = exam.ExaminerOrganization,

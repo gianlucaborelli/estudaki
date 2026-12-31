@@ -77,4 +77,23 @@ describe('PublicNoticeComponent', () => {
     expect(component.isPublishing()).toBe(false);
     consoleError.mockRestore();
   });
+
+  it.each([true, false])(
+    'reports changed questions after the unify dialog: %s',
+    async (changed) => {
+      const emitted = vi.fn();
+      component.questionsChanged.subscribe(emitted);
+      dialog.open.mockReturnValue({
+        componentInstance: { changed: () => changed },
+        afterClosed: () => of(undefined),
+      });
+      const button = (fixture.nativeElement as HTMLElement).querySelector(
+        '[aria-label="Unificar Questões"]',
+      );
+      expect(button).not.toBeNull();
+      await component.openQuestionUnifyDialog();
+      expect(dialog.open.mock.calls[0][1].data).toEqual({ publicNoticeId: 'notice-1', exams: [] });
+      expect(emitted).toHaveBeenCalledTimes(changed ? 1 : 0);
+    },
+  );
 });

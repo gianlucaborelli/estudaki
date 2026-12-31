@@ -185,6 +185,9 @@
                 <span> Selecione uma questão para visualizar o conteúdo. </span>
               </div>
             } @else {
+              @if (sourceNotice(); as notice) {
+                <p class="source-notice">{{ notice }}</p>
+              }
               <app-question-render [question]="selectedQuestion" />
             }
           </div>

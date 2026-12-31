@@ -1,6 +1,7 @@
 using Estudaki.Commons.Core.Data.Repository;
 using Estudaki.Modules.Questions.Domain.Common;
 using Estudaki.Modules.Questions.Domain.Entities;
+using Estudaki.Modules.Questions.Domain.ValueObjects;
 
 namespace Estudaki.Modules.Questions.Domain.Repositories;
 
@@ -26,6 +27,10 @@ public interface IQuestionRepository : IRepository<Question>
     Task<bool> UpdateChoiceExplanationIfUnchangedAsync(string questionId, string option, string? expected, string value, CancellationToken cancellationToken = default);
     Task<bool> UpdateMainAreaIfUnchangedAsync(string questionId, string expected, string value, CancellationToken cancellationToken = default);
     Task<bool> UpdateSubAreasIfUnchangedAsync(string questionId, string[] expected, string[] value, CancellationToken cancellationToken = default);
+    // Conditional writes of the unification (#48): they only act while the question has the exams it had when read.
+    /// <summary>Replaces only the exams of the question; the content is never touched.</summary>
+    Task<bool> SetExamsIfUnchangedAsync(string questionId, IReadOnlyCollection<string> expectedExamIds, List<QuestionExam> exams, CancellationToken cancellationToken = default);
+    Task<bool> RemoveIfUnchangedAsync(string questionId, IReadOnlyCollection<string> expectedExamIds, CancellationToken cancellationToken = default);
     /// <summary>How many questions use the support text (FR-019).</summary>
     Task<long> CountByQuestionSupportAsync(string questionSupportId, CancellationToken cancellationToken = default);
 }

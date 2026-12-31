@@ -9,15 +9,19 @@
   <mat-tab-group class="exam-details-tabs" dynamicHeight>
     <mat-tab label="Dados do Exame">
       <div class="tab-content">
-        <app-public-notice [publicNotice]="publicNotice" (selectedExam)="onExamSelected($event)" />
+        <app-public-notice
+          [publicNotice]="publicNotice()"
+          (selectedExam)="onExamSelected($event)"
+          (questionsChanged)="questionsManager.onQuestionsChanged()"
+        />
         @if (selectedExam) {
-          <app-exam-detail-component [exam]="selectedExam" [publicNotice]="publicNotice" />
+          <app-exam-detail-component [exam]="selectedExam" [publicNotice]="publicNotice()" />
         }
       </div>
     </mat-tab>
     <mat-tab label="Questões">
       <div class="tab-content">
-        <app-questions-manager-component [publicNotice]="publicNotice" />
+        <app-questions-manager-component #questionsManager [publicNotice]="publicNotice()" />
       </div>
     </mat-tab>
   </mat-tab-group>
