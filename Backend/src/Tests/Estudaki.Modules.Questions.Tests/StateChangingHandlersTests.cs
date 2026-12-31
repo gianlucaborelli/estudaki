@@ -153,25 +153,6 @@ public class StateChangingHandlersTests
         Assert.Null(questions.Items.Single(q => q.Id == "q2").Exams[0].Position);
     }
 
-    // ---- UnifyQuestion ----
-
-    [Fact]
-    public async Task UnifyingMovesAllExamsToTheFirstQuestionAndDeletesTheOthers()
-    {
-        var questions = new FakeQuestionRepository();
-        questions.Add(QuestionIn("q1", "exam-a"));
-        questions.Add(QuestionIn("q2", "exam-b"));
-
-        var result = await new UnifyQuestionCommandHandler(new UnifyQuestionCommandValidator(), questions)
-            .HandleAsync(new UnifyQuestionCommand(["q1", "q2"]));
-
-        Assert.True(result.Success);
-        var unified = Assert.Single(questions.Items);
-        Assert.Equal("q1", unified.Id);
-        Assert.Equal(["exam-a", "exam-b"], unified.Exams.Select(exam => exam.ExamId));
-        Assert.Equal(string.Empty, unified.Exams.Single(exam => exam.ExamId == "exam-b").SourceExamId);
-    }
-
     // ---- Areas ----
 
     [Fact]

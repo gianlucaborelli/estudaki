@@ -71,6 +71,30 @@ public class FakeQuestionRepository : InMemoryRepository<Question>, IQuestionRep
     public Task<bool> UpdateSubAreasIfUnchangedAsync(string questionId, string[] expected, string[] value, CancellationToken cancellationToken = default)
         => UpdateIf(questionId, question => question.SubAreas.SequenceEqual(expected), question => question.SubAreas = value);
 
+    /// <summary>Questions whose removal throws, as if the database had failed.</summary>
+    public HashSet<string> FailRemovalOf { get; } = [];
+
+    /// <summary>Questions another person removes just before this removal.</summary>
+    public HashSet<string> RemovedElsewhere { get; } = [];
+
+    public Action<string>? BeforeRemoval { get; set; }
+
+    private static bool HasExams(Question question, IReadOnlyCollection<string> examIds)
+        => question.Exams.Select(exam => exam.ExamId).Order().SequenceEqual(examIds.Order());
+
+    public Task<bool> SetExamsIfUnchangedAsync(string questionId, IReadOnlyCollection<string> expectedExamIds, List<QuestionExam> exams, CancellationToken cancellationToken = default)
+        => UpdateIf(questionId, question => HasExams(question, expectedExamIds), question => question.Exams = exams);
+
+    public Task<bool> RemoveIfUnchangedAsync(string questionId, IReadOnlyCollection<string> expectedExamIds, CancellationToken cancellationToken = default)
+    {
+        BeforeRemoval?.Invoke(questionId);
+        if (FailRemovalOf.Contains(questionId))
+            throw new TimeoutException("Database unavailable.");
+        if (RemovedElsewhere.Contains(questionId))
+            Items.RemoveAll(question => question.Id == questionId);
+        return Task.FromResult(Items.RemoveAll(question => question.Id == questionId && HasExams(question, expectedExamIds)) > 0);
+    }
+
     public Task<long> CountByQuestionSupportAsync(string questionSupportId, CancellationToken cancellationToken = default)
         => Task.FromResult((long)Items.Count(question => question.QuestionSupports?.Contains(questionSupportId) == true));
 }

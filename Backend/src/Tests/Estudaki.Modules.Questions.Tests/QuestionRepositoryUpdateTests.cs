@@ -31,4 +31,21 @@ public class QuestionRepositoryUpdateTests
         Assert.Contains(".$.", field);
         Assert.Equal("Segunda", set[field].AsString);
     }
+
+    [Fact]
+    public void Unchanged_exams_filter_checks_the_id_the_number_of_exams_and_each_exam()
+    {
+        MongoDbMappings.RegisterMappings();
+        var registry = BsonSerializer.SerializerRegistry;
+        var id = ObjectId.GenerateNewId().ToString();
+
+        var rendered = QuestionRepository.WithExams(id, ["exam-a", "exam-b"])
+            .Render(new RenderArgs<Question>(registry.GetSerializer<Question>(), registry));
+
+        var json = rendered.ToJson();
+        Assert.Contains("\"$size\" : 2", json);
+        Assert.Contains($"\"{id}\"", json);
+        Assert.Contains("exam-a", json);
+        Assert.Contains("exam-b", json);
+    }
 }

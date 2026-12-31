@@ -536,6 +536,31 @@ public class QuestionRepository : MongoRepositoryBase<Question>, IQuestionReposi
             Builders<Question>.Update.Set(question => question.SubAreas, value),
             cancellationToken);
 
+    public async Task<bool> SetExamsIfUnchangedAsync(string questionId, IReadOnlyCollection<string> expectedExamIds,
+        List<QuestionExam> exams, CancellationToken cancellationToken = default)
+    {
+        var result = await DbSet.UpdateOneAsync(WithExams(questionId, expectedExamIds),
+            Builders<Question>.Update.Set(question => question.Exams, exams), cancellationToken: cancellationToken);
+        return result.MatchedCount > 0;
+    }
+
+    public async Task<bool> RemoveIfUnchangedAsync(string questionId, IReadOnlyCollection<string> expectedExamIds,
+        CancellationToken cancellationToken = default)
+        => (await DbSet.DeleteOneAsync(WithExams(questionId, expectedExamIds), cancellationToken)).DeletedCount > 0;
+
+    /// <summary>The question while it is linked to exactly these exams.</summary>
+    internal static FilterDefinition<Question> WithExams(string questionId, IReadOnlyCollection<string> examIds)
+    {
+        var filter = Builders<Question>.Filter;
+        return filter.And(
+        [
+            filter.Eq(question => question.Id, questionId),
+            filter.Size(question => question.Exams, examIds.Count),
+            .. examIds.Distinct().Select(examId => filter.ElemMatch(question => question.Exams,
+                Builders<QuestionExam>.Filter.Eq(exam => exam.ExamId, examId)))
+        ]);
+    }
+
     public Task<long> CountByQuestionSupportAsync(string questionSupportId, CancellationToken cancellationToken = default)
         => DbSet.CountDocumentsAsync(
             Builders<Question>.Filter.AnyEq(question => question.QuestionSupports, questionSupportId),

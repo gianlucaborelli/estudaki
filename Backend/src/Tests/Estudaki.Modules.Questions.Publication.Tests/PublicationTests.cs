@@ -425,5 +425,7 @@ public sealed class QuestionRepository : IQuestionRepository
     public Task<bool> UpdateChoiceExplanationIfUnchangedAsync(string questionId, string option, string? expected, string value, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<bool> UpdateMainAreaIfUnchangedAsync(string questionId, string expected, string value, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<bool> UpdateSubAreasIfUnchangedAsync(string questionId, string[] expected, string[] value, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Task<bool> SetExamsIfUnchangedAsync(string questionId, IReadOnlyCollection<string> expectedExamIds, List<QuestionExam> exams, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Task<bool> RemoveIfUnchangedAsync(string questionId, IReadOnlyCollection<string> expectedExamIds, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<long> CountByQuestionSupportAsync(string questionSupportId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 }
