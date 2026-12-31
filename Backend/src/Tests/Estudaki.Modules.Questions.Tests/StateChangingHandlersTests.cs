@@ -1,7 +1,4 @@
 using Estudaki.Commons.Core.Models;
-using Estudaki.Modules.Ai.Application.Commands;
-using Estudaki.Modules.Ai.Application.Interfaces;
-using Estudaki.Modules.Ai.Domain.Entities;
 using Estudaki.Modules.Comunications.Application.Commands.CreateContactMessage;
 using Estudaki.Modules.Comunications.Domain.Entities;
 using Estudaki.Modules.Comunications.Domain.Repositories;
@@ -225,74 +222,6 @@ public class StateChangingHandlersTests
         Assert.False(result.Success);
     }
 
-    // ---- AI prompts ----
-
-    [Fact]
-    public async Task CreatingAPromptWithAnExistingNameFails()
-    {
-        var prompts = new FakeAiRepository();
-        prompts.Add(new AIPrompt("review-question", "content") { Id = "p1" });
-
-        var result = await new CreateAIPromptCommandHandler(new CreateAIPromptCommandValidator(), prompts)
-            .HandleAsync(new CreateAIPromptCommand("review-question", "other", null));
-
-        Assert.False(result.Success);
-        Assert.Single(prompts.Items);
-    }
-
-    [Fact]
-    public async Task CreatingANewPromptStoresIt()
-    {
-        var prompts = new FakeAiRepository();
-
-        var result = await new CreateAIPromptCommandHandler(new CreateAIPromptCommandValidator(), prompts)
-            .HandleAsync(new CreateAIPromptCommand("review-question", "content", null));
-
-        Assert.True(result.Success);
-        Assert.Equal("review-question", Assert.Single(prompts.Items).Name);
-    }
-
-    [Fact]
-    public async Task UpdatingAPromptChangesItsContent()
-    {
-        var prompts = new FakeAiRepository();
-        prompts.Add(new AIPrompt("review-question", "old", "description") { Id = "p1" });
-
-        var result = await new UpdateAIPromptCommandHandler(new UpdateAIPromptCommandValidator(), prompts)
-            .HandleAsync(new UpdateAIPromptCommand("p1", "new", null));
-
-        Assert.True(result.Success);
-        Assert.Equal("new", prompts.Items[0].Content);
-        Assert.Equal("description", prompts.Items[0].Description);
-    }
-
-    [Fact]
-    public async Task DeletingAPromptRemovesIt()
-    {
-        var prompts = new FakeAiRepository();
-        prompts.Add(new AIPrompt("review-question", "content") { Id = "p1" });
-
-        var result = await new DeleteAIPromptCommandHandler(new DeleteAIPromptCommandValidator(), prompts)
-            .HandleAsync(new DeleteAIPromptCommand("p1"));
-
-        Assert.True(result.Success);
-        Assert.Empty(prompts.Items);
-    }
-
-    [Fact]
-    public async Task UpdatingOrDeletingAnUnknownPromptFails()
-    {
-        var prompts = new FakeAiRepository();
-
-        var update = await new UpdateAIPromptCommandHandler(new UpdateAIPromptCommandValidator(), prompts)
-            .HandleAsync(new UpdateAIPromptCommand("missing", "new", null));
-        var delete = await new DeleteAIPromptCommandHandler(new DeleteAIPromptCommandValidator(), prompts)
-            .HandleAsync(new DeleteAIPromptCommand("missing"));
-
-        Assert.False(update.Success);
-        Assert.False(delete.Success);
-    }
-
     // ---- Contact messages ----
 
     [Fact]
@@ -337,12 +266,6 @@ public class StateChangingHandlersTests
         Assert.Equal(["q1", "q2"], recorded.QuestionIds);
         Assert.Equal(expected, recorded.Status);
         Assert.Equal(202, recorded.HttpStatus);
-    }
-
-    private sealed class FakeAiRepository : InMemoryRepository<AIPrompt>, IAiRepository
-    {
-        public Task<AIPrompt?> GetByNameAsync(string name) =>
-            Task.FromResult(Items.FirstOrDefault(prompt => prompt.Name == name));
     }
 
     private sealed class FakeContactMessageRepository : InMemoryRepository<ContactMessage>, IContactMessageRepository;

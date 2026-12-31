@@ -72,6 +72,13 @@ Guia completo (uso, endpoints, falhas parciais e scripts SQL):
 - **Migrations**: `AiDbContext` (schema `Ai`, histórico em `Ai.__EFMigrationsHistory`) e
   `AddQuestionAiConsultations` no `QuestionsDbContext`, aplicadas à mão pelos scripts do guia.
 
+## Gestão de prompts de IA
+
+Guia completo (uso, endpoints, histórico e volta da aplicação para a versão anterior):
+[`docs/042-gestao-de-prompts-de-ia`](docs/042-gestao-de-prompts-de-ia/README.md).
+
+- Os prompts em `ai_prompts` são alterados só pelo Backoffice (**IA → Prompts**), não mais direto no banco.
+
 ## Unificação de questões repetidas
 
 Guia completo (uso, cálculo da similaridade, endpoints e falhas parciais):

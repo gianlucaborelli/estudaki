@@ -5,10 +5,10 @@ using Estudaki.Commons.Core.CQRS.Extensions;
 using Estudaki.Commons.Storage;
 using Estudaki.Modules.Ai.Adapter.Configuration;
 using Estudaki.Modules.Ai.Adapter.Services;
-using Estudaki.Modules.Ai.Application.Commands;
 using Estudaki.Modules.Ai.Application.Consultations;
 using Estudaki.Modules.Ai.Application.Interfaces;
 using Estudaki.Modules.Ai.Infrastructure.Data;
+using Estudaki.Modules.Ai.Infrastructure.Data.Mappings;
 using Estudaki.Modules.Ai.Infrastructure.Repository;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +25,7 @@ public static class ServiceCollectionExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
+        AiMongoMappings.RegisterMappings();
         services.AddScoped<IAiRepository, AIRepository>();
         services.AddScoped<IAIService, OpenAIChatService>();
 
@@ -62,8 +63,8 @@ public static class ServiceCollectionExtensions
             .Validate(options => options.MaxConcurrency is > 0 and <= ushort.MaxValue,
                 $"{AiConsultationOptions.SectionName}:MaxConcurrency must be a positive number.");
 
-        services.AddValidatorsFromAssembly(typeof(CreateAIPromptCommandValidator).Assembly);
-        services.AddCQRSHandlers(typeof(CreateAIPromptCommandHandler).Assembly);
+        services.AddValidatorsFromAssembly(typeof(RunAiConsultationCommandValidator).Assembly);
+        services.AddCQRSHandlers(typeof(RunAiConsultationCommandHandler).Assembly);
 
         return services;
     }

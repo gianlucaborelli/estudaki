@@ -17,4 +17,7 @@ public interface IAiConsultationRepository
 
     /// <summary>Aggregates the token usage of the period (see <see cref="AiUsageFilter"/>).</summary>
     Task<AiUsageReport> GetUsageAsync(AiUsageFilter filter, CancellationToken cancellationToken = default);
+
+    /// <summary>Consultations (any status) of a prompt, by the hash of the text they used.</summary>
+    Task<IReadOnlyDictionary<string, long>> CountByPromptHashAsync(string promptName, CancellationToken cancellationToken = default);
 }
