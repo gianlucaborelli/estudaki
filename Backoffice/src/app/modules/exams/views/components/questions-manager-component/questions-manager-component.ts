@@ -60,15 +60,21 @@ export class QuestionsManagerComponent implements OnChanges {
   selectedImage: string | null = null;
 
   questionDataSource = signal<Question[]>([]);
-  selectedQuestion: Question | null = null;
+  readonly selectedQuestion = signal<Question | null>(null);
 
   private readonly dialog = inject(MatDialog);
 
-  isLoading = false;
+  readonly isLoading = signal(false);
   isResubmitting = signal(false);
   indexNowMessage = signal<string | null>(null);
 
-  questionDisplayedColumns = ['QuestionNumber', 'ChoicesCount', 'CorrectChoicesCount'];
+  questionDisplayedColumns = [
+    'QuestionNumber',
+    'ChoicesCount',
+    'CorrectChoicesCount',
+    'Published',
+    'Reviewed',
+  ];
 
   questionSupportDisplayedColumns = ['id', 'contentsCount'];
 
@@ -140,16 +146,15 @@ export class QuestionsManagerComponent implements OnChanges {
 
   /** As questões mudaram fora desta tela (unificação): a selecionada pode não existir mais. */
   onQuestionsChanged(): void {
-    this.selectedQuestion = null;
+    this.selectedQuestion.set(null);
     this.indexNowMessage.set(null);
     this.loadQuestions();
   }
 
   /** Prova de origem da questão selecionada, referência da ordem das alternativas. */
   sourceNotice(): string | null {
-    return this.selectedQuestion
-      ? sourceExamNotice(this.selectedQuestion, this.publicNotice?.exams ?? [])
-      : null;
+    const question = this.selectedQuestion();
+    return question ? sourceExamNotice(question, this.publicNotice?.exams ?? []) : null;
   }
 
   loadQuestions(): void {
@@ -162,7 +167,7 @@ export class QuestionsManagerComponent implements OnChanges {
     const sortColumn = this.questionSortRef?.active || undefined;
     const sortDirection = this.questionSortRef?.direction || undefined;
 
-    this.isLoading = true;
+    this.isLoading.set(true);
 
     this.examService
       .getQuestionsByExamId(
@@ -176,12 +181,17 @@ export class QuestionsManagerComponent implements OnChanges {
       .subscribe({
         next: (result) => {
           this.questionDataSource.set(result.items);
+          // A seleção acompanha a versão recarregada, se ela estiver nesta página.
+          this.selectedQuestion.update(
+            (selected) =>
+              result.items.find((item) => item.questionId === selected?.questionId) ?? selected,
+          );
 
           if (this.questionPaginatorRef) {
             this.questionPaginatorRef.length = result.totalItems;
           }
 
-          this.isLoading = false;
+          this.isLoading.set(false);
         },
       });
   }
@@ -284,8 +294,9 @@ export class QuestionsManagerComponent implements OnChanges {
         return;
       }
 
+      // A questão recém-criada volta sem id: selecionada, seria criada de novo ao editar.
+      this.selectedQuestion.set(result.questionId ? result : null);
       this.loadQuestions();
-      this.selectedQuestion = result;
     });
   }
 
@@ -326,13 +337,13 @@ export class QuestionsManagerComponent implements OnChanges {
   }
 
   onQuestionRowClick(question: Question) {
-    this.selectedQuestion = question;
+    this.selectedQuestion.set(question);
     this.indexNowMessage.set(null);
   }
 
   /** Edital publicado e questão ainda não publicada ou sem aviso confirmado pelo IndexNow. */
   canResubmitToIndexNow(): boolean {
-    const question = this.selectedQuestion;
+    const question = this.selectedQuestion();
     return (
       !!this.publicNotice?.isPublished &&
       !!question &&
@@ -341,7 +352,7 @@ export class QuestionsManagerComponent implements OnChanges {
   }
 
   resubmitToIndexNow(): void {
-    const question = this.selectedQuestion;
+    const question = this.selectedQuestion();
     if (!this.publicNotice || !question || !this.canResubmitToIndexNow() || this.isResubmitting()) {
       return;
     }
@@ -352,16 +363,33 @@ export class QuestionsManagerComponent implements OnChanges {
       .resubmitQuestionToIndexNow(this.publicNotice.id, question.questionId)
       .subscribe({
         next: () => {
-          question.isPublished = true;
-          question.indexNowStatus = 'pending';
+          this.updateQuestion(question.questionId, {
+            isPublished: true,
+            indexNowStatus: 'pending',
+          });
           this.isResubmitting.set(false);
           this.indexNowMessage.set('Questão publicada e reenviada ao IndexNow.');
         },
         error: (error: HttpErrorResponse) => {
+          if (error.status === 503) {
+            // Só o aviso falhou: a questão já foi publicada.
+            this.updateQuestion(question.questionId, { isPublished: true });
+          }
           this.isResubmitting.set(false);
           this.indexNowMessage.set(RESUBMIT_ERROR_MESSAGES[error.status] ?? GENERIC_RESUBMIT_ERROR);
         },
       });
+  }
+
+  private updateQuestion(questionId: string, changes: Partial<Question>): void {
+    const update = <T extends Question | null>(question: T): T =>
+      question?.questionId === questionId ? { ...question, ...changes } : question;
+    this.questionDataSource.update((questions) => questions.map(update));
+    this.selectedQuestion.update(update);
+  }
+
+  correctChoicesCount(question: Question): number {
+    return question.choices?.filter((choice) => choice.isCorrect).length ?? 0;
   }
 
   indexNowStatusLabel(question: Question): string {

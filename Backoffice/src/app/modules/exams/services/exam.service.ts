@@ -188,27 +188,31 @@ export class ExamService {
     );
   }
 
+  /** `reviewed` marca (`true`) ou desmarca (`false`) a revisão; `null` mantém como está. */
   createQuestion(
     publicNoticeId: string,
     examId: string,
-    question: Question): Observable<Question> {
+    question: Question,
+    reviewed: boolean | null): Observable<Question> {
     return this.http.post<Question>(
       `/api/exams/${publicNoticeId}/exams/${examId}/questions`,
-      { Question: question },
+      { question, reviewed },
       {
         withCredentials: true
       }
     );
   }
 
+  /** `reviewed` marca (`true`) ou desmarca (`false`) a revisão; `null` mantém como está. */
   updateQuestion(
     publicNoticeId: string,
     examId: string,
     questionId: string,
-    question: Question): Observable<Question> {
+    question: Question,
+    reviewed: boolean | null): Observable<Question> {
     return this.http.patch<Question>(
       `/api/exams/${publicNoticeId}/exams/${examId}/questions/${questionId}`,
-      { question },
+      { question, reviewed },
       {
         withCredentials: true
       }

@@ -59,7 +59,9 @@
 
               <!-- Quantidade de alternativas -->
               <ng-container matColumnDef="ChoicesCount">
-                <th mat-header-cell *matHeaderCellDef>Qt. Alt</th>
+                <th mat-header-cell *matHeaderCellDef>
+                  <span matTooltip="Quantidade de alternativas">Qt. Alt</span>
+                </th>
 
                 <td mat-cell *matCellDef="let question">
                   {{ question.choices?.length ?? 0 }}
@@ -68,10 +70,70 @@
 
               <!-- Quantidade de alternativas corretas -->
               <ng-container matColumnDef="CorrectChoicesCount">
-                <th mat-header-cell *matHeaderCellDef>C. Alt</th>
+                <th mat-header-cell *matHeaderCellDef>
+                  <span matTooltip="Alternativas corretas">C. Alt</span>
+                </th>
 
                 <td mat-cell *matCellDef="let question">
-                  {{ question?.choices?.length ?? 0 }}
+                  {{ correctChoicesCount(question) }}
+                </td>
+              </ng-container>
+
+              <!-- Publicação -->
+              <ng-container matColumnDef="Published">
+                <th mat-header-cell *matHeaderCellDef>
+                  <span matTooltip="Publicação" aria-label="Publicação" role="text">Publ.</span>
+                </th>
+
+                <td mat-cell *matCellDef="let question">
+                  @if (question.isPublished) {
+                    <mat-icon
+                      class="status-ok"
+                      role="img"
+                      aria-label="Publicada"
+                      matTooltip="Publicada"
+                    >
+                      public
+                    </mat-icon>
+                  } @else {
+                    <mat-icon
+                      class="status-pending"
+                      role="img"
+                      aria-label="Não publicada"
+                      matTooltip="Não publicada"
+                    >
+                      public_off
+                    </mat-icon>
+                  }
+                </td>
+              </ng-container>
+
+              <!-- Revisão -->
+              <ng-container matColumnDef="Reviewed">
+                <th mat-header-cell *matHeaderCellDef>
+                  <span matTooltip="Revisão" aria-label="Revisão" role="text">Rev.</span>
+                </th>
+
+                <td mat-cell *matCellDef="let question">
+                  @if (question.isReviewed) {
+                    <mat-icon
+                      class="status-ok"
+                      role="img"
+                      aria-label="Revisada"
+                      matTooltip="Revisada"
+                    >
+                      check_circle
+                    </mat-icon>
+                  } @else {
+                    <mat-icon
+                      class="status-pending"
+                      role="img"
+                      aria-label="Não revisada"
+                      matTooltip="Não revisada"
+                    >
+                      cancel
+                    </mat-icon>
+                  }
                 </td>
               </ng-container>
 
@@ -80,14 +142,14 @@
               <tr
                 mat-row
                 *matRowDef="let question; columns: questionDisplayedColumns"
-                [class.selected-row]="selectedQuestion?.questionId === question.id"
+                [class.selected-row]="selectedQuestion()?.questionId === question.questionId"
                 (click)="onQuestionRowClick(question)"
               ></tr>
 
               <!-- Loading -->
               <tr *matNoDataRow>
                 <td [attr.colspan]="questionDisplayedColumns.length" class="empty-table">
-                  @if (isLoading) {
+                  @if (isLoading()) {
                     Carregando questões...
                   } @else {
                     Nenhuma questão encontrada.
@@ -133,8 +195,8 @@
               <button
                 mat-icon-button
                 matTooltip="Editar Questão"
-                [disabled]="!selectedQuestion"
-                (click)="openQuestionEditorModal(selectedQuestion)"
+                [disabled]="!selectedQuestion()"
+                (click)="openQuestionEditorModal(selectedQuestion())"
               >
                 <mat-icon>edit</mat-icon>
               </button>
@@ -143,7 +205,7 @@
               <button
                 mat-icon-button
                 matTooltip="Remover Questão"
-                [disabled]="!selectedQuestion"
+                [disabled]="!selectedQuestion()"
                 (click)="deleteQuestion()"
               >
                 <mat-icon>delete</mat-icon>
@@ -154,7 +216,7 @@
                 mat-stroked-button
                 matTooltip="Revisar as questões do edital com IA"
                 [disabled]="!publicNotice"
-                (click)="openReviewDialog(selectedQuestion)"
+                (click)="openReviewDialog(selectedQuestion())"
               >
                 <mat-icon>auto_fix_high</mat-icon>
                 Revisar com IA
@@ -164,7 +226,7 @@
                 <!-- Republicar / reenviar ao IndexNow -->
                 <button
                   mat-stroked-button
-                  [matTooltip]="indexNowStatusLabel(selectedQuestion!)"
+                  [matTooltip]="indexNowStatusLabel(selectedQuestion()!)"
                   [disabled]="isResubmitting()"
                   (click)="resubmitToIndexNow()"
                 >
@@ -178,17 +240,17 @@
               <p class="indexnow-message" role="status">{{ indexNowMessage() }}</p>
             }
 
-            @if (!selectedQuestion) {
+            @if (selectedQuestion(); as question) {
+              @if (sourceNotice(); as notice) {
+                <p class="source-notice">{{ notice }}</p>
+              }
+              <app-question-render [question]="question" />
+            } @else {
               <div class="empty-content">
                 <mat-icon>quiz</mat-icon>
 
                 <span> Selecione uma questão para visualizar o conteúdo. </span>
               </div>
-            } @else {
-              @if (sourceNotice(); as notice) {
-                <p class="source-notice">{{ notice }}</p>
-              }
-              <app-question-render [question]="selectedQuestion" />
             }
           </div>
         </div>

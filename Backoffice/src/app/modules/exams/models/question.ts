@@ -23,6 +23,8 @@ export interface Question {
   answerKeyUrl: string;
   isNullified: boolean;
   isPublished: boolean;
+  /** Já revisada por uma pessoa; vale em todas as provas. Ausente equivale a não revisada. */
+  isReviewed?: boolean;
   indexNowStatus: IndexNowStatus | null;
   questionNumber: number;
   questionType: QuestionType;

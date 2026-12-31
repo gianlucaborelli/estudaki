@@ -24,6 +24,7 @@ describe('ApiErrorService', () => {
     ['question_review.item_already_decided', 'Este item já foi decidido por outra pessoa.'],
     ['question_review.not_awaiting_decision', 'Esta revisão não está aguardando decisão.'],
     ['question_review.item_not_found', 'Revisão ou item não encontrado.'],
+    ['exam.not_found', 'A prova não existe mais ou a questão não está nela.'],
     [
       'question_review.changes_mismatch',
       'As mudanças deste item mudaram. Recarregue a revisão e decida de novo.',

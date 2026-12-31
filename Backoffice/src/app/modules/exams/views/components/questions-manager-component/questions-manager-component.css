@@ -43,6 +43,27 @@
   width: 100%;
 }
 
+.questions-table .mat-mdc-header-cell,
+.questions-table .mat-mdc-cell {
+  padding: 0 0.5rem;
+}
+
+.questions-table .mat-mdc-header-cell {
+  white-space: nowrap;
+}
+
+.questions-table mat-icon {
+  display: block;
+}
+
+.questions-table .status-ok {
+  color: #2e7d32;
+}
+
+.questions-table .status-pending {
+  color: #c62828;
+}
+
 .questions-table tr.mat-mdc-row {
   cursor: pointer;
 }
