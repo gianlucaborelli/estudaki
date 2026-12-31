@@ -1,0 +1,12 @@
+@if (changed()) {
+  <div class="diff">
+    @for (line of lines(); track $index) {
+      <div class="line" [class]="line.kind">
+        <span class="sign">{{ signs[line.kind] }}</span
+        ><span class="text">{{ line.text }}</span>
+      </div>
+    }
+  </div>
+} @else {
+  <p>Sem diferenças no texto.</p>
+}

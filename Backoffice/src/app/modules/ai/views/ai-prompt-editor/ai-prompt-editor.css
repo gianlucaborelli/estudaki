@@ -1,0 +1,77 @@
+.ai-prompt-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+h1 {
+  margin: 0;
+}
+
+.back {
+  align-self: flex-start;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 16px;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.content,
+.preview {
+  box-sizing: border-box;
+  height: 60vh;
+  padding: 12px;
+  border: 1px solid var(--mat-sys-outline, #888);
+  border-radius: 8px;
+}
+
+.content {
+  width: 100%;
+  resize: vertical;
+  font-family: 'Roboto Mono', Consolas, monospace;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.preview {
+  overflow: auto;
+}
+
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 0.875rem;
+}
+
+.problem,
+.state-card.error {
+  color: var(--mat-sys-error, #b3261e);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.state-card {
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+}
+
+/* Mensagens de uma ação continuam visíveis com a página rolada. */
+.state-card[role] {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}

@@ -60,6 +60,14 @@ describe('ApiErrorService', () => {
     ['question.not_found', 'A questão não existe mais.'],
     ['public_notice.not_found', 'Edital não encontrado.'],
     ['ai_usage.invalid_period', 'Período inválido. Escolha até um ano.'],
+    ['ai_prompt.not_found', 'Prompt não encontrado.'],
+    ['ai_prompt.version_not_found', 'Esta versão não está no histórico do prompt.'],
+    ['ai_prompt.read_only', 'Este prompt não é mais usado pelo sistema e não pode ser alterado.'],
+    ['ai_prompt.already_current', 'Esta já é a versão em uso.'],
+    [
+      'ai_prompt.conflict',
+      'O prompt foi alterado por outra pessoa depois que você começou. Recarregue a versão nova; o seu texto continua no editor.',
+    ],
   ])('translates %s', (code, message) => {
     expect(service.message(problem(code))).toBe(message);
     expect(service.code(problem(code))).toBe(code);
@@ -72,6 +80,28 @@ describe('ApiErrorService', () => {
     expect(service.message(problem('question_review.invalid_classification', 422))).toContain(
       'classificação ficaria inválida',
     );
+  });
+
+  it.each([
+    ['content', 'Prompt content is required.', 'O texto do prompt não pode ficar vazio.'],
+    [
+      'content',
+      'Prompt content must be at most 50000 characters long.',
+      'O texto passa do limite de 50.000 caracteres.',
+    ],
+    [
+      'description',
+      'Prompt description must be at most 500 characters long.',
+      'A descrição passa do limite de 500 caracteres.',
+    ],
+    ['other', 'Something.', GENERIC_ERROR_MESSAGE],
+  ])('translates the validation of %s: %s', (field, title, message) => {
+    const error = new HttpErrorResponse({
+      status: 400,
+      error: { code: 'validation.failed', errors: { [field]: [title] } },
+    });
+
+    expect(service.message(error)).toBe(message);
   });
 
   it('falls back to the generic message and never shows the raw error', () => {

@@ -1,0 +1,41 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.diff {
+  max-height: 60vh;
+  overflow: auto;
+  border: 1px solid var(--mat-sys-outline-variant, #ccc);
+  border-radius: 8px;
+  font-family: 'Roboto Mono', Consolas, monospace;
+  font-size: 0.875rem;
+}
+
+.line {
+  display: flex;
+  min-height: 1.5em;
+  line-height: 1.5;
+}
+
+.sign {
+  flex: none;
+  width: 2ch;
+  padding-left: 1ch;
+  white-space: pre;
+}
+
+.text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.added {
+  background: #e6f4ea;
+  color: #0d5327;
+}
+
+.removed {
+  background: #fce8e6;
+  color: #8c1d18;
+}

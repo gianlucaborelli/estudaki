@@ -1,0 +1,79 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.modes {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.modes .selected {
+  background: var(--mat-sys-secondary-container, #e0e0e0);
+}
+
+.formatted {
+  overflow-wrap: anywhere;
+}
+
+.formatted p,
+.formatted li {
+  white-space: pre-line;
+  line-height: 1.5;
+}
+
+.formatted h1 {
+  font-size: 1.5rem;
+}
+
+.formatted h2 {
+  font-size: 1.25rem;
+}
+
+.formatted h3,
+.formatted h4,
+.formatted h5,
+.formatted h6 {
+  font-size: 1.05rem;
+}
+
+.formatted ul {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.formatted li {
+  display: flex;
+  gap: 8px;
+}
+
+.marker {
+  flex: none;
+  min-width: 1rem;
+}
+
+code,
+pre {
+  font-family: 'Roboto Mono', Consolas, monospace;
+  font-size: 0.875rem;
+}
+
+.formatted :not(pre) > code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--mat-sys-surface-container, #f0f0f0);
+}
+
+pre {
+  margin: 0 0 1rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.code {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--mat-sys-surface-container, #f0f0f0);
+}

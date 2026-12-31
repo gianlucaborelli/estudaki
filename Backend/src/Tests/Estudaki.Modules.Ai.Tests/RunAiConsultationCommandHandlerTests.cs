@@ -46,7 +46,7 @@ public class RunAiConsultationCommandHandlerTests
         Assert.Equal("gpt-test", consultation.Model);
         Assert.Equal(100, consultation.InputTokens);
         Assert.Equal(25, consultation.OutputTokens);
-        Assert.Equal(64, consultation.PromptHash!.Length);
+        Assert.Equal(PromptHash.Compute(PromptText), consultation.PromptHash);
         Assert.Equal("publicNotice:abc", consultation.Reference);
         Assert.Equal(AIPromptNames.ReviewQuestion, consultation.PromptName);
 

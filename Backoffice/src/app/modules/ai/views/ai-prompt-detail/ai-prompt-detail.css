@@ -1,0 +1,100 @@
+.ai-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.back {
+  align-self: flex-start;
+}
+
+.page-header,
+.version {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.page-header h1,
+.panel h2 {
+  margin: 0;
+}
+
+.page-header p {
+  margin: 4px 0 0;
+  color: var(--mat-sys-on-surface-variant, #666);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin: 0;
+}
+
+.facts dt,
+.secondary {
+  color: var(--mat-sys-on-surface-variant, #666);
+  font-size: 0.875rem;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.panel {
+  gap: 8px;
+  padding: 16px;
+}
+
+.panel h3 {
+  margin: 16px 0 0;
+}
+
+.panel ul {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.75;
+}
+
+.version {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--mat-sys-outline-variant, #ddd);
+}
+
+.version-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.badge {
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: var(--mat-sys-secondary-container, #e0e0e0);
+  font-size: 0.75rem;
+}
+
+.state-card {
+  padding: 16px;
+}
+
+.state-card.error {
+  color: var(--mat-sys-error, #b3261e);
+}
+
+/* Mensagens de uma ação continuam visíveis com a página rolada. */
+.state-card[role] {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}

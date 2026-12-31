@@ -39,6 +39,11 @@ public sealed class InMemoryAiConsultationRepository : IAiConsultationRepository
         UsageFilters.Add(filter);
         return Task.FromResult(UsageReport);
     }
+
+    public Dictionary<string, Dictionary<string, long>> CountsByHash { get; } = [];
+
+    public Task<IReadOnlyDictionary<string, long>> CountByPromptHashAsync(string promptName, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyDictionary<string, long>>(CountsByHash.GetValueOrDefault(promptName) ?? []);
 }
 
 public sealed class FakeAiService : IAIService

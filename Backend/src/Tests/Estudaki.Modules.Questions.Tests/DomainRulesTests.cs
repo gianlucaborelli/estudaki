@@ -1,4 +1,3 @@
-using Estudaki.Modules.Ai.Domain.Entities;
 using Estudaki.Modules.Questions.Domain.Entities;
 using Estudaki.Modules.Questions.Domain.Extensions;
 using Estudaki.Modules.Questions.Domain.ValueObjects;
@@ -42,40 +41,6 @@ public class DomainRulesTests
         question.ApplyReview(reviewed);
 
         Assert.Equal(expected, question.IsReviewed);
-    }
-
-    [Fact]
-    public void NewPromptIsActiveAndStampedWithCreationTime()
-    {
-        var prompt = new AIPrompt("review-question", "content", "description");
-
-        Assert.True(prompt.IsActive);
-        Assert.NotEqual(default, prompt.CreatedAt);
-        Assert.Null(prompt.UpdatedAt);
-    }
-
-    [Fact]
-    public void UpdatingPromptKeepsTheDescriptionWhenNoneIsGiven()
-    {
-        var prompt = new AIPrompt("review-question", "old", "description");
-
-        prompt.UpdateContent("new");
-
-        Assert.Equal("new", prompt.Content);
-        Assert.Equal("description", prompt.Description);
-        Assert.NotNull(prompt.UpdatedAt);
-    }
-
-    [Fact]
-    public void PromptCanBeDeactivatedAndActivated()
-    {
-        var prompt = new AIPrompt("review-question", "content");
-
-        prompt.Deactivate();
-        Assert.False(prompt.IsActive);
-
-        prompt.Activate();
-        Assert.True(prompt.IsActive);
     }
 
     [Fact]

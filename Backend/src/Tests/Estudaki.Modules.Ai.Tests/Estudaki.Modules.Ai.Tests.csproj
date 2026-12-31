@@ -24,6 +24,7 @@
     <ProjectReference Include="..\..\Modules\AI\Estudaki.Modules.Ai.Application\Estudaki.Modules.Ai.Application.csproj" />
     <ProjectReference Include="..\..\Modules\AI\Estudaki.Modules.Ai.Adapter\Estudaki.Modules.Ai.Adapter.csproj" />
     <ProjectReference Include="..\..\Modules\AI\Estudaki.Modules.Ai.WorkerService\Estudaki.Modules.Ai.WorkerService.csproj" />
+    <ProjectReference Include="..\..\Modules\AI\Estudaki.Modules.Ai.Infrastructure\Estudaki.Modules.Ai.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

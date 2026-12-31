@@ -36,6 +36,21 @@ const MESSAGES: Record<string, string> = {
   'question.not_found': 'A questão não existe mais.',
   'public_notice.not_found': 'Edital não encontrado.',
   'ai_usage.invalid_period': 'Período inválido. Escolha até um ano.',
+  'ai_prompt.not_found': 'Prompt não encontrado.',
+  'ai_prompt.version_not_found': 'Esta versão não está no histórico do prompt.',
+  'ai_prompt.read_only': 'Este prompt não é mais usado pelo sistema e não pode ser alterado.',
+  'ai_prompt.already_current': 'Esta já é a versão em uso.',
+  'ai_prompt.conflict':
+    'O prompt foi alterado por outra pessoa depois que você começou. Recarregue a versão nova; o seu texto continua no editor.',
+};
+
+/** Erros de `validation.failed` com tradução, pela mensagem fixa da API. */
+const VALIDATION_MESSAGES: Record<string, string> = {
+  'Prompt content is required.': 'O texto do prompt não pode ficar vazio.',
+  'Prompt content must be at most 50000 characters long.':
+    'O texto passa do limite de 50.000 caracteres.',
+  'Prompt description must be at most 500 characters long.':
+    'A descrição passa do limite de 500 caracteres.',
 };
 
 const REVIEW_ERRORS: Record<string, string> = {
@@ -64,8 +79,24 @@ export class ApiErrorService {
     if (code && MESSAGES[code]) {
       return MESSAGES[code];
     }
+    const validation = code === 'validation.failed' ? this.validationMessage(error) : null;
+    if (validation) {
+      return validation;
+    }
     console.error('Erro da API sem tradução', error);
     return GENERIC_ERROR_MESSAGE;
+  }
+
+  private validationMessage(error: unknown): string | null {
+    const errors: unknown = (error as HttpErrorResponse).error?.errors;
+    if (!errors || typeof errors !== 'object') {
+      return null;
+    }
+    const known = Object.values(errors)
+      .flat()
+      .map((message) => VALIDATION_MESSAGES[String(message)])
+      .filter(Boolean);
+    return known.length > 0 ? known.join(' ') : null;
   }
 
   /** Motivo de falha de uma revisão (campo `error`), em português. */

@@ -1,7 +1,5 @@
 using System.Diagnostics;
 using System.Reflection;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using Estudaki.Commons.Core.AI;
 using Estudaki.Commons.Core.AI.Consultations;
@@ -65,7 +63,7 @@ public sealed class RunAiConsultationCommandHandler(
             return;
         }
 
-        var promptHash = Sha256(prompt);
+        var promptHash = PromptHash.Compute(prompt);
         consultation.UsePrompt(promptHash);
 
         AIAgentResult<JsonElement> answer;
@@ -202,7 +200,4 @@ public sealed class RunAiConsultationCommandHandler(
             return JsonSerializer.SerializeToElement(input);
         }
     }
-
-    private static string Sha256(string text)
-        => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
 }

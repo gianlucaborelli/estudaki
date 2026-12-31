@@ -1,0 +1,46 @@
+.ai-prompts {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.page-header h1 {
+  margin: 0;
+}
+
+.page-header p {
+  margin: 4px 0 0;
+  color: var(--mat-sys-on-surface-variant, #666);
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+}
+
+td {
+  padding-block: 12px;
+  vertical-align: top;
+}
+
+.secondary,
+.warning {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+}
+
+.secondary {
+  color: var(--mat-sys-on-surface-variant, #666);
+}
+
+.warning,
+.state-card.error {
+  color: var(--mat-sys-error, #b3261e);
+}
+
+.state-card {
+  padding: 16px;
+}

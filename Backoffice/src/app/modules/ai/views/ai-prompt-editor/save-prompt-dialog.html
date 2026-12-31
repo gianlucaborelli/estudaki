@@ -1,0 +1,18 @@
+<h2 mat-dialog-title>Salvar prompt</h2>
+<mat-dialog-content>
+  <p>
+    @if (data.before === data.after) {
+      Só a descrição muda. A versão em uso continua a mesma.
+    } @else {
+      O texto novo passa a ser usado nas próximas consultas de IA. Confira o que muda em relação à
+      versão em uso{{ data.descriptionChanged ? '. A descrição também será atualizada' : '' }}.
+    }
+  </p>
+  @if (data.before !== data.after) {
+    <app-text-diff-view [before]="data.before" [after]="data.after" />
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" [mat-dialog-close]="false">Cancelar</button>
+  <button mat-flat-button type="button" [mat-dialog-close]="true">Confirmar</button>
+</mat-dialog-actions>

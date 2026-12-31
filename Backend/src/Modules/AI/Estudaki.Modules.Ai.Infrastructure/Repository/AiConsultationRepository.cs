@@ -45,6 +45,14 @@ public class AiConsultationRepository(AiDbContext context) : IAiConsultationRepo
     public Task<AiConsultation?> GetAsync(Guid id, CancellationToken cancellationToken = default)
         => context.Consultations.FirstOrDefaultAsync(consultation => consultation.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyDictionary<string, long>> CountByPromptHashAsync(
+        string promptName, CancellationToken cancellationToken = default)
+        => await context.Consultations.AsNoTracking()
+            .Where(consultation => consultation.PromptName == promptName && consultation.PromptHash != null)
+            .GroupBy(consultation => consultation.PromptHash!)
+            .Select(group => new { Hash = group.Key, Count = group.LongCount() })
+            .ToDictionaryAsync(group => group.Hash, group => group.Count, cancellationToken);
+
     public async Task<AiUsageReport> GetUsageAsync(AiUsageFilter filter, CancellationToken cancellationToken = default)
     {
         var period = context.Consultations.AsNoTracking()

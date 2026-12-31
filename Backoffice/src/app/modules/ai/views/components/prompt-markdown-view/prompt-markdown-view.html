@@ -1,0 +1,92 @@
+<div class="modes" role="group" aria-label="Modo de exibição do texto">
+  <button
+    mat-button
+    type="button"
+    [class.selected]="formatted()"
+    [attr.aria-pressed]="formatted()"
+    (click)="formatted.set(true)"
+  >
+    Formatado
+  </button>
+  <button
+    mat-button
+    type="button"
+    [class.selected]="!formatted()"
+    [attr.aria-pressed]="!formatted()"
+    (click)="formatted.set(false)"
+  >
+    Texto puro
+  </button>
+</div>
+
+@if (!formatted()) {
+  <pre class="plain">{{ text() }}</pre>
+} @else {
+  <div class="formatted">
+    @for (block of blocks(); track $index) {
+      @switch (block.kind) {
+        @case ('heading') {
+          @switch (block.level) {
+            @case (1) {
+              <h1><ng-container *ngTemplateOutlet="inlines; context: { $implicit: block }" /></h1>
+            }
+            @case (2) {
+              <h2><ng-container *ngTemplateOutlet="inlines; context: { $implicit: block }" /></h2>
+            }
+            @case (3) {
+              <h3><ng-container *ngTemplateOutlet="inlines; context: { $implicit: block }" /></h3>
+            }
+            @case (4) {
+              <h4><ng-container *ngTemplateOutlet="inlines; context: { $implicit: block }" /></h4>
+            }
+            @case (5) {
+              <h5><ng-container *ngTemplateOutlet="inlines; context: { $implicit: block }" /></h5>
+            }
+            @default {
+              <h6><ng-container *ngTemplateOutlet="inlines; context: { $implicit: block }" /></h6>
+            }
+          }
+        }
+        @case ('list') {
+          <ul>
+            @for (item of block.items; track $index) {
+              <li [style.margin-left.rem]="item.depth * 1.5">
+                <span class="marker" aria-hidden="true">{{
+                  item.number === null ? '•' : item.number + '.'
+                }}</span>
+                <span
+                  ><ng-container *ngTemplateOutlet="inlines; context: { $implicit: item }"
+                /></span>
+              </li>
+            }
+          </ul>
+        }
+        @case ('code') {
+          <pre class="code"><code>{{ block.text }}</code></pre>
+        }
+        @default {
+          <p><ng-container *ngTemplateOutlet="inlines; context: { $implicit: block }" /></p>
+        }
+      }
+    }
+  </div>
+}
+
+<ng-template #inlines let-owner>
+  @for (inline of owner.inlines; track $index) {
+    @switch (inline.kind) {
+      @case ('strong') {
+        <strong>{{ inline.text }}</strong>
+      }
+      @case ('em') {
+        <em>{{ inline.text }}</em>
+      }
+      @case ('code') {
+        <code>{{ inline.text }}</code>
+      }
+      @default {
+        <span>{{ inline.text }}</span>
+      }
+    }
+  }
+</ng-template>

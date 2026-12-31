@@ -21,4 +21,33 @@ public class AIRepository : MongoRepositoryBase<AIPrompt>, IAiRepository
         var result = await DbSet.FindAsync(filter);
         return await result.FirstOrDefaultAsync();
     }
+
+    public async Task<AIPrompt?> FindByNameAsync(string name, CancellationToken cancellationToken = default)
+    {
+        var result = await DbSet.FindAsync(Builders<AIPrompt>.Filter.Eq(x => x.Name, name), cancellationToken: cancellationToken);
+        return await result.FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public Task AddAsync(AIPrompt prompt, CancellationToken cancellationToken = default)
+        => DbSet.InsertOneAsync(prompt, cancellationToken: cancellationToken);
+
+    public async Task<bool> TryReplaceAsync(AIPrompt prompt, long expectedRevision, CancellationToken cancellationToken = default)
+    {
+        var result = await DbSet.ReplaceOneAsync(AtRevision(prompt.Id, expectedRevision), prompt, cancellationToken: cancellationToken);
+        return result.MatchedCount == 1;
+    }
+
+    /// <summary>
+    /// The prompt at a revision. Documents older than the versions (#42) have no <c>Revision</c>, and
+    /// MongoDB does not match a missing field with 0: revision 0 must accept both.
+    /// </summary>
+    public static FilterDefinition<AIPrompt> AtRevision(string id, long expectedRevision)
+    {
+        var filter = Builders<AIPrompt>.Filter;
+        var revision = filter.Eq(x => x.Revision, expectedRevision);
+        if (expectedRevision == 0)
+            revision = filter.Or(filter.Exists(x => x.Revision, false), revision);
+
+        return filter.And(filter.Eq(x => x.Id, id), revision);
+    }
 }
