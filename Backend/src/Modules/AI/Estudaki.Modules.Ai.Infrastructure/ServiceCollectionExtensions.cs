@@ -7,6 +7,7 @@ using Estudaki.Modules.Ai.Adapter.Configuration;
 using Estudaki.Modules.Ai.Adapter.Services;
 using Estudaki.Modules.Ai.Application.Consultations;
 using Estudaki.Modules.Ai.Application.Interfaces;
+using Estudaki.Modules.Ai.Application.Prompts;
 using Estudaki.Modules.Ai.Infrastructure.Data;
 using Estudaki.Modules.Ai.Infrastructure.Data.Mappings;
 using Estudaki.Modules.Ai.Infrastructure.Repository;
@@ -27,6 +28,8 @@ public static class ServiceCollectionExtensions
     {
         AiMongoMappings.RegisterMappings();
         services.AddScoped<IAiRepository, AIRepository>();
+        services.AddScoped<IAIPromptComplementOrderRepository, AIPromptComplementOrderRepository>();
+        services.AddScoped<AIPromptAssembler>();
         services.AddScoped<IAIService, OpenAIChatService>();
 
         services.Configure<AISettings>(configuration.GetSection(AISettings.SectionName));

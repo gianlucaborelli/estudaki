@@ -1,3 +1,4 @@
+using Estudaki.Commons.Core.AI.Consultations;
 using Estudaki.Modules.Ai.Application.Prompts;
 using Estudaki.Modules.Ai.Domain.Entities;
 using Estudaki.Modules.Ai.Tests.Fakes;
@@ -30,7 +31,7 @@ public class AIPromptHistoryTests
         => new GetAIPromptVersionQueryHandler(_prompts).HandleAsync(new GetAIPromptVersionQuery(name, hash));
 
     private Task<RevertAIPromptResult> Revert(string? hash, long? expectedRevision = 2, string name = Name)
-        => new RevertAIPromptCommandHandler(new RevertAIPromptCommandValidator(), _prompts, NullLogger<RevertAIPromptCommandHandler>.Instance)
+        => new RevertAIPromptCommandHandler(new RevertAIPromptCommandValidator(), _prompts, _consultations, NullLogger<RevertAIPromptCommandHandler>.Instance)
             .HandleAsync(new RevertAIPromptCommand(name, hash, expectedRevision, "caio@example.com"));
 
     [Fact]
@@ -131,5 +132,18 @@ public class AIPromptHistoryTests
         var error = await Assert.ThrowsAsync<ValidationException>(() => Revert(hash));
 
         Assert.Equal("hash", Assert.Single(error.Errors).PropertyName);
+    }
+
+    [Fact]
+    public async Task History_of_a_complement_counts_its_own_use()
+    {
+        var complement = AIPrompt.CreateComplement(
+            Name, AiConsultationType.QuestionReview, "BarExam", "OAB", "one", true, "ana@example.com", Now);
+        _prompts.Add(complement);
+        _consultations.CountsByHash[complement.Name] = new() { [One] = 99 };
+        _consultations.ComplementCountsByHash[complement.Name] = new() { [One] = 3 };
+
+        Assert.Equal(3, Assert.Single((await History(complement.Name))!.Versions).Consultations);
+        Assert.Equal("one", (await Version(One, complement.Name)).Version!.Content);
     }
 }

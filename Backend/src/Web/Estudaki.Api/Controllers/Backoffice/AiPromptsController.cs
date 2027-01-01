@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.RegularExpressions;
 using Estudaki.Api.Http;
 using Estudaki.Commons.Core.CQRS;
@@ -29,7 +28,7 @@ public sealed partial class AiPromptsController(
     [ProducesResponseType<AIPromptDetailDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Get(string name, CancellationToken cancellationToken)
     {
-        if (!NamePattern().IsMatch(name))
+        if (!AiPromptHttp.IsName(name))
             return InvalidName();
 
         var prompt = await queryDispatcher.DispatchAsync<GetAIPromptQuery, AIPromptDetailDto?>(
@@ -43,13 +42,13 @@ public sealed partial class AiPromptsController(
     public async Task<IActionResult> Save(
         string name, [FromBody] SaveAiPromptRequest request, CancellationToken cancellationToken)
     {
-        if (!NamePattern().IsMatch(name))
+        if (!AiPromptHttp.IsName(name))
             return InvalidName();
 
         try
         {
             var result = await commandDispatcher.DispatchAsync<SaveAIPromptCommand, SaveAIPromptResult>(
-                new SaveAIPromptCommand(name, request.Content, request.Description, request.ExpectedRevision, CurrentUser()),
+                new SaveAIPromptCommand(name, request.Content, request.Description, request.ExpectedRevision, this.CurrentUser()),
                 cancellationToken);
             return result.Error is null
                 ? Ok(new SaveAiPromptResponse(result.Outcome!, result.Prompt!))
@@ -66,7 +65,7 @@ public sealed partial class AiPromptsController(
     [ProducesResponseType<AIPromptHistoryDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Versions(string name, CancellationToken cancellationToken)
     {
-        if (!NamePattern().IsMatch(name))
+        if (!AiPromptHttp.IsName(name))
             return InvalidName();
 
         var history = await queryDispatcher.DispatchAsync<GetAIPromptHistoryQuery, AIPromptHistoryDto?>(
@@ -79,7 +78,7 @@ public sealed partial class AiPromptsController(
     [ProducesResponseType<AIPromptVersionDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Version(string name, string hash, CancellationToken cancellationToken)
     {
-        if (!NamePattern().IsMatch(name))
+        if (!AiPromptHttp.IsName(name))
             return InvalidName();
         if (!HashPattern().IsMatch(hash))
             return ApiProblem.Validation(HttpContext, "hash", "Version hash must be a lowercase SHA-256.");
@@ -95,13 +94,13 @@ public sealed partial class AiPromptsController(
     public async Task<IActionResult> Revert(
         string name, [FromBody] RevertAiPromptRequest request, CancellationToken cancellationToken)
     {
-        if (!NamePattern().IsMatch(name))
+        if (!AiPromptHttp.IsName(name))
             return InvalidName();
 
         try
         {
             var result = await commandDispatcher.DispatchAsync<RevertAIPromptCommand, RevertAIPromptResult>(
-                new RevertAIPromptCommand(name, request.Hash, request.ExpectedRevision, CurrentUser()), cancellationToken);
+                new RevertAIPromptCommand(name, request.Hash, request.ExpectedRevision, this.CurrentUser()), cancellationToken);
             return result.Error is null ? Ok(result.Prompt) : Problem(result.Error);
         }
         catch (ValidationException ex)
@@ -110,29 +109,9 @@ public sealed partial class AiPromptsController(
         }
     }
 
-    /// <summary>The history shows people, so the user name comes before the id.</summary>
-    private string CurrentUser()
-        => User.Identity?.Name ?? User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown";
+    private ObjectResult InvalidName() => AiPromptHttp.InvalidName(HttpContext);
 
-    private ObjectResult InvalidName()
-        => ApiProblem.Validation(HttpContext, "name", "Prompt names have up to 80 lowercase letters, digits and hyphens.");
-
-    private ObjectResult Problem(string error) => error switch
-    {
-        AIPromptErrors.NotFound => ApiProblem.Result(HttpContext, StatusCodes.Status404NotFound, error, "Prompt not found."),
-        AIPromptErrors.VersionNotFound => ApiProblem.Result(HttpContext, StatusCodes.Status404NotFound, error,
-            "The version is not in the history of the prompt."),
-        AIPromptErrors.ReadOnly => ApiProblem.Result(HttpContext, StatusCodes.Status409Conflict, error,
-            "The prompt is not used by the system and cannot be changed."),
-        AIPromptErrors.AlreadyCurrent => ApiProblem.Result(HttpContext, StatusCodes.Status409Conflict, error,
-            "The version is already in use."),
-        AIPromptErrors.Conflict => ApiProblem.Result(HttpContext, StatusCodes.Status409Conflict, error,
-            "The prompt changed since it was loaded."),
-        _ => throw new ArgumentOutOfRangeException(nameof(error), error, "Unknown prompt error.")
-    };
-
-    [GeneratedRegex(@"\A[a-z0-9-]{1,80}\z")]
-    private static partial Regex NamePattern();
+    private ObjectResult Problem(string error) => AiPromptHttp.Problem(HttpContext, error);
 
     [GeneratedRegex(@"\A[0-9a-f]{64}\z")]
     private static partial Regex HashPattern();

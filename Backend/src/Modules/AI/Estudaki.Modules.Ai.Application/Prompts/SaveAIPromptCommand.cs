@@ -21,20 +21,12 @@ public sealed class SaveAIPromptCommandValidator : AbstractValidator<SaveAIPromp
 {
     public SaveAIPromptCommandValidator()
     {
-        // The errors are answered by field: the names are the ones of the JSON body.
-        RuleFor(command => command.Content)
-            .Cascade(CascadeMode.Stop)
-            .NotEmpty().WithMessage("Prompt content is required.")
-            .MaximumLength(AIPrompt.MaxContentLength)
-            .WithMessage($"Prompt content must be at most {AIPrompt.MaxContentLength} characters long.")
-            .OverridePropertyName("content");
+        RuleFor(command => command.Content).PromptContent();
         RuleFor(command => command.Description)
             .MaximumLength(AIPrompt.MaxDescriptionLength)
             .WithMessage($"Prompt description must be at most {AIPrompt.MaxDescriptionLength} characters long.")
             .OverridePropertyName("description");
-        RuleFor(command => command.ExpectedRevision)
-            .Must(revision => revision >= 0).WithMessage("Expected revision is required and cannot be negative.")
-            .OverridePropertyName("expectedRevision");
+        RuleFor(command => command.ExpectedRevision).ExpectedRevision();
     }
 }
 

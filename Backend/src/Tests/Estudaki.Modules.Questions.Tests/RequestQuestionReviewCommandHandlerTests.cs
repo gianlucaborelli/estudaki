@@ -1,5 +1,6 @@
 using Estudaki.Modules.Questions.Application.Commands.Reviews.RequestQuestionReview;
 using Estudaki.Modules.Questions.Domain.Entities;
+using Estudaki.Modules.Questions.Domain.ValueObjects;
 using Estudaki.Modules.Questions.Tests.Fakes;
 using Microsoft.Extensions.Logging.Abstractions;
 using MongoDB.Bson;
@@ -11,7 +12,7 @@ public class RequestQuestionReviewCommandHandlerTests
     private readonly ReviewTestContext _context = new();
 
     private RequestQuestionReviewCommandHandler Handler() => new(
-        new RequestQuestionReviewCommandValidator(), _context.Questions, _context.Supports, _context.Notes, _context.Reviews,
+        new RequestQuestionReviewCommandValidator(), _context.PublicNotices, _context.Questions, _context.Supports, _context.Notes, _context.Reviews,
         _context.Requester, _context.Progress, NullLogger<RequestQuestionReviewCommandHandler>.Instance);
 
     private Task<RequestQuestionReviewResult> Request(Question question)
@@ -102,5 +103,32 @@ public class RequestQuestionReviewCommandHandlerTests
         var result = await Handler().HandleAsync(new RequestQuestionReviewCommand(ObjectId.GenerateNewId().ToString(), "user-1"));
 
         Assert.Equal(RequestQuestionReviewError.QuestionNotFound, result.Error);
+    }
+
+    // ---- Exam category (#49) ----
+
+    [Fact]
+    public async Task The_category_of_the_public_notice_goes_to_the_AI()
+    {
+        var notice = _context.AddPublicNotice();
+        notice.ExamCategory = ExamCategories.BarExam;
+        var question = _context.AddQuestion(notice, q => q.Exams.Add(new QuestionExam { PublicNoticeId = notice.Id, ExamId = "other-booklet" }));
+
+        await Request(question);
+
+        Assert.Equal("BarExam", Assert.Single(_context.Requester.Requests).Category);
+    }
+
+    [Fact]
+    public async Task Without_the_public_notice_the_review_is_requested_without_a_category()
+    {
+        var notice = _context.AddPublicNotice();
+        var question = _context.AddQuestion(notice);
+        _context.PublicNotices.Items.Clear();
+
+        var result = await Request(question);
+
+        Assert.Equal("Pending", result.Status);
+        Assert.Null(Assert.Single(_context.Requester.Requests).Category);
     }
 }

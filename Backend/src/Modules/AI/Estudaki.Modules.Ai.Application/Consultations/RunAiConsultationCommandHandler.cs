@@ -6,6 +6,7 @@ using Estudaki.Commons.Core.AI.Consultations;
 using Estudaki.Commons.Core.CQRS;
 using Estudaki.Commons.Storage.Json;
 using Estudaki.Modules.Ai.Application.Interfaces;
+using Estudaki.Modules.Ai.Application.Prompts;
 using Estudaki.Modules.Ai.Domain.Entities;
 using FluentValidation;
 using Microsoft.Extensions.Logging;
@@ -17,7 +18,8 @@ namespace Estudaki.Modules.Ai.Application.Consultations;
 /// <list type="number">
 /// <item>inserts it as <c>Processing</c>; a redelivery finds the row and only republishes
 /// (<c>Completed</c>), does nothing (<c>Failed</c>) or resumes (<c>Processing</c>);</item>
-/// <item>reads the prompt and hashes it;</item>
+/// <item>assembles the default prompt and the complements of the category, and records them before the
+/// call, so that a complement in use cannot be deleted (#49);</item>
 /// <item>calls the provider, stores the full record in the bucket and only then completes the row;</item>
 /// <item>publishes <see cref="AiConsultationCompleted"/>.</item>
 /// </list>
@@ -28,6 +30,7 @@ namespace Estudaki.Modules.Ai.Application.Consultations;
 public sealed class RunAiConsultationCommandHandler(
     IValidator<RunAiConsultationCommand> validator,
     IAiConsultationRepository repository,
+    AIPromptAssembler assembler,
     IAIService aiService,
     IJsonStorage storage,
     IAiConsultationEventPublisher publisher,
@@ -55,7 +58,7 @@ public sealed class RunAiConsultationCommandHandler(
             "Running AI consultation {ConsultationId} ({ConsultationType}), attempt {Attempt}.",
             consultation.Id, consultation.Type, consultation.Attempts);
 
-        var prompt = await aiService.GetPromptOrDefaultAsync(promptName, cancellationToken);
+        var prompt = await assembler.AssembleAsync(command.Type, command.Category, cancellationToken);
         if (prompt is null)
         {
             await FailAsync(consultation, AiConsultationErrors.PromptNotFound,
@@ -63,13 +66,17 @@ public sealed class RunAiConsultationCommandHandler(
             return;
         }
 
-        var promptHash = PromptHash.Compute(prompt);
-        consultation.UsePrompt(promptHash);
+        consultation.UsePrompt(prompt.DefaultHash,
+            [.. prompt.Complements.Select(complement => new UsedComplement(complement.Name, complement.Title, complement.Hash))]);
+        await repository.UpdateAsync(consultation, cancellationToken);
+        if (prompt.Complements.Count > 0)
+            logger.LogInformation("AI consultation {ConsultationId} uses {ComplementCount} complements of {Category}: {ComplementNames}.",
+                consultation.Id, prompt.Complements.Count, command.Category, prompt.Complements.Select(complement => complement.Name));
 
         AIAgentResult<JsonElement> answer;
         try
         {
-            answer = await RunAsync(AiConsultationPrompts.OutputType(command.Type), prompt, command.Input, cancellationToken);
+            answer = await RunAsync(AiConsultationPrompts.OutputType(command.Type), prompt.Instructions, command.Input, cancellationToken);
         }
         catch (AIResponseFormatException ex)
         {
@@ -92,8 +99,15 @@ public sealed class RunAiConsultationCommandHandler(
             Type = consultation.Type,
             Reference = consultation.Reference,
             PromptName = promptName,
-            PromptHash = promptHash,
-            PromptText = prompt,
+            PromptHash = prompt.DefaultHash,
+            PromptText = prompt.DefaultText,
+            Instructions = prompt.Complements.Count > 0 ? prompt.Instructions : null,
+            Complements = [.. prompt.Complements.Select(complement => new AiConsultationRecordComplement
+            {
+                PromptName = complement.Name,
+                Title = complement.Title,
+                PromptHash = complement.Hash
+            })],
             Model = answer.ModelId,
             Input = ParseInput(command.Input),
             RawResponse = answer.RawText,

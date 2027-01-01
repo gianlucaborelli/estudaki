@@ -12,6 +12,8 @@ public class AiDbContext(DbContextOptions<AiDbContext> options) : EfContext(opti
 
     public DbSet<AiConsultation> Consultations => Set<AiConsultation>();
 
+    public DbSet<AiConsultationComplement> ConsultationComplements => Set<AiConsultationComplement>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
@@ -44,11 +46,29 @@ public class AiDbContext(DbContextOptions<AiDbContext> options) : EfContext(opti
             entity.Property(consultation => consultation.StartedAt).HasColumnType("timestamp with time zone");
             entity.Property(consultation => consultation.CompletedAt).HasColumnType("timestamp with time zone");
             entity.Ignore(consultation => consultation.IsFinal);
+            entity.HasMany(consultation => consultation.Complements)
+                .WithOne()
+                .HasForeignKey(complement => complement.ConsultationId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.Navigation(consultation => consultation.Complements).UsePropertyAccessMode(PropertyAccessMode.Field);
 
             entity.HasIndex(consultation => consultation.Reference)
                 .HasDatabaseName("IX_Consultations_Reference");
             entity.HasIndex(consultation => new { consultation.RequestedAt, consultation.Model })
                 .HasDatabaseName("IX_Consultations_RequestedAt_Model");
+        });
+
+        modelBuilder.Entity<AiConsultationComplement>(entity =>
+        {
+            entity.ToTable("ConsultationComplements");
+            entity.HasKey(complement => new { complement.ConsultationId, complement.Position });
+            entity.Property(complement => complement.Position).ValueGeneratedNever();
+            entity.Property(complement => complement.PromptName).HasMaxLength(80).IsRequired();
+            entity.Property(complement => complement.Title).HasMaxLength(AIPromptComplement.MaxTitleLength).IsRequired();
+            entity.Property(complement => complement.PromptHash).HasColumnType("char(64)").IsRequired();
+
+            entity.HasIndex(complement => new { complement.PromptName, complement.PromptHash })
+                .HasDatabaseName("IX_ConsultationComplements_PromptName_PromptHash");
         });
     }
 }

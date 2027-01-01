@@ -42,6 +42,11 @@ public sealed class AiConsultation
     public DateTime? CompletedAt { get; private set; }
     public long? DurationMs { get; private set; }
 
+    /// <summary>Complementary prompts of the last attempt, in the order sent (#49).</summary>
+    public IReadOnlyList<AiConsultationComplement> Complements => _complements;
+
+    private readonly List<AiConsultationComplement> _complements = [];
+
     private AiConsultation()
     {
     }
@@ -81,11 +86,24 @@ public sealed class AiConsultation
         Attempts++;
     }
 
-    /// <summary>Hash (SHA-256, hex) of the prompt text used in this attempt.</summary>
-    public void UsePrompt(string promptHash)
+    /// <summary>
+    /// Prompts used in this attempt: the hash (SHA-256, hex) of the default text and the complements,
+    /// which replace the ones of a previous attempt.
+    /// </summary>
+    public void UsePrompt(string promptHash, IReadOnlyList<UsedComplement> complements)
     {
         EnsureProcessing(nameof(UsePrompt));
         PromptHash = promptHash;
+
+        // Positions are part of the key: the existing rows are updated instead of being exchanged.
+        if (_complements.Count > complements.Count)
+            _complements.RemoveRange(complements.Count, _complements.Count - complements.Count);
+        for (var index = 0; index < complements.Count; index++)
+        {
+            if (index == _complements.Count)
+                _complements.Add(new AiConsultationComplement(Id, index + 1));
+            _complements[index].Set(complements[index]);
+        }
     }
 
     public void Complete(string? model, long? inputTokens, long? outputTokens, long durationMs, DateTime now)

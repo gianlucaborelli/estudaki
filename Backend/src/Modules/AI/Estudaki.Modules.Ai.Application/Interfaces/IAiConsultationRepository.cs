@@ -20,4 +20,7 @@ public interface IAiConsultationRepository
 
     /// <summary>Consultations (any status) of a prompt, by the hash of the text they used.</summary>
     Task<IReadOnlyDictionary<string, long>> CountByPromptHashAsync(string promptName, CancellationToken cancellationToken = default);
+
+    /// <summary>Consultations (any status) that used a complement (#49), by the hash of its text.</summary>
+    Task<IReadOnlyDictionary<string, long>> CountComplementByPromptHashAsync(string promptName, CancellationToken cancellationToken = default);
 }

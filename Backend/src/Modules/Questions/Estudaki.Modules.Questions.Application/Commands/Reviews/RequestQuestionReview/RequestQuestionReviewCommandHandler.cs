@@ -15,6 +15,7 @@ namespace Estudaki.Modules.Questions.Application.Commands.Reviews.RequestQuestio
 /// </summary>
 public sealed class RequestQuestionReviewCommandHandler(
     IValidator<RequestQuestionReviewCommand> validator,
+    IPublicNoticeRepository publicNotices,
     IQuestionRepository questions,
     IQuestionSupportRepository supports,
     IQuestionReviewNoteRepository notes,
@@ -39,7 +40,9 @@ public sealed class RequestQuestionReviewCommandHandler(
         if (latest.Any(review => review.IsInProgress))
             return RequestQuestionReviewResult.Fail(RequestQuestionReviewError.AlreadyInProgress);
 
+        // All the exams of a question are booklets of the same public notice.
         var publicNoticeId = question.Exams.FirstOrDefault()?.PublicNoticeId ?? string.Empty;
+        var publicNotice = await publicNotices.GetById(publicNoticeId);
         var review = QuestionReviewRequest.Create(question.Id, publicNoticeId, command.RequestedBy, DateTime.UtcNow);
         var inserted = await reviews.AddPendingAsync([review], cancellationToken);
         if (inserted.Count == 0)
@@ -51,7 +54,7 @@ public sealed class RequestQuestionReviewCommandHandler(
         var input = JsonSerializer.Serialize(ReviewQuestionInputMapper.Map(question, questionSupports, reviewNotes), WebOptions);
         try
         {
-            await requester.RequestAsync(QuestionReviewProgressService.Request(review, input), cancellationToken);
+            await requester.RequestAsync(QuestionReviewProgressService.Request(review, input, publicNotice?.ExamCategory), cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

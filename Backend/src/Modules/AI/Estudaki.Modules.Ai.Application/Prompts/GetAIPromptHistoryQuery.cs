@@ -30,7 +30,9 @@ public sealed class GetAIPromptHistoryQueryHandler(IAiRepository prompts, IAiCon
         if (prompt is null && !AiConsultationPrompts.IsKnown(query.Name))
             return null;
 
-        var counts = await consultations.CountByPromptHashAsync(query.Name, cancellationToken);
+        var counts = prompt?.Complement is null
+            ? await consultations.CountByPromptHashAsync(query.Name, cancellationToken)
+            : await consultations.CountComplementByPromptHashAsync(query.Name, cancellationToken);
         var currentHash = prompt?.EffectiveCurrentHash;
         var versions = prompt?.History ?? [];
         var known = versions.Select(version => version.Hash).ToHashSet();

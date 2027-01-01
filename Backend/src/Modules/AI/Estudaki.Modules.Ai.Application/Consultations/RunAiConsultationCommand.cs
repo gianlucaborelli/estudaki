@@ -11,12 +11,18 @@ public sealed record RunAiConsultationCommand(
     string Input,
     string? Reference,
     string RequestedBy,
-    DateTime RequestedAt) : ICommand
+    DateTime RequestedAt,
+    string? Category = null) : ICommand
 {
     public static RunAiConsultationCommand From(AiConsultationRequested request) => new(
-        request.ConsultationId, request.Type, request.Input, request.Reference, request.RequestedBy, request.RequestedAt);
+        request.ConsultationId, request.Type, request.Input, request.Reference, request.RequestedBy, request.RequestedAt,
+        request.Category);
 }
 
+/// <remarks>
+/// <c>Category</c> is not validated: an unknown one only means that there are no complements, and refusing
+/// it here would leave the caller waiting until the request expires (#49, research R4).
+/// </remarks>
 public sealed class RunAiConsultationCommandValidator : AbstractValidator<RunAiConsultationCommand>
 {
     public RunAiConsultationCommandValidator()

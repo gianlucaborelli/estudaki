@@ -1,5 +1,4 @@
 using Estudaki.Commons.Core.AI;
-using Estudaki.Modules.Ai.Application.Interfaces;
 using Microsoft.Extensions.AI;
 
 namespace Estudaki.Modules.Ai.Adapter.Services;
@@ -15,12 +14,10 @@ namespace Estudaki.Modules.Ai.Adapter.Services;
 public class OpenAIChatService : IAIService
 {
     private readonly IChatClient _chatClient;
-    private readonly IAiRepository _promptRepository;
 
-    public OpenAIChatService(IChatClient chatClient, IAiRepository promptRepository)
+    public OpenAIChatService(IChatClient chatClient)
     {
         _chatClient = chatClient;
-        _promptRepository = promptRepository;
     }
 
     public async Task<AIChatResponse> AskAsync(string prompt, CancellationToken cancellationToken = default)
@@ -109,14 +106,4 @@ public class OpenAIChatService : IAIService
         AIChatRole.User => ChatRole.User,
         _ => ChatRole.User
     };
-
-    public async Task<string> GetPromptAsync(string promptName, CancellationToken cancellationToken = default)
-        => await GetPromptOrDefaultAsync(promptName, cancellationToken)
-           ?? throw new InvalidOperationException($"Prompt '{promptName}' not found.");
-
-    public async Task<string?> GetPromptOrDefaultAsync(string promptName, CancellationToken cancellationToken = default)
-    {
-        var prompt = await _promptRepository.GetByNameAsync(promptName);
-        return prompt?.Content;
-    }
 }

@@ -13,19 +13,6 @@ public interface IAIService
     Task<AIChatResponse> AskAsync(string prompt, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtém o conteúdo de um prompt previamente armazenado no repositório de prompts.
-    /// </summary>
-    /// <param name="promptName">Nome do prompt a ser obtido.</param>
-    /// <param name="cancellationToken">Token de cancelamento.</param>
-    /// <returns>Conteúdo do prompt.</returns>
-    Task<string> GetPromptAsync(string promptName, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Obtém o conteúdo de um prompt ativo, ou <c>null</c> quando ele não está cadastrado.
-    /// </summary>
-    Task<string?> GetPromptOrDefaultAsync(string promptName, CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Envia um histórico de mensagens para a IA, permitindo manter contexto de conversação.
     /// </summary>
     Task<AIChatResponse> ChatAsync(IEnumerable<AIChatMessage> messages, CancellationToken cancellationToken = default);

@@ -95,13 +95,17 @@ public sealed class QuestionReviewProgressService(
     public Task NotifyAsync(QuestionReviewRequest changed, CancellationToken cancellationToken = default)
         => NotifyAsync([changed], cancellationToken);
 
-    /// <summary>The message that asks the AI module to review the question.</summary>
-    public static AiConsultationRequested Request(QuestionReviewRequest review, string input) => new()
+    /// <summary>
+    /// The message that asks the AI module to review the question. The category of the public notice
+    /// selects the complementary prompts (#49); without it only the default prompt is used.
+    /// </summary>
+    public static AiConsultationRequested Request(QuestionReviewRequest review, string input, string? category) => new()
     {
         ConsultationId = review.Id,
         Type = review.Type,
         Input = input,
         Reference = Reference(review.PublicNoticeId),
+        Category = category,
         RequestedBy = review.RequestedBy,
         RequestedAt = review.RequestedAt
     };

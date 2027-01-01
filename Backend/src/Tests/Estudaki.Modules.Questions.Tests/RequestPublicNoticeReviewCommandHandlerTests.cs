@@ -155,4 +155,17 @@ public class RequestPublicNoticeReviewCommandHandlerTests
         await Assert.ThrowsAsync<ValidationException>(() =>
             Handler().HandleAsync(new RequestPublicNoticeReviewCommand("not-an-id", "user-1", false)));
     }
+
+    [Fact]
+    public async Task Every_request_has_the_category_of_the_public_notice()
+    {
+        var notice = _context.AddPublicNotice();
+        notice.ExamCategory = "BarExam";
+        _context.AddQuestion(notice);
+        _context.AddQuestion(notice);
+
+        await Request(notice);
+
+        Assert.Equal(["BarExam", "BarExam"], _context.Requester.Requests.Select(request => request.Category));
+    }
 }

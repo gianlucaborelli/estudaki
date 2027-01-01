@@ -1,4 +1,6 @@
+using Estudaki.Commons.Core.AI.Consultations;
 using Estudaki.Modules.Ai.Application.Prompts;
+using Estudaki.Modules.Ai.Application.Prompts.Complements;
 using Estudaki.Modules.Ai.Domain.Entities;
 using Estudaki.Modules.Ai.Tests.Fakes;
 
@@ -8,10 +10,11 @@ public class AIPromptQueriesTests
 {
     private static readonly DateTime Now = new(2026, 12, 30, 10, 0, 0, DateTimeKind.Utc);
     private readonly FakePromptRepository _prompts = new();
+    private readonly InMemoryAiConsultationRepository _consultations = new();
 
     private Task<IReadOnlyList<AIPromptSummaryDto>> List() => new GetAIPromptsQueryHandler(_prompts).HandleAsync(new GetAIPromptsQuery());
 
-    private Task<AIPromptDetailDto?> Get(string name) => new GetAIPromptQueryHandler(_prompts).HandleAsync(new GetAIPromptQuery(name));
+    private Task<AIPromptDetailDto?> Get(string name) => new GetAIPromptQueryHandler(_prompts, _consultations).HandleAsync(new GetAIPromptQuery(name));
 
     [Fact]
     public async Task Prompt_used_by_the_code_is_listed_even_when_not_registered()
@@ -86,4 +89,41 @@ public class AIPromptQueriesTests
 
     [Fact]
     public async Task Unknown_name_has_no_detail() => Assert.Null(await Get("nothing"));
+
+    // ---- Complements (#49) ----
+
+    private AIPrompt AddComplement(bool active = true)
+    {
+        var complement = AIPrompt.CreateComplement(
+            "review-question", AiConsultationType.QuestionReview, "BarExam", "OAB", "areas", active, "ana@example.com", Now);
+        _prompts.Add(complement);
+        return complement;
+    }
+
+    [Fact]
+    public async Task Complements_are_not_in_the_list()
+    {
+        AddComplement();
+
+        Assert.Equal("review-question", Assert.Single(await List()).Name);
+    }
+
+    [Theory]
+    [InlineData(true, "InUse")]
+    [InlineData(false, "Inactive")]
+    public async Task Detail_of_a_complement_says_where_it_applies(bool active, string status)
+    {
+        var complement = AddComplement(active);
+
+        var detail = (await Get(complement.Name))!;
+
+        Assert.Equal((status, true, "areas", "QuestionReview"), (detail.Status, detail.Editable, detail.Content, detail.ConsultationType));
+        Assert.Equal(new AIPromptComplementInfoDto("review-question", "BarExam", "OAB", true), detail.Complement);
+
+        _consultations.ComplementCountsByHash[complement.Name] = new() { ["any"] = 1 };
+        Assert.False((await Get(complement.Name))!.Complement!.CanDelete);
+    }
+
+    [Fact]
+    public async Task Default_prompts_have_no_complement_data() => Assert.Null((await Get("review-question"))!.Complement);
 }

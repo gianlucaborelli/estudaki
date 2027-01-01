@@ -1,6 +1,5 @@
 using Estudaki.Commons.Core.AI;
 using Estudaki.Modules.Ai.Adapter.Services;
-using Estudaki.Modules.Ai.Domain.Entities;
 using Estudaki.Modules.Ai.Tests.Fakes;
 
 namespace Estudaki.Modules.Ai.Tests;
@@ -14,12 +13,11 @@ public class OpenAIChatServiceTests
     }
 
     private readonly FakeChatClient _client = new();
-    private readonly FakePromptRepository _prompts = new();
     private readonly OpenAIChatService _service;
 
     public OpenAIChatServiceTests()
     {
-        _service = new OpenAIChatService(_client, _prompts);
+        _service = new OpenAIChatService(_client);
     }
 
     [Fact]
@@ -69,14 +67,5 @@ public class OpenAIChatServiceTests
         var result = await _service.RunAgentAsync<Answer>("instructions");
 
         Assert.Equal("fine", result.Summary);
-    }
-
-    [Fact]
-    public async Task GetPromptOrDefault_returns_null_when_the_prompt_does_not_exist()
-    {
-        _prompts.Add(new AIPrompt("other", "text"));
-
-        Assert.Null(await _service.GetPromptOrDefaultAsync("review-question"));
-        Assert.Equal("text", await _service.GetPromptOrDefaultAsync("other"));
     }
 }

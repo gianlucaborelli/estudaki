@@ -1,4 +1,5 @@
-﻿using Estudaki.Commons.Core.Data;
+﻿using Estudaki.Commons.Core.AI.Consultations;
+using Estudaki.Commons.Core.Data;
 using Estudaki.Commons.Core.Models;
 
 namespace Estudaki.Modules.Ai.Domain.Entities;
@@ -11,6 +12,9 @@ public enum AIPromptSaveOutcome
     /// <summary>The text was equal to an old version, which is in use again.</summary>
     Reused,
     DescriptionUpdated,
+
+    /// <summary>Only the title of a complement changed (#49).</summary>
+    TitleUpdated,
     Unchanged,
 
     /// <summary>An inactive prompt is in use again with the same version.</summary>
@@ -28,6 +32,10 @@ public enum AIPromptRevertOutcome
 /// Prompt with immutable versions, identified by the hash of the text (#42). <see cref="Content"/> is
 /// always the text in use, the one the consultations read. Documents registered before the versions
 /// have no history: their text is shown as the first version and stored as such on the first write.
+/// <para>
+/// With a <see cref="Complement"/> it is a complementary prompt of a category (#49): same versions, but
+/// only <see cref="SetActive"/> changes whether it is active.
+/// </para>
 /// </summary>
 [CollectionName("ai_prompts")]
 public sealed class AIPrompt : Entity
@@ -52,6 +60,9 @@ public sealed class AIPrompt : Entity
 
     public IReadOnlyList<AIPromptVersion> Versions { get; private set; } = [];
     public IReadOnlyList<AIPromptChange> Changes { get; private set; } = [];
+
+    /// <summary>Null in a default prompt.</summary>
+    public AIPromptComplement? Complement { get; private set; }
 
     private AIPrompt() { }
 
@@ -89,39 +100,83 @@ public sealed class AIPrompt : Entity
         return prompt;
     }
 
+    /// <summary>Registers a complement of a default prompt. Its name is generated: the title can change.</summary>
+    public static AIPrompt CreateComplement(string defaultName, AiConsultationType type, string category, string title,
+        string text, bool active, string by, DateTime now)
+    {
+        Validate(text, null);
+
+        var prompt = new AIPrompt
+        {
+            Name = $"{defaultName}-{Guid.NewGuid():N}",
+            Complement = AIPromptComplement.Create(type, category, title),
+            IsActive = active,
+            CreatedAt = now
+        };
+        prompt.AddVersion(NormalizeLineBreaks(text), null, by, now);
+        prompt.Touch(now);
+        return prompt;
+    }
+
     /// <summary>
     /// Saves the text and the description. A text that differs from the one in use becomes the version
     /// in use; every write also activates the prompt.
     /// </summary>
     public AIPromptSaveOutcome Save(string text, string? description, string by, DateTime now)
     {
+        if (Complement is not null)
+            throw new InvalidOperationException($"Prompt {Name} is a complement.");
         Validate(text, description);
 
-        // The text in use is recognized before normalizing: a legacy text keeps its line breaks (and its hash).
-        var current = EffectiveCurrentHash;
-        if (PromptHash.Compute(text) != current)
-            text = NormalizeLineBreaks(text);
-        var hash = PromptHash.Compute(text);
-
-        AIPromptSaveOutcome outcome;
-        if (hash != current)
-            outcome = History.Any(version => version.Hash == hash) ? AIPromptSaveOutcome.Reused : AIPromptSaveOutcome.Created;
-        else if (!IsActive)
-            outcome = AIPromptSaveOutcome.Reactivated;
-        else if (Blank(description) != Blank(Description))
-            outcome = AIPromptSaveOutcome.DescriptionUpdated;
-        else
-            return AIPromptSaveOutcome.Unchanged;
+        var outcome = ChangeText(text, by, now);
+        if (outcome == AIPromptSaveOutcome.Unchanged)
+        {
+            if (!IsActive)
+                outcome = AIPromptSaveOutcome.Reactivated;
+            else if (Blank(description) != Blank(Description))
+                outcome = AIPromptSaveOutcome.DescriptionUpdated;
+            else
+                return outcome;
+        }
 
         StoreHistoryStart();
-        if (outcome == AIPromptSaveOutcome.Created)
-            AddVersion(text, current, by, now);
-        else if (outcome == AIPromptSaveOutcome.Reused)
-            Use(hash, AIPromptChangeReason.ReusedText, by, now);
-
         Description = Blank(description);
         Touch(now);
         return outcome;
+    }
+
+    /// <summary>Saves the title and the text of a complement, without changing whether it is active.</summary>
+    public AIPromptSaveOutcome SaveComplement(string title, string text, string by, DateTime now)
+    {
+        var complement = RequireComplement().WithTitle(title);
+        Validate(text, null);
+
+        var outcome = ChangeText(text, by, now);
+        if (outcome == AIPromptSaveOutcome.Unchanged)
+        {
+            if (complement.Title == Complement!.Title)
+                return outcome;
+            outcome = AIPromptSaveOutcome.TitleUpdated;
+        }
+
+        Complement = complement;
+        Touch(now);
+        return outcome;
+    }
+
+    /// <summary>
+    /// Turns a complement on or off, without a version nor a change of the version in use. Returns false
+    /// when it already was like that.
+    /// </summary>
+    public bool SetActive(bool active, DateTime now)
+    {
+        RequireComplement();
+        if (IsActive == active)
+            return false;
+
+        IsActive = active;
+        Touch(now);
+        return true;
     }
 
     /// <summary>Puts an old version back in use. Nothing is removed from the history.</summary>
@@ -144,6 +199,31 @@ public sealed class AIPrompt : Entity
 
     private AIPromptChange StartChange() => AIPromptChange.Create(
         null, EffectiveCurrentHash, AIPromptChangeReason.HistoryStart, UpdatedAt ?? CreatedAt, null);
+
+    private AIPromptComplement RequireComplement()
+        => Complement ?? throw new InvalidOperationException($"Prompt {Name} is not a complement.");
+
+    /// <summary>Puts the text in use: <c>Created</c>, <c>Reused</c> or <c>Unchanged</c>.</summary>
+    private AIPromptSaveOutcome ChangeText(string text, string by, DateTime now)
+    {
+        // The text in use is recognized before normalizing: a legacy text keeps its line breaks (and its hash).
+        var current = EffectiveCurrentHash;
+        if (PromptHash.Compute(text) != current)
+            text = NormalizeLineBreaks(text);
+        var hash = PromptHash.Compute(text);
+        if (hash == current)
+            return AIPromptSaveOutcome.Unchanged;
+
+        StoreHistoryStart();
+        if (Versions.Any(version => version.Hash == hash))
+        {
+            Use(hash, AIPromptChangeReason.ReusedText, by, now);
+            return AIPromptSaveOutcome.Reused;
+        }
+
+        AddVersion(text, current, by, now);
+        return AIPromptSaveOutcome.Created;
+    }
 
     private void StoreHistoryStart()
     {
@@ -173,7 +253,8 @@ public sealed class AIPrompt : Entity
 
     private void Touch(DateTime now)
     {
-        IsActive = true;
+        if (Complement is null)
+            IsActive = true;
         UpdatedAt = now;
         Revision++;
     }

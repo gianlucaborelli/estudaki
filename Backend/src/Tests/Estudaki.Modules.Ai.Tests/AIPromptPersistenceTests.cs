@@ -1,3 +1,4 @@
+using Estudaki.Commons.Core.AI.Consultations;
 using Estudaki.Modules.Ai.Domain.Entities;
 using Estudaki.Modules.Ai.Infrastructure.Data.Mappings;
 using Estudaki.Modules.Ai.Infrastructure.Repository;
@@ -93,5 +94,61 @@ public class AIPromptPersistenceTests
         // A prompt read back keeps accepting versions.
         read.Save("third", null, "ana@example.com", Now.AddHours(2));
         Assert.Equal(3, read.Versions.Count);
+    }
+
+    // ---- Complements (#49) ----
+
+    private static BsonDocument Render<T>(FilterDefinition<T> filter)
+    {
+        var registry = BsonSerializer.SerializerRegistry;
+        return filter.Render(new RenderArgs<T>(registry.GetSerializer<T>(), registry));
+    }
+
+    [Fact]
+    public void Default_prompt_has_no_complement_field()
+    {
+        var prompt = BsonSerializer.Deserialize<AIPrompt>(LegacyDocument());
+
+        Assert.Null(prompt.Complement);
+        Assert.False(prompt.ToBsonDocument().Contains("Complement"));
+    }
+
+    [Fact]
+    public void Complement_survives_a_round_trip_with_the_type_as_text()
+    {
+        var prompt = AIPrompt.CreateComplement(
+            "review-question", AiConsultationType.QuestionReview, "BarExam", "OAB", "text", false, "ana", Now);
+
+        var document = prompt.ToBsonDocument();
+        var read = BsonSerializer.Deserialize<AIPrompt>(document);
+
+        Assert.Equal("QuestionReview", document["Complement"]["ConsultationType"].AsString);
+        Assert.Equal(("BarExam", "OAB", false), (read.Complement!.Category, read.Complement.Title, read.IsActive));
+    }
+
+    [Fact]
+    public void Order_uses_its_key_as_the_document_id()
+    {
+        var order = AIPromptComplementOrder.Empty(AiConsultationType.QuestionReview, "BarExam");
+        order.Reorder(["b", "a"]);
+
+        var document = order.ToBsonDocument();
+        document["FromANewerVersion"] = "x";
+        var read = BsonSerializer.Deserialize<AIPromptComplementOrder>(document);
+
+        Assert.Equal("QuestionReview:BarExam", document["_id"].AsString);
+        Assert.Equal(["b", "a"], read.Names);
+        Assert.Equal(1, read.Revision);
+        Assert.Equal(new BsonDocument { ["_id"] = "QuestionReview:BarExam", ["Revision"] = 1L },
+            Render(AIPromptComplementOrderRepository.AtRevision(order.Id, 1)));
+    }
+
+    [Fact]
+    public void Complements_are_filtered_by_type_and_category()
+    {
+        Assert.Equal(new BsonDocument { ["Complement.ConsultationType"] = "QuestionReview", ["Complement.Category"] = "BarExam" },
+            Render(AIRepository.ComplementsOf(AiConsultationType.QuestionReview, "BarExam")));
+        Assert.Equal(new BsonDocument { ["Complement.ConsultationType"] = "QuestionReview" },
+            Render(AIRepository.ComplementsOf(AiConsultationType.QuestionReview, null)));
     }
 }

@@ -44,27 +44,32 @@ public sealed class InMemoryAiConsultationRepository : IAiConsultationRepository
 
     public Task<IReadOnlyDictionary<string, long>> CountByPromptHashAsync(string promptName, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyDictionary<string, long>>(CountsByHash.GetValueOrDefault(promptName) ?? []);
+
+    public Dictionary<string, Dictionary<string, long>> ComplementCountsByHash { get; } = [];
+
+    public Task<IReadOnlyDictionary<string, long>> CountComplementByPromptHashAsync(string promptName, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyDictionary<string, long>>(ComplementCountsByHash.GetValueOrDefault(promptName) ?? []);
 }
 
 public sealed class FakeAiService : IAIService
 {
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
 
-    public Dictionary<string, string> Prompts { get; } = [];
     public string ResponseJson { get; set; } = "{}";
     public Exception? Error { get; set; }
     public int Calls { get; private set; }
     public List<IReadOnlyList<AIChatMessage>> Messages { get; } = [];
     public string? LastInstructions { get; private set; }
 
-    public Task<string?> GetPromptOrDefaultAsync(string promptName, CancellationToken cancellationToken = default)
-        => Task.FromResult(Prompts.GetValueOrDefault(promptName));
+    /// <summary>Runs when the provider is called, before the answer.</summary>
+    public Action? OnCall { get; set; }
 
     public Task<AIAgentResult<TResponse>> RunAgentWithUsageAsync<TResponse>(string instructions,
         IEnumerable<AIChatMessage>? messages = null, CancellationToken cancellationToken = default)
         where TResponse : class
     {
         Calls++;
+        OnCall?.Invoke();
         LastInstructions = instructions;
         Messages.Add(messages?.ToList() ?? []);
         if (Error is not null)
@@ -75,7 +80,6 @@ public sealed class FakeAiService : IAIService
     }
 
     public Task<AIChatResponse> AskAsync(string prompt, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-    public Task<string> GetPromptAsync(string promptName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<AIChatResponse> ChatAsync(IEnumerable<AIChatMessage> messages, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<TResponse> RunAgentAsync<TResponse>(string instructions, IEnumerable<AIChatMessage>? messages = null,
         CancellationToken cancellationToken = default) where TResponse : class => throw new NotSupportedException();
