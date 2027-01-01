@@ -1,0 +1,18 @@
+<h1>IA</h1>
+
+<nav mat-tab-nav-bar mat-stretch-tabs="false" aria-label="Seções de IA" [tabPanel]="panel">
+  @for (tab of tabs; track tab.link) {
+    <a
+      mat-tab-link
+      [routerLink]="tab.link"
+      routerLinkActive
+      #current="routerLinkActive"
+      [active]="current.isActive"
+      >{{ tab.label }}</a
+    >
+  }
+</nav>
+
+<mat-tab-nav-panel #panel class="panel">
+  <router-outlet />
+</mat-tab-nav-panel>
