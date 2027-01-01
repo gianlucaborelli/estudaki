@@ -32,6 +32,7 @@ const detail = (overrides: Partial<ReviewDetail> = {}): ReviewDetail => ({
   completedAt: '2026-12-19T10:01:00Z',
   decidedAt: null,
   summary: 'Erros de OCR',
+  prompts: null,
   defects: [{ type: 'OCR', description: 'Letra trocada', severity: 'Média' }],
   items: [
     {
@@ -290,5 +291,51 @@ describe('ReviewPanel', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Está assim no caderno oficial.');
     expect(text).toContain('Texto de apoio');
+  });
+
+  describe('prompts used (#49)', () => {
+    const prompts = () =>
+      (fixture.nativeElement as HTMLElement)
+        .querySelector('.prompts')
+        ?.textContent?.replace(/\s+/g, ' ')
+        .trim();
+
+    async function open(value: ReviewDetail['prompts'], reviewId = 'r1') {
+      await create();
+      service['getReview'].mockReturnValue(of(detail({ reviewId, prompts: value })));
+      fixture.componentRef.setInput('latestReviewId', 'r2');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+
+    const complements = [
+      { title: 'Áreas da OAB', hash: 'b'.repeat(64) },
+      { title: 'Formato da FGV', hash: 'c'.repeat(64) },
+    ];
+
+    // With `r1` the panel shows an earlier review, as when it is opened from the history.
+    it.each(['r2', 'r1'])('lists the prompts in the order sent (review %s)', async (reviewId) => {
+      await open({ name: 'review-question', hash: 'a'.repeat(64), complements }, reviewId);
+
+      expect(prompts()).toContain('Prompts usados: review-question (aaaaaaaaaaaa)');
+      expect(
+        Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.prompts ol li')).map(
+          (item) => item.textContent?.trim(),
+        ),
+      ).toEqual(['Áreas da OAB (bbbbbbbbbbbb)', 'Formato da FGV (cccccccccccc)']);
+    });
+
+    it('says when only the default prompt was used', async () => {
+      await open({ name: 'review-question', hash: 'a'.repeat(64), complements: [] });
+
+      expect(prompts()).toContain('Só o prompt padrão foi usado.');
+    });
+
+    it('shows nothing without a record', async () => {
+      await open(null);
+
+      expect(prompts()).toBeUndefined();
+    });
   });
 });

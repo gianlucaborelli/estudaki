@@ -189,4 +189,22 @@ public class QuestionReviewItemEndpointsTests
         _dispatcher.Handle = _ => null;
         Assert.Equal("question.not_found", Code(await _controller.GetHistory("q1", default)));
     }
+
+    [Fact]
+    public async Task Detail_and_decision_answer_the_prompts_used()
+    {
+        var detail = Detail with { Prompts = new QuestionReviewPrompts("review-question", "aaa", [new("OAB", "bbb")]) };
+        _dispatcher.Handle = request => request is DecideQuestionReviewItemCommand
+            ? new DecideQuestionReviewItemResult(detail, null)
+            : new QuestionReviewDetailResult(detail, null);
+        var decision = new DecideReviewItemRequest { Field = "statement", Changes = [new() { ChangeId = "c1", Decision = "Accepted" }] };
+
+        foreach (var result in new[] { await _controller.GetReview(detail.ReviewId, default), await _controller.Decide(detail.ReviewId, decision, default) })
+        {
+            var prompts = System.Text.Json.JsonSerializer.SerializeToElement(
+                Assert.IsType<OkObjectResult>(result).Value, System.Text.Json.JsonSerializerOptions.Web).GetProperty("prompts");
+            Assert.Equal("aaa", prompts.GetProperty("hash").GetString());
+            Assert.Equal("OAB", prompts.GetProperty("complements")[0].GetProperty("title").GetString());
+        }
+    }
 }

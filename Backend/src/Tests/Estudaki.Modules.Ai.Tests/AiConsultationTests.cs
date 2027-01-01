@@ -34,7 +34,7 @@ public class AiConsultationTests
     public void Complete_records_model_tokens_and_duration()
     {
         var consultation = NewConsultation();
-        consultation.UsePrompt("abc");
+        consultation.UsePrompt("abc", []);
 
         consultation.Complete("gpt-test", 100, 20, 1500, Now.AddSeconds(2));
 
@@ -70,6 +70,25 @@ public class AiConsultationTests
 
         Assert.Equal(2, consultation.Attempts);
         Assert.Equal(AiConsultationStatus.Processing, consultation.Status);
+    }
+
+    [Fact]
+    public void Complements_are_numbered_and_replaced_by_the_next_attempt()
+    {
+        var consultation = NewConsultation();
+
+        consultation.UsePrompt("abc", [new("one", "One", "h1"), new("two", "Two", "h2")]);
+        Assert.Equal([(1, "one"), (2, "two")], consultation.Complements.Select(item => (item.Position, item.PromptName)));
+        Assert.All(consultation.Complements, item => Assert.Equal(consultation.Id, item.ConsultationId));
+
+        consultation.UsePrompt("def", [new("three", "Three", "h3")]);
+        var complement = Assert.Single(consultation.Complements);
+        Assert.Equal((1, "three", "Three", "h3"),
+            (complement.Position, complement.PromptName, complement.Title, complement.PromptHash));
+        Assert.Equal("def", consultation.PromptHash);
+
+        consultation.Complete("m", 1, 1, 1, Now);
+        Assert.Throws<InvalidOperationException>(() => consultation.UsePrompt("x", []));
     }
 
     [Fact]

@@ -19,6 +19,11 @@ public sealed class AiConsultationRequested : IntegrationEvent
     /// <summary>Opaque reference kept for usage filters (e.g. <c>publicNotice:{id}</c>).</summary>
     public string? Reference { get; init; }
 
+    /// <summary>
+    /// Selects the complementary prompts (#49). Missing or not recognized: only the default prompt is used.
+    /// </summary>
+    public string? Category { get; init; }
+
     public string RequestedBy { get; init; } = string.Empty;
 
     public DateTime RequestedAt { get; init; }

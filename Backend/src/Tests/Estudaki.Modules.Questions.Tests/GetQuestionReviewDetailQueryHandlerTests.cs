@@ -118,4 +118,45 @@ public class GetQuestionReviewDetailQueryHandlerTests
         _context.Questions.Items.Remove(question);
         Assert.Equal(QuestionReviewDetailError.QuestionNotFound, (await Get(review)).Error);
     }
+
+    // ---- Prompts used (#49) ----
+
+    private string RecordKey(QuestionReviewRequest review)
+        => _context.Storage.BuildJsonKey("ai", "question-review", review.Id.ToString());
+
+    [Fact]
+    public async Task Shows_the_prompts_of_the_record_in_the_order_sent()
+    {
+        var (question, _) = QuestionWithSharedSupport();
+        var review = _context.AwaitingReview(question, corrected => corrected.Statement.Text = "x");
+        var record = System.Text.Json.Nodes.JsonNode.Parse(_context.Storage.Objects[RecordKey(review)])!;
+        record["promptName"] = "review-question";
+        record["promptHash"] = "aaa";
+        record["complements"] = System.Text.Json.Nodes.JsonNode.Parse(
+            """[{"promptName":"c2","title":"Second","promptHash":"bbb"},{"promptName":"c1","title":"First","promptHash":"ccc"}]""");
+        _context.Storage.Objects[RecordKey(review)] = record.ToJsonString();
+
+        var prompts = (await Get(review)).Detail!.Prompts!;
+
+        Assert.Equal(("review-question", "aaa"), (prompts.Name, prompts.Hash));
+        Assert.Equal([new QuestionReviewPromptComplement("Second", "bbb"), new QuestionReviewPromptComplement("First", "ccc")],
+            prompts.Complements);
+    }
+
+    [Fact]
+    public async Task Records_older_than_the_complements_used_only_the_default_prompt()
+    {
+        var (question, _) = QuestionWithSharedSupport();
+        var review = _context.AwaitingReview(question, corrected => corrected.Statement.Text = "x");
+        var record = System.Text.Json.Nodes.JsonNode.Parse(_context.Storage.Objects[RecordKey(review)])!.AsObject();
+        Assert.True(record.Remove("complements"));
+        Assert.True(record.Remove("instructions"));
+        _context.Storage.Objects[RecordKey(review)] = record.ToJsonString();
+
+        Assert.Empty((await Get(review)).Detail!.Prompts!.Complements);
+    }
+
+    [Fact]
+    public async Task Without_a_record_there_are_no_prompts()
+        => Assert.Null((await Get(_context.AddReview(_context.AddQuestion(_context.AddPublicNotice())))).Detail!.Prompts);
 }

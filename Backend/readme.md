@@ -79,6 +79,18 @@ Guia completo (uso, endpoints, histórico e volta da aplicação para a versão 
 
 - Os prompts em `ai_prompts` são alterados só pelo Backoffice (**IA → Prompts**), não mais direto no banco.
 
+### Complementos por categoria de prova
+
+Guia completo (uso, endpoints e script SQL):
+[`docs/049-prompts-complementares-por-categoria`](docs/049-prompts-complementares-por-categoria/README.md).
+
+- **Migration**: `AddConsultationComplements` no `AiDbContext` (tabela `Ai.ConsultationComplements`),
+  aplicada à mão pelo script do guia **antes** de publicar a versão.
+- **Evento**: `AiConsultationRequested` leva a `Category` do edital (opcional). Ausente ou desconhecida, a
+  consulta usa só o prompt padrão.
+- **Sem transação**: apagar um complemento confere os usos no Postgres e depois apaga no Mongo. Uma
+  consulta que o leia nesse intervalo perde só o histórico dele; o texto enviado fica no registro do bucket.
+
 ## Unificação de questões repetidas
 
 Guia completo (uso, cálculo da similaridade, endpoints e falhas parciais):

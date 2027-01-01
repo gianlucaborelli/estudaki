@@ -43,13 +43,23 @@ public class AiConsultationRepository(AiDbContext context) : IAiConsultationRepo
     }
 
     public Task<AiConsultation?> GetAsync(Guid id, CancellationToken cancellationToken = default)
-        => context.Consultations.FirstOrDefaultAsync(consultation => consultation.Id == id, cancellationToken);
+        => context.Consultations.Include(consultation => consultation.Complements.OrderBy(complement => complement.Position))
+            .FirstOrDefaultAsync(consultation => consultation.Id == id, cancellationToken);
 
     public async Task<IReadOnlyDictionary<string, long>> CountByPromptHashAsync(
         string promptName, CancellationToken cancellationToken = default)
         => await context.Consultations.AsNoTracking()
             .Where(consultation => consultation.PromptName == promptName && consultation.PromptHash != null)
             .GroupBy(consultation => consultation.PromptHash!)
+            .Select(group => new { Hash = group.Key, Count = group.LongCount() })
+            .ToDictionaryAsync(group => group.Hash, group => group.Count, cancellationToken);
+
+    /// <remarks>A complement appears once per consultation, so counting the rows counts the consultations.</remarks>
+    public async Task<IReadOnlyDictionary<string, long>> CountComplementByPromptHashAsync(
+        string promptName, CancellationToken cancellationToken = default)
+        => await context.ConsultationComplements.AsNoTracking()
+            .Where(complement => complement.PromptName == promptName)
+            .GroupBy(complement => complement.PromptHash)
             .Select(group => new { Hash = group.Key, Count = group.LongCount() })
             .ToDictionaryAsync(group => group.Hash, group => group.Count, cancellationToken);
 

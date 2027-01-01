@@ -20,6 +20,16 @@
   margin: 0;
 }
 
+.prompts {
+  color: var(--mat-sys-on-surface-variant, #666);
+  font-size: 0.875rem;
+}
+
+.prompts p,
+.prompts ol {
+  margin: 0;
+}
+
 .history {
   display: flex;
   flex-direction: column;

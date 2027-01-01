@@ -13,6 +13,13 @@ public sealed class AiConsultationRecord<TInput, TOutput>
     public string PromptName { get; set; } = string.Empty;
     public string PromptHash { get; set; } = string.Empty;
     public string PromptText { get; set; } = string.Empty;
+
+    /// <summary>Exact instructions sent to the AI; null when they are <see cref="PromptText"/> (no complements).</summary>
+    public string? Instructions { get; set; }
+
+    /// <summary>Complementary prompts used, in the order sent; empty in the records older than them (#49).</summary>
+    public List<AiConsultationRecordComplement> Complements { get; set; } = [];
+
     public string? Model { get; set; }
     public TInput? Input { get; set; }
     public string RawResponse { get; set; } = string.Empty;
@@ -22,4 +29,12 @@ public sealed class AiConsultationRecord<TInput, TOutput>
     public DateTime RequestedAt { get; set; }
     public DateTime StartedAt { get; set; }
     public DateTime CompletedAt { get; set; }
+}
+
+/// <summary>A complementary prompt as it was when the consultation used it.</summary>
+public sealed class AiConsultationRecordComplement
+{
+    public string PromptName { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string PromptHash { get; set; } = string.Empty;
 }

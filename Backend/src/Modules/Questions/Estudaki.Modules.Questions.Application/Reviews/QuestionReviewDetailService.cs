@@ -19,7 +19,16 @@ public sealed record QuestionReviewDetail(
     DateTime? DecidedAt,
     string Summary,
     IReadOnlyList<QuestionDefect> Defects,
-    IReadOnlyList<QuestionReviewItem> Items);
+    IReadOnlyList<QuestionReviewItem> Items,
+    QuestionReviewPrompts? Prompts = null);
+
+/// <summary>
+/// Prompts used by the review, as they were at that moment (#49): the default one and its complements in
+/// the order sent. There are none while the review has no record.
+/// </summary>
+public sealed record QuestionReviewPrompts(string Name, string Hash, IReadOnlyList<QuestionReviewPromptComplement> Complements);
+
+public sealed record QuestionReviewPromptComplement(string Title, string Hash);
 
 public enum QuestionReviewDetailError
 {
@@ -127,8 +136,14 @@ public sealed class QuestionReviewDetailService(
         return new QuestionReviewDetail(
             review.Id, review.QuestionId, review.PublicNoticeId, review.Status.ToString(), review.Error,
             review.RequestedBy, review.RequestedAt, review.CompletedAt, review.DecidedAt,
-            output?.Summary ?? string.Empty, output?.Defects ?? [], items);
+            output?.Summary ?? string.Empty, output?.Defects ?? [], items, Prompts(context.Record));
     }
+
+    private static QuestionReviewPrompts? Prompts(AiConsultationRecord<ReviewQuestionInput, QuestionReview>? record)
+        => record is null
+            ? null
+            : new QuestionReviewPrompts(record.PromptName, record.PromptHash,
+                [.. record.Complements.Select(complement => new QuestionReviewPromptComplement(complement.Title, complement.PromptHash))]);
 
     /// <summary>The current form of the field differs from the one sent to the AI.</summary>
     public static bool IsOutdated(QuestionReviewContext context, ReviewQuestionInput current, string field)

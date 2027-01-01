@@ -1,6 +1,5 @@
 <section class="ai-prompt-editor">
-  <a class="back" [routerLink]="['/ai/prompts', name]">← Voltar ao prompt</a>
-  <h1>{{ prompt()?.status === 'NotRegistered' ? 'Cadastrar' : 'Editar' }} {{ name }}</h1>
+  <h1>{{ heading() }}</h1>
 
   @if (error()) {
     <mat-card class="state-card error" role="alert">
@@ -23,19 +22,61 @@
       >Este prompt não é mais usado pelo sistema e não pode ser alterado.</mat-card
     >
   } @else if (prompt()) {
-    <mat-form-field appearance="outline" class="description-field">
-      <mat-label>Descrição</mat-label>
-      <input
-        matInput
-        class="description"
-        [ngModel]="description()"
-        (ngModelChange)="edit(description, $event)"
-        [readonly]="saving()"
-      />
-      <mat-hint [class.problem]="descriptionTooLong()"
-        >{{ description().length }} / {{ maxDescriptionLength }}</mat-hint
-      >
-    </mat-form-field>
+    @if (isComplement()) {
+      @if (creating) {
+        <mat-form-field appearance="outline">
+          <mat-label>Categoria de prova</mat-label>
+          <mat-select
+            required
+            [value]="category()"
+            (valueChange)="category.set($event)"
+            [disabled]="saving()"
+          >
+            @for (option of categories; track option) {
+              <mat-option [value]="option">{{ option | examCategory }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      } @else {
+        <p class="category">Categoria: {{ prompt()?.complement?.category | examCategory }}</p>
+      }
+      <mat-form-field appearance="outline">
+        <mat-label>Título</mat-label>
+        <input
+          matInput
+          required
+          class="complement-title"
+          [ngModel]="title()"
+          (ngModelChange)="edit(title, $event)"
+          [readonly]="saving()"
+        />
+        <mat-hint [class.problem]="titleTooLong()"
+          >{{ titleLength() }} / {{ maxTitleLength }}</mat-hint
+        >
+      </mat-form-field>
+      @if (creating) {
+        <mat-checkbox
+          [checked]="activate()"
+          (change)="activate.set($event.checked)"
+          [disabled]="saving()"
+          >Ativar ao salvar</mat-checkbox
+        >
+      }
+    } @else {
+      <mat-form-field appearance="outline" class="description-field">
+        <mat-label>Descrição</mat-label>
+        <input
+          matInput
+          class="description"
+          [ngModel]="description()"
+          (ngModelChange)="edit(description, $event)"
+          [readonly]="saving()"
+        />
+        <mat-hint [class.problem]="descriptionTooLong()"
+          >{{ description().length }} / {{ maxDescriptionLength }}</mat-hint
+        >
+      </mat-form-field>
+    }
 
     <div class="columns">
       <div class="column">

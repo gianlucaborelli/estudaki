@@ -1,4 +1,6 @@
 using Estudaki.Commons.Core.AI.Consultations;
+using Estudaki.Modules.Ai.Application.Interfaces;
+using Estudaki.Modules.Ai.Application.Prompts.Complements;
 using Estudaki.Modules.Ai.Domain.Entities;
 
 namespace Estudaki.Modules.Ai.Application.Prompts;
@@ -7,7 +9,10 @@ public enum AIPromptStatus
 {
     InUse,
 
-    /// <summary>Used by the code, but inactive: the consultations that need it fail.</summary>
+    /// <summary>
+    /// Used by the code, but inactive: the consultations that need it fail. An inactive complement (#49)
+    /// is just not sent.
+    /// </summary>
     Inactive,
 
     /// <summary>Used by the code, but without a text: the consultations that need it fail.</summary>
@@ -51,7 +56,8 @@ public sealed record AIPromptDetailDto(
     string? Content,
     long Revision,
     bool Editable,
-    int MaxLength)
+    int MaxLength,
+    AIPromptComplementInfoDto? Complement = null)
     : AIPromptSummaryDto(Name, Description, ConsultationType, Status, CurrentHash, InUseSince, InUseBy);
 
 /// <summary>Crosses the prompts used by the code with the registered ones (research R6).</summary>
@@ -66,6 +72,32 @@ internal static class AIPromptCatalog
         prompt?.EffectiveCurrentHash, prompt?.InUseSince, prompt?.InUseBy,
         prompt?.Content, prompt?.Revision ?? 0, AiConsultationPrompts.IsKnown(name), AIPrompt.MaxContentLength);
 
+    /// <summary>Detail of a default prompt or of a complement, which needs to know if it was ever used.</summary>
+    public static async Task<AIPromptDetailDto> DetailAsync(
+        AIPrompt prompt, IAiConsultationRepository consultations, CancellationToken cancellationToken)
+        => prompt.Complement is null
+            ? Detail(prompt.Name, prompt)
+            : ComplementDetail(prompt, canDelete: !await consultations.WasUsedAsync(prompt, cancellationToken));
+
+    public static AIPromptDetailDto ComplementDetail(AIPrompt prompt, bool canDelete)
+    {
+        var complement = prompt.Complement!;
+        return Detail(prompt.Name, prompt) with
+        {
+            ConsultationType = complement.ConsultationType.ToString(),
+            Status = (prompt.IsActive ? AIPromptStatus.InUse : AIPromptStatus.Inactive).ToString(),
+            Editable = true,
+            Complement = new AIPromptComplementInfoDto(
+                AiConsultationPrompts.PromptName(complement.ConsultationType), complement.Category, complement.Title, canDelete)
+        };
+    }
+
+    /// <summary>Consultation type of a default prompt; null for any other name.</summary>
+    public static AiConsultationType? TypeOf(string? name) => AiConsultationPrompts.KnownPrompts
+        .Where(known => known.PromptName == name)
+        .Select(known => (AiConsultationType?)known.Type)
+        .FirstOrDefault();
+
     private static AIPromptStatus Status(string name, AIPrompt? prompt)
     {
         if (!AiConsultationPrompts.IsKnown(name))
@@ -75,8 +107,5 @@ internal static class AIPromptCatalog
         return prompt.IsActive ? AIPromptStatus.InUse : AIPromptStatus.Inactive;
     }
 
-    private static string? ConsultationType(string name) => AiConsultationPrompts.KnownPrompts
-        .Where(known => known.PromptName == name)
-        .Select(known => known.Type.ToString())
-        .FirstOrDefault();
+    private static string? ConsultationType(string name) => TypeOf(name)?.ToString();
 }

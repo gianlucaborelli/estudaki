@@ -167,6 +167,14 @@ export interface ReviewDetail {
   summary: string;
   defects: ReviewDefect[];
   items: ReviewItem[];
+  /** Prompts usados, como estavam na hora; `null` enquanto não há resultado. */
+  prompts: ReviewPrompts | null;
+}
+
+export interface ReviewPrompts {
+  name: string;
+  hash: string;
+  complements: { title: string; hash: string }[];
 }
 
 export interface RequestQuestionReviewResult {

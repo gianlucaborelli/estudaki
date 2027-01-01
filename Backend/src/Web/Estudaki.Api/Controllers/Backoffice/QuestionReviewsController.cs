@@ -391,7 +391,8 @@ public sealed record ReviewDetailResponse(
     DateTime? DecidedAt,
     string Summary,
     IReadOnlyList<ReviewDefectResponse> Defects,
-    IReadOnlyList<ReviewItemResponse> Items)
+    IReadOnlyList<ReviewItemResponse> Items,
+    QuestionReviewPrompts? Prompts)
 {
     public static ReviewDetailResponse From(QuestionReviewDetail detail) => new(
         detail.ReviewId, detail.QuestionId, detail.PublicNoticeId, detail.Status, detail.Error, detail.RequestedBy,
@@ -404,5 +405,6 @@ public sealed record ReviewDetailResponse(
                 change.Id, change.Removed, change.Inserted, change.Start, change.ContextBefore, change.ContextAfter,
                 change.Labels, change.Decision?.ToString())).ToList(),
             item.HiddenChanges.Select(hidden => new ReviewHiddenChangeResponse(hidden.Removed, hidden.Inserted, hidden.Note)).ToList()))
-            .ToList());
+            .ToList(),
+        detail.Prompts);
 }

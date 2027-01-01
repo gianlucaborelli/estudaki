@@ -1,3 +1,4 @@
+using Estudaki.Commons.Core.AI.Consultations;
 using Estudaki.Modules.Ai.Application.Prompts;
 using Estudaki.Modules.Ai.Domain.Entities;
 using Estudaki.Modules.Ai.Tests.Fakes;
@@ -98,6 +99,10 @@ public class SaveAIPromptCommandHandlerTests
 
         Assert.Equal(AIPromptErrors.NotFound, (await Save("text", name: "nothing")).Error);
         Assert.Equal(AIPromptErrors.ReadOnly, (await Save("text", name: "old-prompt")).Error);
+        var complement = AIPrompt.CreateComplement(
+            Name, AiConsultationType.QuestionReview, "BarExam", "OAB", "one", true, "ana", DateTime.UtcNow);
+        _prompts.Add(complement);
+        Assert.Equal(AIPromptErrors.ReadOnly, (await Save("text", 1, name: complement.Name)).Error);
         Assert.Equal(0, _prompts.Replacements);
     }
 

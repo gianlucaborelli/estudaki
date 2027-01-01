@@ -1,3 +1,4 @@
+using Estudaki.Commons.Core.AI.Consultations;
 using Estudaki.Modules.Ai.Domain.Entities;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
@@ -22,6 +23,22 @@ public static class AiMongoMappings
             {
                 map.AutoMap();
                 map.SetIgnoreExtraElements(true);
+                map.MapMember(prompt => prompt.Complement).SetIgnoreIfNull(true);
+            });
+
+            BsonClassMap.RegisterClassMap<AIPromptComplement>(map =>
+            {
+                map.AutoMap();
+                map.SetIgnoreExtraElements(true);
+                map.MapMember(complement => complement.ConsultationType)
+                    .SetSerializer(new EnumSerializer<AiConsultationType>(BsonType.String));
+            });
+
+            BsonClassMap.RegisterClassMap<AIPromptComplementOrder>(map =>
+            {
+                map.AutoMap();
+                map.SetIgnoreExtraElements(true);
+                map.MapIdMember(order => order.Id);
             });
 
             BsonClassMap.RegisterClassMap<AIPromptVersion>(map =>

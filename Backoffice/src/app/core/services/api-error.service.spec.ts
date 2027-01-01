@@ -68,6 +68,18 @@ describe('ApiErrorService', () => {
       'ai_prompt.conflict',
       'O prompt foi alterado por outra pessoa depois que você começou. Recarregue a versão nova; o seu texto continua no editor.',
     ],
+    [
+      'ai_prompt_complement.title_taken',
+      'Já existe um complemento com este título nesta categoria.',
+    ],
+    [
+      'ai_prompt_complement.already_used',
+      'Este complemento já foi usado em consultas de IA e não pode ser apagado. Você pode desativá-lo.',
+    ],
+    [
+      'ai_prompt_complement.order_conflict',
+      'A lista de complementos mudou. Confira a ordem atual e tente de novo.',
+    ],
   ])('translates %s', (code, message) => {
     expect(service.message(problem(code))).toBe(message);
     expect(service.code(problem(code))).toBe(code);
@@ -94,6 +106,13 @@ describe('ApiErrorService', () => {
       'Prompt description must be at most 500 characters long.',
       'A descrição passa do limite de 500 caracteres.',
     ],
+    ['title', 'Complement title is required.', 'O título do complemento não pode ficar vazio.'],
+    [
+      'title',
+      'Complement title must be at most 100 characters long.',
+      'O título passa do limite de 100 caracteres.',
+    ],
+    ['category', 'Exam category is invalid.', 'Escolha uma categoria de prova válida.'],
     ['other', 'Something.', GENERIC_ERROR_MESSAGE],
   ])('translates the validation of %s: %s', (field, title, message) => {
     const error = new HttpErrorResponse({

@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { promptFixture } from '../../../../shared/testing/ai-prompt.fixture';
 import { AiPromptService } from '../../services/ai-prompt.service';
@@ -32,8 +32,38 @@ describe('AiPromptList', () => {
     expect(text).not.toContain('2222222222222');
     expect(text).toContain('ana@example.com');
     expect(text).not.toContain('falham');
-    const link = (fixture.nativeElement as HTMLElement).querySelector('td a');
-    expect(link?.getAttribute('href')).toBe('/ai/prompts/review-question');
+    expect((fixture.nativeElement as HTMLElement).querySelector('td a')).toBeNull();
+  });
+
+  const actions = () =>
+    Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('td button'),
+    );
+
+  it.each([
+    ['InUse', 'visibility Ver', 'edit Editar'],
+    ['NotRegistered', 'visibility Ver', 'add Cadastrar'],
+    ['NotUsed', 'visibility Ver'],
+  ] as const)('offers the actions of a prompt that is %s', async (status, ...labels) => {
+    prompts.list.mockReturnValue(of([promptFixture({ status })]));
+    await create();
+
+    expect(actions().map((item) => item.textContent?.replace(/\s+/g, ' ').trim())).toEqual(labels);
+  });
+
+  it.each([
+    ['Ver', '/ai/prompts/review-question'],
+    ['Editar', '/ai/prompts/review-question/edit'],
+  ])('goes to the prompt on %s', async (label, url) => {
+    prompts.list.mockReturnValue(of([promptFixture()]));
+    await create();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+    actions()
+      .find((item) => item.textContent?.includes(label))!
+      .click();
+
+    expect(String(navigate.mock.calls[0][0])).toBe(url);
   });
 
   it('warns that the consultations fail without the prompt', async () => {

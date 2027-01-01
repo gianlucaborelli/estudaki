@@ -1,3 +1,4 @@
+using Estudaki.Commons.Core.AI.Consultations;
 using Estudaki.Commons.Core.Data.Context;
 using Estudaki.Commons.Core.Data.Repository;
 using Estudaki.Modules.Ai.Application.Interfaces;
@@ -35,6 +36,27 @@ public class AIRepository : MongoRepositoryBase<AIPrompt>, IAiRepository
     {
         var result = await DbSet.ReplaceOneAsync(AtRevision(prompt.Id, expectedRevision), prompt, cancellationToken: cancellationToken);
         return result.MatchedCount == 1;
+    }
+
+    public async Task<IReadOnlyList<AIPrompt>> GetComplementsAsync(
+        AiConsultationType type, string? category = null, CancellationToken cancellationToken = default)
+    {
+        var result = await DbSet.FindAsync(ComplementsOf(type, category), cancellationToken: cancellationToken);
+        return await result.ToListAsync(cancellationToken);
+    }
+
+    public async Task<bool> TryDeleteAsync(string id, long expectedRevision, CancellationToken cancellationToken = default)
+    {
+        var result = await DbSet.DeleteOneAsync(AtRevision(id, expectedRevision), cancellationToken);
+        return result.DeletedCount == 1;
+    }
+
+    /// <summary>Default prompts have no <c>Complement</c>, so they never match.</summary>
+    public static FilterDefinition<AIPrompt> ComplementsOf(AiConsultationType type, string? category)
+    {
+        var filter = Builders<AIPrompt>.Filter;
+        var ofType = filter.Eq(x => x.Complement!.ConsultationType, type);
+        return category is null ? ofType : ofType & filter.Eq(x => x.Complement!.Category, category);
     }
 
     /// <summary>

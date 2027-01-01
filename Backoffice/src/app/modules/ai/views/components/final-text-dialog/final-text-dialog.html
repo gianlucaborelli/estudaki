@@ -1,0 +1,34 @@
+<h2 mat-dialog-title>Texto final · {{ data.category | examCategory }}</h2>
+<mat-dialog-content>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  } @else if (preview(); as result) {
+    @if (result.available) {
+      @if (result.complements.length > 0) {
+        <p>Complementos incluídos, nesta ordem:</p>
+        <ol>
+          @for (complement of result.complements; track complement.name) {
+            <li>
+              {{ complement.title }} (<code [title]="complement.hash">{{
+                shortHash(complement.hash)
+              }}</code
+              >)
+            </li>
+          }
+        </ol>
+      } @else {
+        <p>Nenhum complemento ativo: vai só o prompt padrão.</p>
+      }
+      <app-prompt-markdown-view [text]="result.instructions ?? ''" />
+    } @else {
+      <p>
+        O prompt padrão não está em uso. As revisões falham até ele ser cadastrado ou reativado.
+      </p>
+    }
+  } @else {
+    <p>Carregando o texto...</p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" [mat-dialog-close]="null">Fechar</button>
+</mat-dialog-actions>

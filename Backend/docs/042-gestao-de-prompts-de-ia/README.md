@@ -13,7 +13,9 @@ direto no banco. Uma mudança vale já na próxima consulta de IA.
 - Tudo fica no próprio documento do prompt, em `ai_prompts` (Mongo): texto em uso, `CurrentHash`,
   `Revision`, `Versions` e `Changes`. Cada gravação é um único `replace` atômico.
 - Os prompts que o sistema usa são os de `AiConsultationPrompts` (`Estudaki.Commons.Core`). Não há
-  criação nem exclusão por nome: um prompt fora dessa lista aparece só para leitura.
+  criação nem exclusão de prompts padrão: um nome fora dessa lista aparece só para leitura. Os
+  complementos por categoria de prova, que podem ser criados e apagados, são da
+  [#49](../049-prompts-complementares-por-categoria/README.md).
 
 Não há configuração nova, migration nem script de banco.
 

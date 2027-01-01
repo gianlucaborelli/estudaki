@@ -68,6 +68,14 @@ export const routes: Routes = [
         canActivate: [backofficeGuard],
         canDeactivate: [unsavedChangesGuard]
       },
+      {
+        path: 'ai/prompts/:name/complements/new',
+        loadComponent: () =>
+          import('./modules/ai/views/ai-prompt-editor/ai-prompt-editor').then((m) => m.AiPromptEditor),
+        canActivate: [backofficeGuard],
+        canDeactivate: [unsavedChangesGuard],
+        data: { newComplement: true }
+      },
     ]
   }
 ];

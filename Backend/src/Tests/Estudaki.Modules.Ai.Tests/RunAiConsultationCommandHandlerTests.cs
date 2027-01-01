@@ -3,6 +3,7 @@ using Estudaki.Commons.Core.AI;
 using Estudaki.Commons.Core.AI.Consultations;
 using Estudaki.Commons.Core.AI.Prompts;
 using Estudaki.Modules.Ai.Application.Consultations;
+using Estudaki.Modules.Ai.Application.Prompts;
 using Estudaki.Modules.Ai.Domain.Entities;
 using Estudaki.Modules.Ai.Tests.Fakes;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -16,6 +17,8 @@ public class RunAiConsultationCommandHandlerTests
     private const string Answer = """{"question":{"id":"q1"},"hasDefects":true,"summary":"Erro de OCR","defects":[]}""";
 
     private readonly InMemoryAiConsultationRepository _repository = new();
+    private readonly FakePromptRepository _prompts = new();
+    private readonly InMemoryComplementOrderRepository _orders = new();
     private readonly FakeAiService _ai = new();
     private readonly InMemoryJsonStorage _storage = new();
     private readonly FakeConsultationPublisher _publisher = new();
@@ -23,16 +26,16 @@ public class RunAiConsultationCommandHandlerTests
 
     public RunAiConsultationCommandHandlerTests()
     {
-        _ai.Prompts[AIPromptNames.ReviewQuestion] = PromptText;
+        _prompts.Add(new AIPrompt(AIPromptNames.ReviewQuestion, PromptText));
         _ai.ResponseJson = Answer;
         _handler = new RunAiConsultationCommandHandler(
-            new RunAiConsultationCommandValidator(), _repository, _ai, _storage, _publisher,
+            new RunAiConsultationCommandValidator(), _repository, new AIPromptAssembler(_prompts, _orders), _ai, _storage, _publisher,
             NullLogger<RunAiConsultationCommandHandler>.Instance);
     }
 
-    private static RunAiConsultationCommand Command(Guid? id = null) => new(
+    private static RunAiConsultationCommand Command(Guid? id = null, string? category = null) => new(
         id ?? Guid.CreateVersion7(), AiConsultationType.QuestionReview, Input, "publicNotice:abc", "user-1",
-        new DateTime(2026, 12, 19, 10, 0, 0, DateTimeKind.Utc));
+        new DateTime(2026, 12, 19, 10, 0, 0, DateTimeKind.Utc), category);
 
     [Fact]
     public async Task Success_stores_the_record_completes_and_publishes()
@@ -95,7 +98,7 @@ public class RunAiConsultationCommandHandlerTests
     [Fact]
     public async Task Missing_prompt_fails_with_prompt_not_found_without_calling_the_provider()
     {
-        _ai.Prompts.Clear();
+        _prompts.Items.Clear();
         var command = Command();
 
         await _handler.HandleAsync(command);
@@ -126,10 +129,10 @@ public class RunAiConsultationCommandHandlerTests
     [Fact]
     public async Task Redelivered_failed_request_does_nothing()
     {
-        _ai.Prompts.Clear();
+        _prompts.Items.Clear();
         var command = Command();
         await _handler.HandleAsync(command);
-        _ai.Prompts[AIPromptNames.ReviewQuestion] = PromptText;
+        _prompts.Add(new AIPrompt(AIPromptNames.ReviewQuestion, PromptText));
 
         await _handler.HandleAsync(command);
 
@@ -180,4 +183,113 @@ public class RunAiConsultationCommandHandlerTests
             () => _handler.HandleAsync(Command(Guid.Empty)));
         Assert.Empty(_repository.Items);
     }
+
+    // ---- Complements (#49) ----
+
+    private AIPrompt AddComplement(string title, string text)
+    {
+        var complement = AIPrompt.CreateComplement(AIPromptNames.ReviewQuestion, AiConsultationType.QuestionReview, "BarExam",
+            title, text, true, "ana", DateTime.UtcNow.AddMinutes(_prompts.Items.Count));
+        _prompts.Add(complement);
+        return complement;
+    }
+
+    private AiConsultationRecord<JsonElement, JsonElement> Record(Guid id)
+        => JsonSerializer.Deserialize<AiConsultationRecord<JsonElement, JsonElement>>(
+            _storage.Objects[_storage.BuildJsonKey("ai", "question-review", id.ToString())], JsonSerializerOptions.Web)!;
+
+    [Fact]
+    public async Task Complements_of_the_category_are_sent_and_recorded_before_the_call()
+    {
+        var first = AddComplement("First", "first text");
+        var second = AddComplement("Second", "second text");
+        var command = Command(category: "BarExam");
+        var updatesBeforeTheCall = 0;
+        _ai.OnCall = () =>
+        {
+            updatesBeforeTheCall = _repository.Updates;
+            Assert.Equal(2, _repository.Items[command.ConsultationId].Complements.Count);
+        };
+
+        await _handler.HandleAsync(command);
+
+        var consultation = _repository.Items[command.ConsultationId];
+        Assert.Equal(1, updatesBeforeTheCall);
+        Assert.Equal(AiConsultationStatus.Completed, consultation.Status);
+        Assert.Equal(PromptHash.Compute(PromptText), consultation.PromptHash);
+        Assert.Equal([(1, first.Name, "First", first.EffectiveCurrentHash), (2, second.Name, "Second", second.EffectiveCurrentHash)],
+            consultation.Complements.Select(item => (item.Position, item.PromptName, item.Title, item.PromptHash)));
+
+        var record = Record(command.ConsultationId);
+        Assert.StartsWith(PromptText, _ai.LastInstructions);
+        Assert.Contains("second text", _ai.LastInstructions);
+        Assert.Equal(_ai.LastInstructions, record.Instructions);
+        Assert.Equal(PromptText, record.PromptText);
+        Assert.Equal(PromptHash.Compute(PromptText), record.PromptHash);
+        Assert.Equal([(first.Name, "First"), (second.Name, "Second")],
+            record.Complements.Select(item => (item.PromptName, item.Title)));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("SchoolExam")]
+    [InlineData("a category that nobody knows, longer than any column of the database would ever accept")]
+    public async Task Other_categories_send_only_the_default(string? category)
+    {
+        AddComplement("OAB", "areas");
+        var command = Command(category: category);
+
+        await _handler.HandleAsync(command);
+
+        Assert.Equal(PromptText, _ai.LastInstructions);
+        Assert.Empty(_repository.Items[command.ConsultationId].Complements);
+        Assert.Null(Record(command.ConsultationId).Instructions);
+        Assert.Empty(Record(command.ConsultationId).Complements);
+    }
+
+    [Fact]
+    public async Task Complements_do_not_replace_a_missing_default()
+    {
+        _prompts.Items.Clear();
+        AddComplement("OAB", "areas");
+        var command = Command(category: "BarExam");
+
+        await _handler.HandleAsync(command);
+
+        Assert.Equal(AiConsultationErrors.PromptNotFound, _repository.Items[command.ConsultationId].Error);
+        Assert.Equal(0, _ai.Calls);
+    }
+
+    [Fact]
+    public async Task A_resumed_consultation_records_the_complements_of_the_new_attempt()
+    {
+        var complement = AddComplement("OAB", "one");
+        var command = Command(category: "BarExam");
+        _storage.FailPuts = true;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _handler.HandleAsync(command));
+
+        complement.SaveComplement("OAB 2", "two", "ana", DateTime.UtcNow);
+        _storage.FailPuts = false;
+        await _handler.HandleAsync(command);
+
+        var used = Assert.Single(_repository.Items[command.ConsultationId].Complements);
+        Assert.Equal(("OAB 2", PromptHash.Compute("two")), (used.Title, used.PromptHash));
+    }
+
+    [Fact]
+    public async Task A_provider_failure_keeps_the_recorded_use()
+    {
+        AddComplement("OAB", "areas");
+        _ai.Error = new HttpRequestException("503");
+        var command = Command(category: "BarExam");
+
+        await _handler.HandleAsync(command);
+
+        Assert.Equal(AiConsultationStatus.Failed, _repository.Items[command.ConsultationId].Status);
+        Assert.Single(_repository.Items[command.ConsultationId].Complements);
+    }
+
+    [Fact]
+    public void The_category_comes_from_the_request()
+        => Assert.Equal("BarExam", RunAiConsultationCommand.From(new AiConsultationRequested { Category = "BarExam" }).Category);
 }

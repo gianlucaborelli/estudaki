@@ -98,6 +98,50 @@ namespace Estudaki.Modules.Ai.Infrastructure.Data.Migrations
 
                     b.ToTable("Consultations", "Ai");
                 });
+
+            modelBuilder.Entity("Estudaki.Modules.Ai.Domain.Entities.AiConsultationComplement", b =>
+                {
+                    b.Property<Guid>("ConsultationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PromptHash")
+                        .IsRequired()
+                        .HasColumnType("char(64)");
+
+                    b.Property<string>("PromptName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("ConsultationId", "Position");
+
+                    b.HasIndex("PromptName", "PromptHash")
+                        .HasDatabaseName("IX_ConsultationComplements_PromptName_PromptHash");
+
+                    b.ToTable("ConsultationComplements", "Ai");
+                });
+
+            modelBuilder.Entity("Estudaki.Modules.Ai.Domain.Entities.AiConsultationComplement", b =>
+                {
+                    b.HasOne("Estudaki.Modules.Ai.Domain.Entities.AiConsultation", null)
+                        .WithMany("Complements")
+                        .HasForeignKey("ConsultationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Estudaki.Modules.Ai.Domain.Entities.AiConsultation", b =>
+                {
+                    b.Navigation("Complements");
+                });
 #pragma warning restore 612, 618
         }
     }

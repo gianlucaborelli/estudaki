@@ -71,7 +71,7 @@ public sealed class RequestPublicNoticeReviewCommandHandler(
                 ReviewQuestionInputMapper.Map(questionsById[review.QuestionId], availableSupports, reviewNotes), WebOptions);
             try
             {
-                await requester.RequestAsync(QuestionReviewProgressService.Request(review, input), cancellationToken);
+                await requester.RequestAsync(QuestionReviewProgressService.Request(review, input, publicNotice.ExamCategory), cancellationToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
