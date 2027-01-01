@@ -44,16 +44,22 @@ export const routes: Routes = [
         canActivate: [backofficeGuard]
       },
       {
-        path: 'ai/usage',
-        loadComponent: () => import('./modules/ai/views/ai-usage/ai-usage').then((m) => m.AiUsage),
-        canActivate: [backofficeGuard]
-      },
-      {
-        path: 'ai/prompts',
-        loadComponent: () =>
-          import('./modules/ai/views/ai-prompt-list/ai-prompt-list').then((m) => m.AiPromptList),
+        path: 'ai',
+        loadComponent: () => import('./modules/ai/views/ai-home/ai-home').then((m) => m.AiHome),
         canActivate: [backofficeGuard],
-        pathMatch: 'full'
+        children: [
+          { path: '', redirectTo: 'prompts', pathMatch: 'full' },
+          {
+            path: 'prompts',
+            loadComponent: () =>
+              import('./modules/ai/views/ai-prompt-list/ai-prompt-list').then((m) => m.AiPromptList),
+            pathMatch: 'full'
+          },
+          {
+            path: 'usage',
+            loadComponent: () => import('./modules/ai/views/ai-usage/ai-usage').then((m) => m.AiUsage)
+          },
+        ]
       },
       {
         path: 'ai/prompts/:name',

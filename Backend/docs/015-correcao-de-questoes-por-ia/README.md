@@ -44,7 +44,7 @@ Situações da revisão: `Pending` → `AwaitingDecision` → `Decided`, ou `Fai
 - **Revisar esta questão** pede uma nova revisão quando não há outra em andamento; **Histórico** lista
   as revisões anteriores, que abrem só para leitura, e as observações registradas.
 
-**Backoffice → IA → Uso de IA** mostra consultas e tokens por período (datas de Brasília, até 366 dias),
+**Backoffice → IA → Uso** mostra consultas e tokens por período (datas de Brasília, até 366 dias),
 com filtros de tipo, modelo e edital, totais e tabelas por dia e por modelo. Falhas aparecem à parte.
 
 ### Endpoints (todos com `Admin` ou `Backoffice`)

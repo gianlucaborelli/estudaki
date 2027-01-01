@@ -1,10 +1,6 @@
-mat-sidenav {
-  width: 200px;
-  background: rgb(202, 215, 210);
-  color: white;
-  text-align: center;
-}
 mat-toolbar {
+  position: relative;
+  z-index: 2;
   background: #91beb2;
 }
 
@@ -16,20 +12,89 @@ mat-sidenav-container {
   height: calc(100vh - 65px);
 }
 
-.content {
-  height: calc(100vh - 130px);
-  border-radius: 10px;
-  margin: 16px;
-  margin-left: 32px;
-  padding: 16px;
-  overflow: auto;
+mat-sidenav {
+  width: 240px;
+  border-right: 1px solid var(--mat-sys-outline-variant, #ddd);
+  border-radius: 0;
+  background: var(--mat-sys-surface, #fff);
 }
 
-.menu-section {
-  margin: 12px 0 4px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #2f4f46;
+mat-sidenav.collapsed {
+  width: 73px;
+}
+
+/* Com 12px de margem e 12px de recuo, os ícones ficam alinhados ao botão do menu na barra superior. */
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 12px;
+}
+
+nav a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 48px;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: var(--mat-sys-on-surface-variant, #444);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease;
+}
+
+nav a mat-icon {
+  flex: none;
+}
+
+nav a:hover {
+  background: var(--mat-sys-surface-container-high, #eee);
+}
+
+nav a:focus-visible {
+  outline: 2px solid var(--mat-sys-primary, #006a6a);
+  outline-offset: -2px;
+}
+
+nav a.active {
+  background: var(--mat-sys-secondary-container, #cce8e7);
+  color: var(--mat-sys-on-secondary-container, #051f1f);
+}
+
+nav a.active::before {
+  position: absolute;
+  left: 0;
+  width: 4px;
+  height: 24px;
+  border-radius: 0 4px 4px 0;
+  background: var(--mat-sys-primary, #006a6a);
+  content: '';
+}
+
+/* Recolhido: o nome some da tela, mas continua disponível para leitores de tela. */
+.collapsed .label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.content {
+  height: calc(100vh - 130px);
+  margin: 16px;
+  padding: 16px;
+  overflow: auto;
+  border-radius: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  nav a {
+    transition: none;
+  }
 }
