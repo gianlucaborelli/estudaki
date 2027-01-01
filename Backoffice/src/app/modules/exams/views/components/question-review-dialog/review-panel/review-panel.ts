@@ -29,6 +29,7 @@ import {
   ReviewStatus,
   ReviewUpdatedEvent,
 } from '../../../../models/question-review';
+import { shortHash } from '../../../../../ai/models/ai-prompt';
 import { QuestionReviewService } from '../../../../services/question-review.service';
 
 /** Códigos que indicam que a revisão mudou por fora: o detalhe é recarregado. */
@@ -83,6 +84,7 @@ export class ReviewPanel {
   readonly statusLabels = REVIEW_STATUS_LABELS;
   readonly noteMaxLength = REVIEW_NOTE_MAX_LENGTH;
   readonly describeLookalike = describeLookalike;
+  readonly shortHash = shortHash;
 
   /** Escolhas por mudança (`campo|id`), mantidas até o item ser confirmado. */
   readonly choices = signal<Record<string, ChangeChoice>>({});

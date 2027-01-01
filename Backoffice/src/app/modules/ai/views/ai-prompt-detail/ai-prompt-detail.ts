@@ -2,51 +2,71 @@ import {
   afterRenderEffect,
   Component,
   computed,
+  DestroyRef,
   ElementRef,
   inject,
   OnInit,
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { filter, forkJoin, Observable, switchMap } from 'rxjs';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { filter, forkJoin, Observable, Subscription, switchMap } from 'rxjs';
 import { ApiErrorService } from '../../../../core/services/api-error.service';
 import { MATERIAL_MODULES } from '../../../../shared/imports/material.imports';
+import { ExamCategoryPipe } from '../../../../shared/pipes/exam-category.pipe';
 import {
   AI_PROMPT_REASON_LABELS,
   AI_PROMPT_STATUS_LABELS,
   AiPromptDetail as Prompt,
   AiPromptHistory,
   AiPromptVersion,
+  complementStatusLabel,
   consultationCount,
   formatDateTime,
+  PROMPT_CONFLICT_MESSAGE,
   promptPurpose,
   promptWarning,
   shortHash,
   UNKNOWN_AUTHOR_LABEL,
 } from '../../models/ai-prompt';
+import { AiPromptComplementService } from '../../services/ai-prompt-complement.service';
 import { AiPromptService } from '../../services/ai-prompt.service';
 import { ConfirmDialog, ConfirmDialogData } from '../components/confirm-dialog/confirm-dialog';
+import {
+  PromptComplements,
+  toggleConfirmation,
+} from '../components/prompt-complements/prompt-complements';
 import { PromptMarkdownView } from '../components/prompt-markdown-view/prompt-markdown-view';
 import { TextDiffView } from '../components/text-diff-view/text-diff-view';
 
-const CONFLICT_MESSAGE =
-  'O prompt foi alterado por outra pessoa. Confira a versão em uso e tente de novo.';
-
-/** Tela de um prompt: texto em uso, histórico e volta de versão. */
+/** Tela de um prompt padrão ou de um complemento: texto em uso, histórico e volta de versão. */
 @Component({
-  imports: [RouterLink, PromptMarkdownView, TextDiffView, ...MATERIAL_MODULES],
+  imports: [
+    ExamCategoryPipe,
+    PromptComplements,
+    PromptMarkdownView,
+    RouterLink,
+    TextDiffView,
+    ...MATERIAL_MODULES,
+  ],
   selector: 'app-ai-prompt-detail',
   styleUrl: './ai-prompt-detail.css',
   templateUrl: './ai-prompt-detail.html',
 })
 export class AiPromptDetail implements OnInit {
   private readonly service = inject(AiPromptService);
+  private readonly complements = inject(AiPromptComplementService);
   private readonly errors = inject(ApiErrorService);
   private readonly dialog = inject(MatDialog);
 
-  readonly name = inject(ActivatedRoute).snapshot.paramMap.get('name') ?? '';
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private name = '';
+  private loading?: Subscription;
 
   readonly prompt = signal<Prompt | null>(null);
   readonly history = signal<AiPromptHistory | null>(null);
@@ -59,10 +79,22 @@ export class AiPromptDetail implements OnInit {
 
   readonly warning = computed(() => {
     const prompt = this.prompt();
-    return prompt ? promptWarning(prompt.status) : null;
+    return prompt && !prompt.complement ? promptWarning(prompt.status) : null;
   });
 
-  readonly statusLabels = AI_PROMPT_STATUS_LABELS;
+  readonly status = computed(() => {
+    const prompt = this.prompt();
+    if (!prompt) {
+      return '';
+    }
+    return prompt.complement
+      ? complementStatusLabel(prompt.status === 'InUse')
+      : AI_PROMPT_STATUS_LABELS[prompt.status];
+  });
+  readonly inactiveComplement = computed(
+    () => !!this.prompt()?.complement && this.prompt()?.status === 'Inactive',
+  );
+
   readonly reasonLabels = AI_PROMPT_REASON_LABELS;
   readonly unknownAuthor = UNKNOWN_AUTHOR_LABEL;
   readonly purpose = promptPurpose;
@@ -80,7 +112,16 @@ export class AiPromptDetail implements OnInit {
   }
 
   ngOnInit(): void {
-    this.load();
+    // Do prompt padrão para um complemento, e na volta, a rota é a mesma e este componente é mantido.
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      this.name = params.get('name') ?? '';
+      this.prompt.set(null);
+      this.history.set(null);
+      this.opened.set(null);
+      this.error.set(null);
+      this.notice.set(null);
+      this.load();
+    });
   }
 
   open(hash: string): void {
@@ -112,19 +153,54 @@ export class AiPromptDetail implements OnInit {
     );
   }
 
+  toggleComplement(): void {
+    const prompt = this.prompt();
+    if (!prompt?.complement) {
+      return;
+    }
+    const isActive = prompt.status === 'Inactive';
+    this.change(
+      toggleConfirmation(prompt.complement.title, isActive),
+      () => this.complements.setActive(this.name, { isActive, expectedRevision: prompt.revision }),
+      isActive ? 'Complemento ativado.' : 'Complemento desativado.',
+    );
+  }
+
+  deleteComplement(): void {
+    const prompt = this.prompt();
+    const complement = prompt?.complement;
+    if (!complement) {
+      return;
+    }
+    this.change(
+      {
+        title: 'Apagar complemento',
+        message: `"${complement.title}" e o histórico dele são apagados. Isso não pode ser desfeito.`,
+        confirmLabel: 'Apagar',
+      },
+      () => this.complements.delete(this.name, prompt.revision),
+      () => this.router.navigate(['/ai/prompts', complement.prompt]),
+    );
+  }
+
   revert(hash: string): void {
     const prompt = this.prompt();
     if (!prompt) {
       return;
     }
+    const inactive = this.inactiveComplement();
     this.change(
       {
         title: 'Voltar para esta versão',
-        message: `A versão ${shortHash(hash)} passa a ser usada nas próximas consultas de IA. Nada é apagado do histórico.`,
+        message: inactive
+          ? `A versão ${shortHash(hash)} volta a ser a do complemento, que continua inativo. Nada é apagado do histórico.`
+          : `A versão ${shortHash(hash)} passa a ser usada nas próximas consultas de IA. Nada é apagado do histórico.`,
         confirmLabel: 'Voltar para esta versão',
       },
       () => this.service.revert(this.name, { hash, expectedRevision: prompt.revision }),
-      `Versão ${shortHash(hash)} em uso.`,
+      inactive
+        ? `O complemento voltou para a versão ${shortHash(hash)} e continua inativo.`
+        : `Versão ${shortHash(hash)} em uso.`,
     );
   }
 
@@ -132,7 +208,7 @@ export class AiPromptDetail implements OnInit {
   private change(
     data: ConfirmDialogData,
     request: () => Observable<unknown>,
-    success: string,
+    success: string | (() => void),
   ): void {
     this.dialog
       .open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, { data, maxWidth: '32rem' })
@@ -148,6 +224,10 @@ export class AiPromptDetail implements OnInit {
       )
       .subscribe({
         next: () => {
+          if (typeof success !== 'string') {
+            success();
+            return;
+          }
           this.notice.set(success);
           this.opened.set(null);
           this.load();
@@ -155,7 +235,7 @@ export class AiPromptDetail implements OnInit {
         error: (error) => {
           this.error.set(
             this.errors.code(error) === 'ai_prompt.conflict'
-              ? CONFLICT_MESSAGE
+              ? PROMPT_CONFLICT_MESSAGE
               : this.errors.message(error),
           );
           this.load();
@@ -165,7 +245,8 @@ export class AiPromptDetail implements OnInit {
 
   private load(): void {
     this.busy.set(true);
-    forkJoin({
+    this.loading?.unsubscribe();
+    this.loading = forkJoin({
       prompt: this.service.get(this.name),
       history: this.service.history(this.name),
     }).subscribe({

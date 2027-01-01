@@ -29,7 +29,7 @@ export class AiPromptList implements OnInit {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
 
-  readonly columns = ['name', 'purpose', 'version', 'inUseSince', 'status'];
+  readonly columns = ['name', 'purpose', 'version', 'inUseSince', 'status', 'actions'];
   readonly statusLabel = (status: AiPromptStatus) => AI_PROMPT_STATUS_LABELS[status];
   readonly unknownAuthor = UNKNOWN_AUTHOR_LABEL;
   readonly purpose = promptPurpose;

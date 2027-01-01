@@ -26,6 +26,12 @@ td {
   vertical-align: top;
 }
 
+/* Os botões são mais altos que o texto: assim ficam na linha dele. */
+.row-actions {
+  padding-block: 2px;
+  white-space: nowrap;
+}
+
 .secondary,
 .warning {
   margin: 4px 0 0;

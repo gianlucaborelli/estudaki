@@ -2,10 +2,17 @@
 <mat-dialog-content>
   <p>
     @if (data.before === data.after) {
-      Só a descrição muda. A versão em uso continua a mesma.
+      Só {{ data.otherField }} muda. A versão do texto continua a mesma.
     } @else {
-      O texto novo passa a ser usado nas próximas consultas de IA. Confira o que muda em relação à
-      versão em uso{{ data.descriptionChanged ? '. A descrição também será atualizada' : '' }}.
+      {{
+        data.inactive
+          ? 'O texto novo é salvo, mas o complemento continua inativo.'
+          : 'O texto novo passa a ser usado nas próximas consultas de IA.'
+      }}
+      Confira o que muda em relação à versão atual.
+      @if (data.otherChanged) {
+        Também muda {{ data.otherField }}.
+      }
     }
   </p>
   @if (data.before !== data.after) {

@@ -4,10 +4,6 @@
   gap: 16px;
 }
 
-.back {
-  align-self: flex-start;
-}
-
 .page-header,
 .version {
   display: flex;
@@ -30,6 +26,7 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
 

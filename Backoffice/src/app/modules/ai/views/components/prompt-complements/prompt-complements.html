@@ -1,0 +1,135 @@
+<mat-card class="panel">
+  <div class="category-header">
+    <h2>Complementos</h2>
+    <button
+      mat-flat-button
+      type="button"
+      [matMenuTriggerFor]="addMenu"
+      [disabled]="categories() === null"
+    >
+      <mat-icon>add</mat-icon>
+      Adicionar complemento
+    </button>
+    <mat-menu #addMenu="matMenu">
+      @for (group of categories(); track group.category) {
+        <a
+          mat-menu-item
+          [routerLink]="['/ai/prompts', prompt(), 'complements', 'new']"
+          [queryParams]="{ category: group.category }"
+          >{{ group.category | examCategory }}</a
+        >
+      }
+    </mat-menu>
+  </div>
+  <p class="secondary">
+    Instruções a mais, enviadas depois do prompt padrão, por categoria de prova.
+  </p>
+
+  @if (!defaultInUse()) {
+    <p class="warning">Os complementos só são usados quando o prompt padrão está em uso.</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @for (group of withComplements(); track group.category) {
+    <section class="category">
+      <div class="category-header">
+        <h3>{{ group.category | examCategory }}</h3>
+        <div class="actions">
+          <button
+            mat-button
+            type="button"
+            [attr.aria-label]="'Ver texto final: ' + (group.category | examCategory)"
+            (click)="openFinalText(group.category)"
+          >
+            <mat-icon>article</mat-icon>
+            Ver texto final
+          </button>
+        </div>
+      </div>
+
+      <ol>
+        @for (complement of group.complements; track complement.name; let index = $index) {
+          <li class="complement">
+            <div class="info">
+              <span>{{ complement.title }}</span>
+              <span class="badge" [class.inactive]="!complement.isActive">{{
+                statusLabel(complement.isActive)
+              }}</span>
+              <span class="secondary">
+                <code [title]="complement.currentHash">{{
+                  shortHash(complement.currentHash)
+                }}</code>
+                · {{ formatDateTime(complement.inUseSince) }} ·
+                {{ complement.inUseBy ?? unknownAuthor }}
+              </span>
+            </div>
+            <div class="actions">
+              <button
+                mat-button
+                type="button"
+                [attr.aria-label]="'Ver: ' + complement.title"
+                [routerLink]="['/ai/prompts', complement.name]"
+              >
+                <mat-icon>visibility</mat-icon>
+                Ver
+              </button>
+              <button
+                mat-button
+                type="button"
+                [attr.aria-label]="'Editar: ' + complement.title"
+                [routerLink]="['/ai/prompts', complement.name, 'edit']"
+              >
+                <mat-icon>edit</mat-icon>
+                Editar
+              </button>
+              <button
+                mat-button
+                type="button"
+                data-move="-1"
+                [attr.data-name]="complement.name"
+                [attr.aria-label]="'Mover para cima: ' + complement.title"
+                [disabled]="busy() || $first"
+                (click)="move(group, index, -1)"
+              >
+                <mat-icon>arrow_upward</mat-icon>
+                Mover para cima
+              </button>
+              <button
+                mat-button
+                type="button"
+                data-move="1"
+                [attr.data-name]="complement.name"
+                [attr.aria-label]="'Mover para baixo: ' + complement.title"
+                [disabled]="busy() || $last"
+                (click)="move(group, index, 1)"
+              >
+                <mat-icon>arrow_downward</mat-icon>
+                Mover para baixo
+              </button>
+              <button
+                mat-button
+                type="button"
+                [attr.aria-label]="
+                  (complement.isActive ? 'Desativar: ' : 'Ativar: ') + complement.title
+                "
+                [disabled]="busy()"
+                (click)="toggle(complement)"
+              >
+                <mat-icon>{{ complement.isActive ? 'toggle_off' : 'toggle_on' }}</mat-icon>
+                {{ complement.isActive ? 'Desativar' : 'Ativar' }}
+              </button>
+            </div>
+          </li>
+        }
+      </ol>
+    </section>
+  } @empty {
+    @if (busy()) {
+      <p class="secondary">Carregando os complementos...</p>
+    } @else if (categories()) {
+      <p class="secondary">Nenhum complemento. As revisões usam só o prompt padrão.</p>
+    }
+  }
+</mat-card>

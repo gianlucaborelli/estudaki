@@ -14,7 +14,7 @@
         <ng-container matColumnDef="name">
           <th mat-header-cell *matHeaderCellDef>Prompt</th>
           <td mat-cell *matCellDef="let prompt">
-            <a [routerLink]="['/ai/prompts', prompt.name]">{{ prompt.name }}</a>
+            {{ prompt.name }}
             @if (prompt.description) {
               <p class="secondary">{{ prompt.description }}</p>
             }
@@ -51,6 +51,21 @@
             {{ statusLabel(prompt.status) }}
             @if (warning(prompt.status); as message) {
               <p class="warning">{{ message }}</p>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>Ações</th>
+          <td mat-cell *matCellDef="let prompt" class="row-actions">
+            <button mat-button type="button" [routerLink]="['/ai/prompts', prompt.name]">
+              <mat-icon>visibility</mat-icon>
+              Ver
+            </button>
+            @if (prompt.status !== 'NotUsed') {
+              <button mat-button type="button" [routerLink]="['/ai/prompts', prompt.name, 'edit']">
+                <mat-icon>{{ prompt.status === 'NotRegistered' ? 'add' : 'edit' }}</mat-icon>
+                {{ prompt.status === 'NotRegistered' ? 'Cadastrar' : 'Editar' }}
+              </button>
             }
           </td>
         </ng-container>

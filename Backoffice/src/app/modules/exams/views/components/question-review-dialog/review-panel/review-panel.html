@@ -84,6 +84,31 @@
       <p class="summary">{{ review.summary }}</p>
     }
 
+    @if (review.prompts; as prompts) {
+      <div class="prompts">
+        <p>
+          Prompts usados: {{ prompts.name }} (<code [title]="prompts.hash">{{
+            shortHash(prompts.hash)
+          }}</code
+          >)
+        </p>
+        @if (prompts.complements.length > 0) {
+          <ol>
+            @for (complement of prompts.complements; track $index) {
+              <li>
+                {{ complement.title }} (<code [title]="complement.hash">{{
+                  shortHash(complement.hash)
+                }}</code
+                >)
+              </li>
+            }
+          </ol>
+        } @else {
+          <p>Só o prompt padrão foi usado.</p>
+        }
+      </div>
+    }
+
     @if (review.defects.length > 0) {
       <ul class="defects">
         @for (defect of review.defects; track $index) {

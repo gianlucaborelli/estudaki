@@ -1,6 +1,4 @@
 <section class="ai-prompt">
-  <a class="back" routerLink="/ai/prompts">← Prompts</a>
-
   @if (error()) {
     <mat-card class="state-card error" role="alert">{{ error() }}</mat-card>
   }
@@ -11,13 +9,24 @@
   @if (prompt(); as data) {
     <div class="page-header">
       <div>
-        <h1>{{ data.name }}</h1>
+        <h1>{{ data.complement?.title ?? data.name }}</h1>
         @if (data.description) {
           <p>{{ data.description }}</p>
         }
       </div>
       <div class="actions">
-        @if (data.status === 'Inactive') {
+        @if (data.complement; as complement) {
+          @if (complement.canDelete) {
+            <button mat-button type="button" [disabled]="busy()" (click)="deleteComplement()">
+              Apagar
+            </button>
+          } @else {
+            <span class="secondary">Já usado em consultas de IA: só pode ser desativado.</span>
+          }
+          <button mat-stroked-button type="button" [disabled]="busy()" (click)="toggleComplement()">
+            {{ data.status === 'Inactive' ? 'Ativar' : 'Desativar' }}
+          </button>
+        } @else if (data.status === 'Inactive') {
           <button mat-stroked-button type="button" [disabled]="busy()" (click)="reactivate()">
             Reativar
           </button>
@@ -31,9 +40,15 @@
     </div>
 
     <dl class="facts">
+      @if (data.complement; as complement) {
+        <div>
+          <dt>Categoria</dt>
+          <dd>{{ complement.category | examCategory }}</dd>
+        </div>
+      }
       <div>
         <dt>Situação</dt>
-        <dd>{{ statusLabels[data.status] }}</dd>
+        <dd>{{ status() }}</dd>
       </div>
       <div>
         <dt>Para que serve</dt>
@@ -41,13 +56,13 @@
       </div>
       @if (data.currentHash && data.inUseSince) {
         <div>
-          <dt>Versão em uso</dt>
+          <dt>{{ inactiveComplement() ? 'Versão atual' : 'Versão em uso' }}</dt>
           <dd>
             <code [title]="data.currentHash">{{ shortHash(data.currentHash) }}</code>
           </dd>
         </div>
         <div>
-          <dt>Em uso desde</dt>
+          <dt>{{ inactiveComplement() ? 'Versão definida em' : 'Em uso desde' }}</dt>
           <dd>{{ formatDateTime(data.inUseSince) }} · {{ data.inUseBy ?? unknownAuthor }}</dd>
         </div>
       }
@@ -59,9 +74,13 @@
 
     @if (data.content !== null) {
       <mat-card class="panel">
-        <h2>Texto em uso</h2>
+        <h2>{{ inactiveComplement() ? 'Texto' : 'Texto em uso' }}</h2>
         <app-prompt-markdown-view [text]="data.content" />
       </mat-card>
+    }
+
+    @if (!data.complement && data.editable) {
+      <app-prompt-complements [prompt]="data.name" [defaultInUse]="data.status === 'InUse'" />
     }
 
     @if (history(); as past) {
@@ -72,7 +91,7 @@
             <div class="version-info">
               <code [title]="version.hash">{{ shortHash(version.hash) }}</code>
               @if (version.isCurrent) {
-                <span class="badge">Em uso</span>
+                <span class="badge">{{ inactiveComplement() ? 'Atual' : 'Em uso' }}</span>
               }
               <span class="secondary"
                 >{{ formatDateTime(version.createdAt) }} ·

@@ -6,7 +6,11 @@ import { TextDiffView } from '../components/text-diff-view/text-diff-view';
 export interface SavePromptDialogData {
   before: string;
   after: string;
-  descriptionChanged: boolean;
+  /** O campo além do texto: a descrição de um prompt ou o título de um complemento. */
+  otherField: 'a descrição' | 'o título';
+  otherChanged: boolean;
+  /** Complemento inativo: salvar não o coloca em uso. */
+  inactive: boolean;
 }
 
 /** Diferenças em relação à versão em uso, antes de salvar: fecha com `true` ou `false`. */

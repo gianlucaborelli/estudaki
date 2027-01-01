@@ -1,22 +1,27 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import { AiPromptDetail as Prompt } from '../../models/ai-prompt';
 import {
+  complementCategoriesFixture,
+  complementFixture,
   HASH_ONE,
   historyFixture,
   promptFixture,
 } from '../../../../shared/testing/ai-prompt.fixture';
+import { AiPromptComplementService } from '../../services/ai-prompt-complement.service';
 import { AiPromptService } from '../../services/ai-prompt.service';
 import { AiPromptDetail } from './ai-prompt-detail';
 
 describe('AiPromptDetail', () => {
   let fixture: ComponentFixture<AiPromptDetail>;
   let service: Record<'get' | 'history' | 'version' | 'revert' | 'save', ReturnType<typeof vi.fn>>;
+  let complements: Record<'list' | 'setActive' | 'delete', ReturnType<typeof vi.fn>>;
+  let params: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
   let confirmed: boolean;
-  const dialog = { open: vi.fn(() => ({ afterClosed: () => of(confirmed) })) };
+  const dialog = { open: vi.fn((..._args: unknown[]) => ({ afterClosed: () => of(confirmed) })) };
 
   const element = () => fixture.nativeElement as HTMLElement;
   const text = () => element().textContent ?? '';
@@ -31,15 +36,17 @@ describe('AiPromptDetail', () => {
 
   async function create(prompt: Prompt = promptFixture()): Promise<void> {
     service.get.mockReturnValue(of(prompt));
+    params = new BehaviorSubject(convertToParamMap({ name: prompt.name }));
     await TestBed.configureTestingModule({
       imports: [AiPromptDetail],
       providers: [
         provideRouter([]),
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: convertToParamMap({ name: 'review-question' }) } },
+          useValue: { paramMap: params },
         },
         { provide: AiPromptService, useValue: service },
+        { provide: AiPromptComplementService, useValue: complements },
         { provide: MatDialog, useValue: dialog },
       ],
     }).compileComponents();
@@ -50,6 +57,11 @@ describe('AiPromptDetail', () => {
   beforeEach(() => {
     confirmed = true;
     dialog.open.mockClear();
+    complements = {
+      list: vi.fn(() => of(complementCategoriesFixture())),
+      setActive: vi.fn(() => of(complementFixture())),
+      delete: vi.fn(() => of(undefined)),
+    };
     service = {
       get: vi.fn(),
       history: vi.fn(() => of(historyFixture())),
@@ -76,6 +88,7 @@ describe('AiPromptDetail', () => {
   });
 
   it('invites to register the first version', async () => {
+    complements.list.mockReturnValue(of([]));
     service.history.mockReturnValue(
       of(historyFixture({ currentHash: null, versions: [], changes: [], preHistory: [] })),
     );
@@ -182,5 +195,101 @@ describe('AiPromptDetail', () => {
     });
     expect(service.get).toHaveBeenCalledTimes(2);
     expect(service.history).toHaveBeenCalledTimes(2);
+  });
+
+  describe('complements (#49)', () => {
+    const fact = (label: string) =>
+      Array.from(element().querySelectorAll('.facts > div'))
+        .find((item) => item.querySelector('dt')?.textContent?.includes(label))
+        ?.querySelector('dd')?.textContent;
+
+    it('lists the complements only in a default prompt used by the system', async () => {
+      await create();
+      expect(element().querySelector('app-prompt-complements')).not.toBeNull();
+      expect(complements.list).toHaveBeenCalledWith('review-question');
+    });
+
+    it.each([
+      ['not used', promptFixture({ status: 'NotUsed', editable: false, consultationType: null })],
+      ['a complement', complementFixture()],
+    ])('does not list complements when it is %s', async (_, prompt) => {
+      await create(prompt);
+      expect(element().querySelector('app-prompt-complements')).toBeNull();
+    });
+
+    it('shows a complement with its category', async () => {
+      await create(complementFixture());
+
+      expect(element().querySelector('h1')?.textContent).toContain('Áreas da OAB');
+      expect(button('Editar')?.getAttribute('href')).toBe('/ai/prompts/review-question-0f3c/edit');
+      expect(fact('Categoria')).toContain('Exame da Ordem');
+      expect(fact('Situação')).toContain('Ativo');
+      expect(fact('Em uso desde')).toContain('ana@example.com');
+    });
+
+    it('does not say that the consultations fail when a complement is inactive', async () => {
+      await create(complementFixture({ status: 'Inactive' }));
+
+      expect(text()).not.toContain('falham');
+      expect(fact('Situação')).toContain('Inativo');
+      expect(fact('Versão definida em')).toContain('ana@example.com');
+      expect(button('Reativar')).toBeUndefined();
+
+      await click('Ativar');
+      expect(complements.setActive).toHaveBeenCalledWith('review-question-0f3c', {
+        isActive: true,
+        expectedRevision: 4,
+      });
+    });
+
+    it('warns that going back to a version keeps an inactive complement inactive', async () => {
+      await create(complementFixture({ status: 'Inactive' }));
+
+      await click('Voltar para esta versão');
+
+      expect(dialog.open).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          data: expect.objectContaining({ message: expect.stringContaining('continua inativo') }),
+        }),
+      );
+      expect(service.revert).toHaveBeenCalled();
+      expect(text()).not.toContain('em uso.');
+    });
+
+    it('deletes after confirming and goes to the default prompt', async () => {
+      await create(complementFixture());
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+      confirmed = false;
+      await click('Apagar');
+      expect(complements.delete).not.toHaveBeenCalled();
+
+      confirmed = true;
+      await click('Apagar');
+      expect(complements.delete).toHaveBeenCalledWith('review-question-0f3c', 4);
+      expect(navigate).toHaveBeenCalledWith(['/ai/prompts', 'review-question']);
+      expect(service.get).toHaveBeenCalledTimes(1);
+    });
+
+    it('explains why a used complement cannot be deleted', async () => {
+      const complement = complementFixture().complement!;
+      await create(complementFixture({ complement: { ...complement, canDelete: false } }));
+
+      expect(button('Apagar')).toBeUndefined();
+      expect(text()).toContain('Já usado em consultas de IA: só pode ser desativado.');
+    });
+
+    it('loads the other prompt when the route only changes its name', async () => {
+      await create();
+      service.get.mockReturnValue(of(complementFixture()));
+
+      params.next(convertToParamMap({ name: 'review-question-0f3c' }));
+      await fixture.whenStable();
+
+      expect(service.get).toHaveBeenLastCalledWith('review-question-0f3c');
+      expect(service.history).toHaveBeenLastCalledWith('review-question-0f3c');
+      expect(element().querySelector('h1')?.textContent).toContain('Áreas da OAB');
+    });
   });
 });

@@ -1,3 +1,4 @@
+import { ExamCategory } from '../../exams/models/exam-category';
 import { AiConsultationType } from './ai-usage';
 
 /** Situação de um prompt em relação ao que o sistema usa. */
@@ -6,7 +7,7 @@ export type AiPromptStatus = 'InUse' | 'Inactive' | 'NotRegistered' | 'NotUsed';
 export type AiPromptChangeReason = 'HistoryStart' | 'NewVersion' | 'Revert' | 'ReusedText';
 
 export type AiPromptSaveOutcome =
-  'Created' | 'Reused' | 'DescriptionUpdated' | 'Unchanged' | 'Reactivated';
+  'Created' | 'Reused' | 'DescriptionUpdated' | 'TitleUpdated' | 'Unchanged' | 'Reactivated';
 
 export interface AiPromptSummary {
   name: string;
@@ -24,6 +25,17 @@ export interface AiPromptDetail extends AiPromptSummary {
   revision: number;
   editable: boolean;
   maxLength: number;
+  /** Só nos complementos (#49). */
+  complement: AiPromptComplementInfo | null;
+}
+
+export interface AiPromptComplementInfo {
+  /** Nome do prompt padrão que ele complementa. */
+  prompt: string;
+  category: ExamCategory;
+  title: string;
+  /** `false` quando alguma consulta de IA já o usou. */
+  canDelete: boolean;
 }
 
 export interface AiPromptSaveRequest {
@@ -95,6 +107,15 @@ export const AI_PROMPT_PURPOSE_LABELS: Record<AiConsultationType, string> = {
 };
 
 export const UNKNOWN_AUTHOR_LABEL = 'anterior ao histórico';
+
+/** Conflito numa ação que não é a do editor, em que não há texto digitado a preservar. */
+export const PROMPT_CONFLICT_MESSAGE =
+  'O prompt foi alterado por outra pessoa. Confira a versão em uso e tente de novo.';
+
+/** Um complemento inativo só deixa de ser enviado; nada falha por causa dele. */
+export function complementStatusLabel(isActive: boolean): string {
+  return isActive ? 'Ativo' : 'Inativo';
+}
 
 /** Aviso das situações em que as consultas de IA falham por falta do prompt. */
 export function promptWarning(status: AiPromptStatus): string | null {
