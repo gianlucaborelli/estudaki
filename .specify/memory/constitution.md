@@ -1,11 +1,3 @@
-<!--
-Sync Impact Report (1.3.0 → 1.4.0, MINOR)
-- Princípio X: ferramenta de design passa a ser o Penpot; cópia do Site por issue
-  e promoção para o "EstudaKi — Site" após o merge; status `Promovido` aceito no PR.
-- Arquivos alinhados: CLAUDE.md, .specify/extensions.yml, .claude/skills/speckit-design*,
-  Frontend/docs/design-system.md, Frontend/.claude/skills/frontend-design/SKILL.md.
-- Pendências: nenhuma.
--->
 # EstudaKi Constitution
 
 ## Core Principles
@@ -145,31 +137,54 @@ respostas 202 do IndexNow) passam despercebidas.
 **Racional**: o projeto é mantido por uma equipe pequena; cada peça nova é custo permanente
 de manutenção, deploy e aprendizado.
 
-### IX. Idioma: Código em Inglês, Cliente em Português
+### IX. Idioma: Código em Inglês, Textos ao Usuário Localizados
 
 **Código e mensagens internas (global)**
 
 - Nomes de arquivos, pastas de código, projetos, namespaces, classes, interfaces, métodos,
   funções, variáveis, componentes e demais identificadores MUST ser em inglês.
-- Mensagens de log e mensagens de erro/exceção internas (incluindo mensagens de validação e
-  erros retornados pela API) MUST ser em inglês.
+- Mensagens de log e de exceção internas MUST ser em inglês.
 - Exceções a esta regra: textos exibidos ao usuário final (ver abaixo), conteúdo de domínio
   (questões, editais, nomes de bancas) e documentação/commits, que seguem em português.
 
-**Textos ao usuário (Frontend e Backoffice)**
+**Erros da API (Backend)**
 
-- Todo texto apresentado ao usuário (rótulos, botões, mensagens de sucesso e de erro) MUST
-  ser em português.
-- Erros vindos do backend MUST NOT ser exibidos crus ao usuário: cada aplicação MUST ter um
-  handler central de erros que traduz o erro da API para uma mensagem em português.
-- Erros sem tradução conhecida MUST cair em uma mensagem genérica em português; o erro
-  original MAY ser registrado em log, mas MUST NOT aparecer na interface.
-- Os handlers MUST traduzir a partir do campo `code` do Problem Details retornado pela API
-  (ver "Erros da API" em Stack e Restrições Técnicas), não a partir do texto da mensagem.
+- Os textos de erro e de validação destinados ao usuário MUST ser localizados no backend, a
+  partir de recursos de localização; MUST NOT ficar fixos em handlers, validators ou
+  controllers.
+- `pt-BR` é o idioma padrão e o fallback; todo `code` MUST ter texto em `pt-BR`.
+
+**Tratamento de erros (Frontend e Backoffice)**
+
+- Cada aplicação MUST ter um handler central de erros, que exibe `detail` e `errors` do
+  Problem Details (ver "Erros da API" em Stack e Restrições Técnicas). As aplicações
+  MUST NOT manter dicionários próprios de tradução dos erros da API.
+- A lógica que depende do tipo de erro MUST usar o `code`, nunca o texto da mensagem.
+- Sem um Problem Details válido (falha de rede, proxy), a aplicação MUST exibir uma mensagem
+  genérica própria; o erro original MAY ser registrado em log, mas MUST NOT aparecer na
+  interface.
+
+**Textos de interface (Frontend e Backoffice)**
+
+- Os textos de interface (rótulos, botões, validação de formulário, mensagens de sucesso)
+  pertencem ao cliente e MUST NOT vir da API. O idioma padrão é `pt-BR`.
+- A interface do Frontend em outros idiomas MUST usar i18n no próprio cliente. Até a adoção
+  do i18n, os textos MAY ficar direto no código, em português.
+- O Backoffice é mantido somente em português.
+- As aplicações MUST enviar no `Accept-Language` o idioma ativo da interface.
+
+**Idioma do conteúdo (global)**
+
+- O idioma do conteúdo (provas, questões) MUST ser independente do idioma da interface.
+
+**Migração (emenda 2.0.0)**: a issue #3 localiza os erros na API, adapta os handlers do
+Frontend e do Backoffice e remove os dicionários de tradução do `ApiErrorService`. Até lá, as
+mensagens fixas em inglês na API e a tradução nos clientes são dívida registrada.
 
 **Racional**: inglês no código mantém consistência com o ecossistema (.NET, TypeScript,
-bibliotecas) e com a stack; o público do produto é brasileiro, e mensagens técnicas em
-inglês expostas na interface prejudicam a experiência e podem vazar detalhes internos.
+bibliotecas) e com a stack. Localizar os erros na origem dá ao servidor o controle do que é
+enviado, evita dicionários duplicados nos clientes e prepara o produto para outros idiomas;
+cada lado traduz apenas os textos que ele mesmo cria.
 
 ### X. Interface Calma e Consistente (Frontend)
 
@@ -239,15 +254,19 @@ mesma major é livre; subir de major MUST ser registrado no plano da feature.
     devem executar o comando da CLI ou indicá-lo para a pessoa executar.
 - **Erros da API (Problem Details — RFC 9457)**: toda resposta de erro (4xx/5xx) MUST seguir
   o padrão Problem Details, com `Content-Type: application/problem+json`.
-  - Campos padrão `type`, `title`, `status`, `detail` e `instance`, com textos em inglês.
+  - Campos padrão `type`, `title`, `status`, `detail` e `instance`. O `title` MUST ser em
+    inglês e estável por `code`; o `detail` MUST ser localizado e próprio para exibição ao
+    usuário.
+  - O idioma MUST ser negociado pelo `Accept-Language`, com fallback para `pt-BR`, e informado
+    no header `Content-Language`.
   - Extensão `code` MUST estar presente: identificador estável e legível do erro
     (ex.: `question.not_found`, `public_notice.already_published`); mudar um `code`
     existente é quebra de contrato com Frontend e Backoffice.
   - Extensão `traceId` MUST estar presente para correlação com a observabilidade.
-  - Erros de validação MUST usar o formato de validação (`errors` por campo), com
-    `code` = `validation.failed`.
-  - Exceções não tratadas MUST virar `500` genérico; stack trace e detalhes internos
-    MUST NOT ser expostos fora do ambiente de desenvolvimento.
+  - Erros de validação MUST usar o formato de validação (`errors` por campo, com mensagens
+    localizadas), com `code` = `validation.failed`.
+  - Exceções não tratadas MUST virar `500` com `detail` genérico localizado; stack trace e
+    detalhes internos MUST NOT ser expostos fora do ambiente de desenvolvimento.
   - A geração MUST ser centralizada (`AddProblemDetails` + exception handler/middleware no
     projeto de composição); controllers e handlers MUST NOT montar respostas de erro ad hoc.
   - **Status**: ainda não implementado; até a adoção, endpoints novos ou alterados MUST
@@ -411,4 +430,4 @@ A versão segue versionamento semântico:
 - A constituição SHOULD ser revisada a cada trimestre, ou quando uma nova aplicação, módulo
   ou tecnologia for adicionada, para confirmar que as regras ainda refletem o projeto.
 
-**Version**: 1.4.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-21
+**Version**: 2.0.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2027-01-02

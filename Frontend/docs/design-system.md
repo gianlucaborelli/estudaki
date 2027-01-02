@@ -95,8 +95,9 @@ com o conteúdo (enunciados, alternativas, explicações).
 - **Carregando**: skeleton no formato do conteúdo. Spinner MUST NOT ser o padrão.
 - **Vazio**: mensagem que explica e sugere o próximo passo (ex.: "Nenhuma questão com esses
   filtros." + ação "Limpar filtros").
-- **Erro**: mensagem em português (via handler central, conforme a constituição) e uma ação
-  de recuperação quando houver ("Tentar novamente").
+- **Erro**: mensagem exibida pelo handler central (constituição, princípio IX) e uma ação de
+  recuperação quando houver ("Tentar novamente"). Erros da API já chegam localizados; falha de
+  rede usa a mensagem genérica do próprio site. Erro de validação aparece junto do campo.
 - Todo design no Penpot MUST incluir os estados que a tela pode ter.
 
 ## Feedback de resposta
@@ -124,7 +125,8 @@ WCAG 2.2 nível AA:
 
 - Tom próximo e encorajador: trata por "você", frases curtas, encoraja sem exagero
   ("Boa! Você acertou."). Sem gírias e sem excesso de exclamações.
-- Demais regras (português, erros traduzidos pelo `code`) conforme a constituição.
+- Textos de interface em português (`pt-BR`) e erros da API localizados no backend, conforme a
+  constituição (princípio IX).
 
 ## Home
 
