@@ -1,5 +1,7 @@
 ﻿using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Errors;
 using Estudaki.Commons.Storage;
+using Estudaki.Modules.Questions.Application.Errors;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
 
@@ -10,7 +12,9 @@ namespace Estudaki.Modules.Questions.Application.Commands
     public class UploadQuestionImagesCommandValidator : AbstractValidator<UploadQuestionImagesCommand>
     {
         /// <summary>Maximum image size: 5 MB.</summary>
-        public const long MaxBytes = 5 * 1024 * 1024;
+        public const long MaxBytes = MaxMegabytes * 1024 * 1024;
+
+        private const int MaxMegabytes = 5;
 
         /// <summary>Accepted images, by real content. SVG is not accepted: it can carry scripts.</summary>
         public static readonly IReadOnlySet<string> SupportedTypes =
@@ -21,15 +25,15 @@ namespace Estudaki.Modules.Questions.Application.Commands
             RuleFor(x => x.File)
                 .Cascade(CascadeMode.Stop)
                 .Must(file => file.Length <= MaxBytes)
-                .WithMessage("Image must be at most 5 MB.")
+                .WithLocalizedMessage(QuestionMessages.ImageTooLarge, MaxMegabytes)
                 .Must(file => SupportedTypes.Contains(FileSignature.Detect(file.OpenReadStream()) ?? string.Empty))
-                .WithMessage("Unsupported image type. Use PNG, JPEG or WebP.")
+                .WithLocalizedMessage(QuestionMessages.ImageTypeInvalid)
                 .When(x => x.File is not null);
 
             RuleFor(x => x.PublicNoticeId).NotEmpty()
-                .WithMessage("Public notice ID is required.");
+                .WithLocalizedMessage(QuestionMessages.PublicNoticeRequired);
             RuleFor(x => x.File).NotNull()
-                .WithMessage("Exam files are required.");
+                .WithLocalizedMessage(QuestionMessages.ImageRequired);
         }
     }
 }

@@ -1,8 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { QuestionEditorDialogData } from './question-editor-dialog-data';
 import { ExamCategory } from '../../../models/exam-category';
 import { Question, QuestionSupport } from '../../../models/question';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { FieldErrorStateMatcher } from '../../../../../shared/forms/field-error-state-matcher';
 import { MATERIAL_MODULES } from '../../../../../shared/imports/material.imports';
 import { QuestionType } from '../../../models/question-type';
 import { ContentEditor } from '../content-editor/content-editor';
@@ -10,6 +11,10 @@ import { FormsModule } from '@angular/forms';
 import { sourceExamNotice } from '../../../models/source-exam';
 import { ApiErrorService } from '../../../../../core/services/api-error.service';
 import { ExamService } from '../../../services/exam.service';
+
+const NUMBER_FIELD = 'question.questionNumber';
+const STATEMENT_FIELD = 'question.statement';
+const CHOICES_FIELD = 'question.choices[';
 
 @Component({
   imports: [...MATERIAL_MODULES, ContentEditor, FormsModule],
@@ -29,7 +34,13 @@ export class QuestionEditorDialog {
   readonly QuestionType = QuestionType;
 
   readonly isSaving = signal(false);
-  readonly error = signal<string | null>(null);
+  readonly fieldErrors = signal<Record<string, string>>({});
+  readonly numberMatcher = new FieldErrorStateMatcher(() => !!this.fieldErrors()[NUMBER_FIELD]);
+  readonly numberError = computed(() => this.fieldErrors()[NUMBER_FIELD] ?? null);
+  readonly statementError = computed(() => this.fieldErrors()[STATEMENT_FIELD] ?? null);
+  readonly hasChoiceError = computed(() =>
+    Object.keys(this.fieldErrors()).some((field) => field.startsWith(CHOICES_FIELD)),
+  );
   /** A pessoa pediu para tirar a marcação de revisada; só vale ao salvar. */
   readonly removeReviewed = signal(false);
 
@@ -136,7 +147,7 @@ export class QuestionEditorDialog {
       : this.service.createQuestion(publicNoticeId, examId, this.question, reviewed);
 
     this.setSaving(true);
-    this.error.set(null);
+    this.fieldErrors.set({});
     request.subscribe({
       next: () => {
         this.dialogRef.close({
@@ -146,7 +157,12 @@ export class QuestionEditorDialog {
       },
       error: (error) => {
         this.setSaving(false);
-        this.error.set(this.errors.message(error));
+        this.fieldErrors.set(this.errors.fieldErrors(error));
+        this.errors.notify(error, [
+          NUMBER_FIELD,
+          STATEMENT_FIELD,
+          ...this.question.choices.map((_, index) => choiceField(index)),
+        ]);
       },
     });
   }
@@ -161,26 +177,8 @@ export class QuestionEditorDialog {
     this.dialogRef.close();
   }
 
-  private isValid(): boolean {
-    if (this.question.questionNumber <= 0) {
-      return false;
-    }
-
-    if (this.isHtmlEmpty(this.question.statement)) {
-      return false;
-    }
-
-    return this.question.choices.every((choice) => !this.isHtmlEmpty(choice.explanation));
-  }
-
-  private isHtmlEmpty(html: string | null | undefined): boolean {
-    if (!html) {
-      return true;
-    }
-
-    const text = new DOMParser().parseFromString(html, 'text/html').body.textContent?.trim();
-
-    return !text;
+  choiceError(index: number): string | null {
+    return this.fieldErrors()[choiceField(index)] ?? null;
   }
 
   private getNextOption(): string {
@@ -193,6 +191,12 @@ export class QuestionEditorDialog {
     this.question.choices.forEach((choice, index) => {
       choice.option = String.fromCharCode(65 + index);
     });
+    // As mensagens são pela posição, que acabou de mudar.
+    this.fieldErrors.update((errors) =>
+      Object.fromEntries(
+        Object.entries(errors).filter(([field]) => !field.startsWith(CHOICES_FIELD)),
+      ),
+    );
   }
 
   private cloneQuestion(question: Question | null): Question {
@@ -245,4 +249,8 @@ export class QuestionEditorDialog {
 
     return structuredClone(question);
   }
+}
+
+function choiceField(index: number): string {
+  return `${CHOICES_FIELD}${index}].explanation`;
 }

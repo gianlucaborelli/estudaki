@@ -1,7 +1,10 @@
 using Estudaki.Api.Security;
 using Estudaki.Commons.Core.CQRS;
+using Estudaki.Infrastructure.Crosscutting.Errors;
 using Estudaki.Modules.Analytics.Application.Commands;
+using Estudaki.Modules.Analytics.Application.Errors;
 using Estudaki.Modules.Analytics.Domain.Enums;
+using Estudaki.Modules.Questions.Application.Errors;
 using Estudaki.Modules.Questions.Application.Queries.GetPublishedQuestionOptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -40,7 +43,7 @@ public sealed class AnalyticsController(
             command, cancellationToken);
 
         if (!result.Success)
-            return BadRequest(result.ValidationResult.Errors);
+            return this.Failure(result);
 
         var session = (VisitorSessionResult)result.Data!;
         WriteCookie(VisitorCookie, session.VisitorId, VisitorLifetime);
@@ -57,10 +60,10 @@ public sealed class AnalyticsController(
     {
         if (!Enum.TryParse<QuestionViewContext>(request.Context, true, out var context) ||
             !Enum.IsDefined(context))
-            return BadRequest("The view context is invalid.");
+            return this.ValidationError("context", AnalyticsMessages.ViewContextInvalid);
 
         if (await GetPublishedOptionsAsync(questionId, cancellationToken) is null)
-            return NotFound();
+            return this.Error(QuestionErrors.QuestionNotFound);
 
         var sessionId = ReadGuidCookie(SessionCookie);
         var result = await commandDispatcher.DispatchAsync<RegisterQuestionViewCommand, CommandResult>(
@@ -78,13 +81,13 @@ public sealed class AnalyticsController(
     {
         var options = await GetPublishedOptionsAsync(questionId, cancellationToken);
         if (options is null)
-            return NotFound();
+            return this.Error(QuestionErrors.QuestionNotFound);
 
         // Grava a alternativa como está na questão, para os relatórios casarem com o gabarito.
         var option = options.FirstOrDefault(item => string.Equals(
             item.Trim(), request.OptionSelected?.Trim(), StringComparison.OrdinalIgnoreCase));
         if (option is null)
-            return BadRequest("The selected option does not belong to the question.");
+            return this.ValidationError("optionSelected", AnalyticsMessages.OptionInvalid);
 
         var sessionId = ReadGuidCookie(SessionCookie);
         var result = await commandDispatcher.DispatchAsync<RegisterQuestionAttemptCommand, CommandResult>(
@@ -106,7 +109,7 @@ public sealed class AnalyticsController(
     private IActionResult EventResponse(CommandResult result, Guid? sessionId)
     {
         if (!result.Success)
-            return BadRequest(result.ValidationResult.Errors);
+            return this.Failure(result);
 
         var sessionActive = sessionId is not null && result.Data is EventResult { SessionActive: true };
         if (sessionId is { } id)

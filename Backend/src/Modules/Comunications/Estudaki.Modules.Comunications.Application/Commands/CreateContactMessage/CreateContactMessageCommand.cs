@@ -1,4 +1,6 @@
 ﻿using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Errors;
+using Estudaki.Modules.Comunications.Application.Errors;
 using FluentValidation;
 
 namespace Estudaki.Modules.Comunications.Application.Commands.CreateContactMessage
@@ -14,14 +16,16 @@ namespace Estudaki.Modules.Comunications.Application.Commands.CreateContactMessa
 
     public class CreateContactMessageCommandValidator : AbstractValidator<CreateContactMessageCommand>
     {
+        private const int MinimumMessageLength = 10;
+
         public CreateContactMessageCommandValidator()
         {
             RuleFor(x => x.Name).NotEmpty()
-                .WithMessage("Name is required.");
+                .WithLocalizedMessage(ContactMessages.NameRequired);
             RuleFor(x => x.Email).EmailAddress()
-                .WithMessage("Email must be valid.");
-            RuleFor(x => x.Message).MinimumLength(10)
-                .WithMessage("Message must be at least 10 characters long.");
+                .WithLocalizedMessage(ContactMessages.EmailInvalid);
+            RuleFor(x => x.Message).MinimumLength(MinimumMessageLength)
+                .WithLocalizedMessage(ContactMessages.MessageTooShort, MinimumMessageLength);
         }
     }
 }

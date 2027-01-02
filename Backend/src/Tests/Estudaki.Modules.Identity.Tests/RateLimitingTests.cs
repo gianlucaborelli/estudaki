@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text.Json;
 using Estudaki.Api.Controllers;
 using Estudaki.Api.Security;
+using Estudaki.Infrastructure.Crosscutting.Errors;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -28,6 +29,7 @@ public class RateLimitingTests
                 .ConfigureServices(services =>
                 {
                     services.AddRouting();
+                    services.AddApiErrors();
                     services.AddApiRateLimiting();
                 })
                 .Configure(app =>
@@ -75,6 +77,8 @@ public class RateLimitingTests
         Assert.Equal("application/problem+json", blocked.Content.Headers.ContentType?.MediaType);
         using var problem = JsonDocument.Parse(await blocked.Content.ReadAsStringAsync());
         Assert.Equal("rate_limit.exceeded", problem.RootElement.GetProperty("code").GetString());
+        Assert.StartsWith("Muitas tentativas", problem.RootElement.GetProperty("detail").GetString());
+        Assert.True(blocked.Headers.RetryAfter?.Delta > TimeSpan.Zero);
     }
 
     [Fact]

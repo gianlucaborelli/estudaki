@@ -51,9 +51,9 @@ public class StateChangingHandlersTests
     }
 
     [Theory]
-    [InlineData("missing", "exam-a")]
-    [InlineData("q1", "other-exam")]
-    public async Task DeletingFailsForAnUnknownQuestionOrExam(string questionId, string examId)
+    [InlineData("missing", "exam-a", "question.not_found")]
+    [InlineData("q1", "other-exam", "question.not_in_exam")]
+    public async Task DeletingFailsForAnUnknownQuestionOrExam(string questionId, string examId, string code)
     {
         var questions = new FakeQuestionRepository();
         questions.Add(QuestionIn("q1", "exam-a"));
@@ -62,6 +62,7 @@ public class StateChangingHandlersTests
             .HandleAsync(new DeleteQuestionCommand(questionId, examId));
 
         Assert.False(result.Success);
+        Assert.Equal(code, result.Error?.Code);
         Assert.Single(questions.Items);
     }
 
@@ -84,6 +85,25 @@ public class StateChangingHandlersTests
         Assert.Equal("notice", added.PublicNoticeId);
         Assert.Equal(2024, added.Year);
         Assert.Equal("Analyst", added.Position);
+    }
+
+    [Theory]
+    [InlineData("missing", "exam-b", "question.not_found")]
+    [InlineData("q1", "missing", "exam.not_found")]
+    public async Task AddingFailsForAnUnknownQuestionOrExam(string questionId, string examId, string code)
+    {
+        var questions = new FakeQuestionRepository();
+        questions.Add(QuestionIn("q1", "exam-a"));
+        var notices = new FakePublicNoticeRepository();
+        notices.Add(new PublicNotice { Id = "notice", Exams = [new Exam { Id = "exam-b" }] });
+
+        var result = await new AddExistingQuestionIntoExamCommandHandler(
+                new AddExistingQuestionIntoExamCommandValidator(), questions, notices)
+            .HandleAsync(new AddExistingQuestionIntoExamCommand(
+                new QuestionDto { QuestionId = questionId, PublicNoticeId = "notice" }, examId));
+
+        Assert.Equal(code, result.Error?.Code);
+        Assert.Single(questions.Items[0].Exams);
     }
 
     // ---- UpdateQuestion ----
@@ -121,9 +141,9 @@ public class StateChangingHandlersTests
         questions.Add(QuestionIn("q1", "exam-a"));
 
         var result = await new UpdateQuestionCommandHandler(new UpdateQuestionCommandValidator(), questions)
-            .HandleAsync(new UpdateQuestionCommand(new QuestionDto { QuestionId = "q1", ExamId = "exam-b", PublicNoticeId = "notice" }));
+            .HandleAsync(new UpdateQuestionCommand(new QuestionDto { QuestionId = "q1", ExamId = "exam-b", PublicNoticeId = "notice", Statement = "<p>New</p>", QuestionNumber = 7 }));
 
-        Assert.False(result.Success);
+        Assert.Equal("exam.not_found", result.Error?.Code);
     }
 
     // Issue #51: the "Questão anulada" checkbox was ignored.
@@ -139,7 +159,7 @@ public class StateChangingHandlersTests
         questions.Add(question);
 
         await new UpdateQuestionCommandHandler(new UpdateQuestionCommandValidator(), questions)
-            .HandleAsync(new UpdateQuestionCommand(new QuestionDto { QuestionId = "q1", ExamId = "exam-a", IsNullified = sent }));
+            .HandleAsync(new UpdateQuestionCommand(new QuestionDto { QuestionId = "q1", ExamId = "exam-a", IsNullified = sent, Statement = "<p>New</p>", QuestionNumber = 7 }));
 
         Assert.Equal(expected, questions.Items[0].IsNullified);
     }
@@ -155,7 +175,7 @@ public class StateChangingHandlersTests
         notices.Add(new PublicNotice { Id = "notice", Exams = [new Exam { Id = "exam-a" }] });
 
         await new CreateQuestionCommandHandler(new AddNewQuestionIntoExamCommandValidator(), questions, notices)
-            .HandleAsync(new CreateQuestionCommand(new QuestionDto { PublicNoticeId = "notice", ExamId = "exam-a", IsNullified = sent }));
+            .HandleAsync(new CreateQuestionCommand(new QuestionDto { PublicNoticeId = "notice", ExamId = "exam-a", IsNullified = sent, Statement = "<p>New</p>", QuestionNumber = 7 }));
 
         Assert.Equal(expected, Assert.Single(questions.Items).IsNullified);
     }
@@ -182,6 +202,16 @@ public class StateChangingHandlersTests
         Assert.Equal("2", linked.Phase);
         Assert.Equal("b.pdf", linked.ExamBookletUrl);
         Assert.Null(questions.Items.Single(q => q.Id == "q2").Exams[0].Position);
+    }
+
+    [Fact]
+    public async Task UpdatingAnUnknownExamFails()
+    {
+        var result = await new UpdateExamCommandHandler(
+                new UpdateExamCommandValidator(), new FakePublicNoticeRepository(), new FakeQuestionRepository())
+            .HandleAsync(new UpdateExamCommand(new Exam { Id = "missing" }));
+
+        Assert.Equal("public_notice.not_found", result.Error?.Code);
     }
 
     // ---- Areas ----
@@ -219,7 +249,7 @@ public class StateChangingHandlersTests
         var result = await new UpdateAreaCommandHandler(new UpdateAreaCommandValidator(), new FakeAreaRepository())
             .HandleAsync(new UpdateAreaCommand("missing", "Algebra", AreaType.SubArea));
 
-        Assert.False(result.Success);
+        Assert.Equal("area.not_found", result.Error?.Code);
     }
 
     // ---- Contact messages ----

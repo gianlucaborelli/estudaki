@@ -1,3 +1,5 @@
+using Estudaki.Commons.Core.Errors;
+using Estudaki.Modules.Ai.Application.Errors;
 using Estudaki.Modules.Ai.Domain.Entities;
 using FluentValidation;
 
@@ -8,19 +10,19 @@ internal static class AIPromptRules
 {
     public static void PromptContent<T>(this IRuleBuilderInitial<T, string?> rule) => rule
         .Cascade(CascadeMode.Stop)
-        .NotEmpty().WithMessage("Prompt content is required.")
+        .NotEmpty().WithLocalizedMessage(AiMessages.PromptContentRequired)
         .MaximumLength(AIPrompt.MaxContentLength)
-        .WithMessage($"Prompt content must be at most {AIPrompt.MaxContentLength} characters long.")
+        .WithLocalizedMessage(AiMessages.PromptContentTooLong, AIPrompt.MaxContentLength)
         .OverridePropertyName("content");
 
     public static void ExpectedRevision<T>(this IRuleBuilderInitial<T, long?> rule) => rule
-        .Must(revision => revision >= 0).WithMessage("Expected revision is required and cannot be negative.")
+        .Must(revision => revision >= 0).WithLocalizedMessage(AiMessages.RevisionInvalid)
         .OverridePropertyName("expectedRevision");
 
     public static void ComplementTitle<T>(this IRuleBuilderInitial<T, string?> rule) => rule
         .Cascade(CascadeMode.Stop)
-        .NotEmpty().WithMessage("Complement title is required.")
+        .NotEmpty().WithLocalizedMessage(AiMessages.ComplementTitleRequired)
         .Must(title => title!.Trim().Length <= AIPromptComplement.MaxTitleLength)
-        .WithMessage($"Complement title must be at most {AIPromptComplement.MaxTitleLength} characters long.")
+        .WithLocalizedMessage(AiMessages.ComplementTitleTooLong, AIPromptComplement.MaxTitleLength)
         .OverridePropertyName("title");
 }

@@ -1,8 +1,8 @@
 ﻿using Estudaki.Commons.Core.CQRS;
 using Estudaki.Modules.Identity.Application.Commands.Login;
+using Estudaki.Modules.Identity.Application.Errors;
 using Estudaki.Modules.Identity.Domain.Interfaces;
 using FluentValidation;
-using FluentValidation.Results;
 
 namespace Estudaki.Modules.Identity.Application.Commands;
 
@@ -32,9 +32,8 @@ public class LoginCommandHandler : CommandHandler, ICommandHandler<LoginCommand,
 
         if (!result.Success)
         {
-            // The failure code travels in ErrorCode so the API can map it to the right status.
-            CommandResult.ValidationResult.Errors.Add(
-                new ValidationFailure(string.Empty, "Authentication failed.") { ErrorCode = result.Message });
+            // The service answers the code; an unknown one is not revealed.
+            AddError(AuthErrorCatalog.Instance.Find(result.Message) ?? AuthErrors.InvalidCredentials);
             return Result();
         }
 

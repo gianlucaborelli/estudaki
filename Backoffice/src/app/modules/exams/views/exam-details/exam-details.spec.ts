@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { Observable, of, Subject } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
+import { apiError, snackbarMessages } from '../../../../shared/testing/api-error.fixture';
 import { PublicNotice } from '../../models/publicNotice';
 import { ExamService } from '../../services/exam.service';
 import { ExamDetails } from './exam-details';
@@ -38,6 +39,15 @@ describe('ExamDetails', () => {
   it('reads the public notice id from the route', () => {
     fixture.detectChanges();
     expect(component.publicNoticeId).toBe('notice-1');
+  });
+
+  it('warns when the public notice cannot be loaded', () => {
+    const messages = snackbarMessages();
+    examService.getPubicNoticeById.mockReturnValueOnce(
+      throwError(() => apiError('public_notice.not_found', 'Edital não encontrado.')),
+    );
+    TestBed.createComponent(ExamDetails).detectChanges();
+    expect(messages()).toEqual(['Edital não encontrado.']);
   });
 
   it('shows the public notice when the answer arrives later', async () => {

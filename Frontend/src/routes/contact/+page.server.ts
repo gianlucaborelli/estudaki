@@ -1,11 +1,13 @@
 import { fail } from '@sveltejs/kit';
 import { createContact } from '$lib/contact/service/contact.service';
-import { ApiRequestError, TOO_MANY_REQUESTS_MESSAGE } from '$lib/api/api-request-error';
+import { ApiRequestError, toFormErrors } from '$lib/api/api-request-error';
 import { clientAddressHeaders } from '$lib/server/client-address';
 import { CONTACT_MESSAGE_MAX_LENGTH } from '$lib/contact/types/contact';
 import type { ContactFormErrors, ContactFormValues } from '$lib/contact/types/contact';
 import type { Actions } from './$types';
 
+const FORM_FIELDS = ['name', 'email', 'message'] as const;
+const SEND_ERROR_MESSAGE = 'Não foi possível enviar sua mensagem. Tente novamente.';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function validate(values: ContactFormValues): ContactFormErrors {
@@ -50,21 +52,13 @@ export const actions: Actions = {
 		try {
 			await createContact(fetch, values, clientAddressHeaders(getClientAddress));
 		} catch (error) {
-			if (error instanceof ApiRequestError && error.status === 429) {
-				const tooManyRequests: ContactFormErrors = { general: TOO_MANY_REQUESTS_MESSAGE };
-				return fail(429, {
-					errors: tooManyRequests,
-					values
-				});
+			if (!(error instanceof ApiRequestError)) {
+				console.error('Failed to send contact message:', error);
 			}
 
-			console.error('Failed to send contact message:', error);
-
-			const serverError: ContactFormErrors = {
-				general: 'Não foi possível enviar sua mensagem. Tente novamente.'
-			};
-
-			return fail(500, { errors: serverError, values });
+			const failure = toFormErrors(error, FORM_FIELDS, SEND_ERROR_MESSAGE);
+			const apiErrors: ContactFormErrors = failure.errors;
+			return fail(failure.status, { errors: apiErrors, values });
 		}
 
 		return { success: true };

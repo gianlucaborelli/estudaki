@@ -25,7 +25,6 @@ import {
   complementStatusLabel,
   consultationCount,
   formatDateTime,
-  PROMPT_CONFLICT_MESSAGE,
   promptPurpose,
   promptWarning,
   shortHash,
@@ -128,7 +127,7 @@ export class AiPromptDetail implements OnInit {
     this.error.set(null);
     this.service.version(this.name, hash).subscribe({
       next: (version) => this.opened.set(version),
-      error: (error) => this.error.set(this.errors.message(error)),
+      error: (error) => this.errors.notify(error),
     });
   }
 
@@ -233,11 +232,7 @@ export class AiPromptDetail implements OnInit {
           this.load();
         },
         error: (error) => {
-          this.error.set(
-            this.errors.code(error) === 'ai_prompt.conflict'
-              ? PROMPT_CONFLICT_MESSAGE
-              : this.errors.message(error),
-          );
+          this.errors.notify(error);
           this.load();
         },
       });
@@ -257,7 +252,7 @@ export class AiPromptDetail implements OnInit {
       },
       error: (error) => {
         this.busy.set(false);
-        this.error.set(this.errors.message(error));
+        this.error.set(this.errors.inlineMessage(error));
       },
     });
   }

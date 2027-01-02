@@ -31,6 +31,11 @@ export class AuthService {
     }
   }
 
+  /** Esquece o usuário local quando a API diz que a sessão acabou. */
+  clearSession(): void {
+    this._currentUser.set(null);
+  }
+
   isAuthenticated(): boolean {
     return !!this._currentUser()?.isAuthenticated;
   }

@@ -1,4 +1,5 @@
 ﻿using Estudaki.Commons.Core.CQRS;
+using Estudaki.Modules.Questions.Application.Errors;
 using Estudaki.Modules.Questions.Domain.Repositories;
 using FluentValidation;
 using FluentValidation.Results;
@@ -24,14 +25,14 @@ public class UpdateQuestionCommandHandler : CommandHandler, ICommandHandler<Upda
         var question = await _questionRepository.GetById(command.Question.QuestionId);
         if (question == null)
         {
-            AddError("Question not found.", QuestionErrorCodes.QuestionNotFound);
+            AddError(QuestionErrors.QuestionNotFound);
             return Result();
         }
 
         var exam = question.Exams.FirstOrDefault(e => e.ExamId == command.Question.ExamId);
         if (exam == null) 
         {
-            AddError("Exam not found for the question.", QuestionErrorCodes.ExamNotFound);
+            AddError(QuestionErrors.ExamNotFound);
             return Result();
         }
 

@@ -1,4 +1,6 @@
 ﻿using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Errors;
+using Estudaki.Modules.Questions.Application.Errors;
 using FluentValidation;
 using FluentValidation.Results;
 
@@ -11,6 +13,6 @@ public class UnifyPublicNoticeCommandValidator : AbstractValidator<UnifyPublicNo
     public UnifyPublicNoticeCommandValidator()
     {
         RuleFor(x => x.PublicNoticeIds)
-            .NotEmpty().WithMessage("Public notice IDs are required.");            
+            .NotEmpty().WithLocalizedMessage(QuestionMessages.PublicNoticeRequired);
     }
 }

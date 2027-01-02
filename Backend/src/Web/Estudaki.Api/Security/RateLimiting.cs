@@ -1,6 +1,6 @@
+using Estudaki.Infrastructure.Crosscutting.Errors;
 using System.Globalization;
 using System.Threading.RateLimiting;
-using Estudaki.Api.Http;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -26,8 +26,6 @@ public static class RateLimitPolicies
 
 public static class RateLimitingExtensions
 {
-    private const string RateLimitExceededCode = "rate_limit.exceeded";
-
     /// <summary>
     /// Registers per-client fixed-window limits. The client is the IP resolved by
     /// <see cref="UseClientIpForwarding"/>.
@@ -43,7 +41,7 @@ public static class RateLimitingExtensions
             options.AddPolicy(RateLimitPolicies.AnalyticsSession, context => PerClient(context, permitLimit: 10));
             options.AddPolicy(RateLimitPolicies.AnalyticsEvents, context => PerClient(context, permitLimit: 120));
 
-            options.OnRejected = async (context, cancellationToken) =>
+            options.OnRejected = async (context, _) =>
             {
                 var httpContext = context.HttpContext;
 
@@ -53,11 +51,8 @@ public static class RateLimitingExtensions
                         ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
                 }
 
-                var problem = ApiProblem.Create(
-                    httpContext, StatusCodes.Status429TooManyRequests, RateLimitExceededCode, "Too many requests.");
-
-                await httpContext.Response.WriteAsJsonAsync(
-                    problem, options: null, contentType: ApiProblem.ContentType, cancellationToken);
+                await httpContext.RequestServices.GetRequiredService<ApiProblemWriter>()
+                    .WriteAsync(httpContext, CommonErrors.RateLimitExceeded);
             };
         });
 

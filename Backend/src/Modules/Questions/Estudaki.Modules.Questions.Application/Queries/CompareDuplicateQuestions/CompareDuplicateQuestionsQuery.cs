@@ -1,5 +1,8 @@
 using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Errors;
 using Estudaki.Modules.Questions.Application.Duplicates;
+using Estudaki.Modules.Questions.Application.Errors;
+using Estudaki.Modules.Questions.Application.Validation;
 using FluentValidation;
 
 namespace Estudaki.Modules.Questions.Application.Queries.CompareDuplicateQuestions;
@@ -36,10 +39,10 @@ public sealed class CompareDuplicateQuestionsQueryValidator : AbstractValidator<
 {
     public CompareDuplicateQuestionsQueryValidator()
     {
-        RuleFor(x => x.PublicNoticeId).NotEmpty().MaximumLength(64).WithMessage("Public notice id is required.");
+        RuleFor(x => x.PublicNoticeId).Must(value => value.IsFilled(64)).WithLocalizedMessage(QuestionMessages.PublicNoticeRequired);
         RuleFor(x => x.QuestionIds).Must(QuestionGroupRules.IsValidGroup)
-            .WithMessage($"Between 2 and {QuestionGroupRules.MaximumQuestions} distinct question ids are required.");
+            .WithLocalizedMessage(QuestionMessages.GroupSizeInvalid, QuestionGroupRules.MaximumQuestions);
         RuleFor(x => x.ReferenceQuestionId).Must((query, id) => query.QuestionIds.Contains(id))
-            .WithMessage("The reference question must be in the group.");
+            .WithLocalizedMessage(QuestionMessages.ReferenceQuestionInvalid);
     }
 }

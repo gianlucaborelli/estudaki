@@ -12,12 +12,16 @@ public sealed class InMemoryFileStorage : IFileStorage
     public const string BaseUrl = "https://cdn.example";
 
     public HashSet<string> Keys { get; } = [];
+
+    /// <summary>Simulates the storage being unavailable.</summary>
+    public bool Fails { get; set; }
+
     public List<(string Source, string Destination)> Moves { get; } = [];
 
     public string GetPublicUrl(string key) => $"{BaseUrl}/{key.TrimStart('/')}";
 
     public Task<ServiceResponse<bool>> ExistsAsync(string key, CancellationToken cancellationToken = default)
-        => Task.FromResult(ServiceResponse<bool>.Ok(Keys.Contains(key)));
+        => Task.FromResult(Fails ? ServiceResponse<bool>.Fail("Storage unavailable.") : ServiceResponse<bool>.Ok(Keys.Contains(key)));
 
     public Task<ServiceResponse<string>> MoveAsync(string sourceKey, string destinationKey, CancellationToken cancellationToken = default)
     {
@@ -29,6 +33,8 @@ public sealed class InMemoryFileStorage : IFileStorage
 
     public Task<ServiceResponse<string>> UploadAsync(string key, Stream stream, string contentType, CancellationToken cancellationToken = default)
     {
+        if (Fails)
+            return Task.FromResult(ServiceResponse<string>.Fail("Storage unavailable."));
         Keys.Add(key);
         return Task.FromResult(ServiceResponse<string>.Ok(key));
     }

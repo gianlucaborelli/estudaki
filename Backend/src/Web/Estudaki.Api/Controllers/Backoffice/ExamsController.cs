@@ -1,21 +1,21 @@
-﻿using Estudaki.Api.Http;
-using Estudaki.Commons.Core.CQRS;
+﻿using Estudaki.Commons.Core.CQRS;
+using Estudaki.Infrastructure.Crosscutting.Errors;
 using Estudaki.Modules.Questions.Application.Commands;
 using Estudaki.Modules.Questions.Application.DTOs;
+using Estudaki.Modules.Questions.Application.Errors;
 using Estudaki.Modules.Questions.Application.Queries.GetImageListByPublicNoticeId;
 using Estudaki.Modules.Questions.Application.Queries.GetPublicNoticeById;
 using Estudaki.Modules.Questions.Application.Queries.GetPublicNoticeList;
 using Estudaki.Modules.Questions.Application.Queries.GetQuestionsByExamId;
 using Estudaki.Modules.Questions.Application.Queries.GetQuestionSupportsByPublicNoticeId;
 using Estudaki.Modules.Questions.Domain.Common;
-using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MongoDB.Bson;
 
 namespace Estudaki.Api.Controllers.Backoffice;
 
-[Controller]
+[ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = "Admin,Backoffice")]
 public class ExamsController(ICommandDispatcher commandDispatcher, IQueryDispatcher queryDispatcher) : ControllerBase
@@ -30,15 +30,17 @@ public class ExamsController(ICommandDispatcher commandDispatcher, IQueryDispatc
     /// </summary>
     [HttpPost("{publicNoticeId}/publication")]
     [ProducesResponseType<PublishPublicNoticeResponse>(StatusCodes.Status202Accepted)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ApiProblemWriter.ContentType)]
     public async Task<IActionResult> PublishPublicNotice([FromRoute] string publicNoticeId, CancellationToken cancellationToken)
     {
-        if (!ObjectId.TryParse(publicNoticeId, out _)) return NotFound();
+        if (!ObjectId.TryParse(publicNoticeId, out _))
+            return this.Error(QuestionErrors.PublicNoticeNotFound);
+
         var result = await _commandDispatcher.DispatchAsync<PublishPublicNoticeCommand, PublishPublicNoticeResult>(
             new PublishPublicNoticeCommand(publicNoticeId), cancellationToken);
         return result.Found
             ? Accepted(new PublishPublicNoticeResponse(result.QuestionCount, result.IndexNowQueued))
-            : NotFound();
+            : this.Error(QuestionErrors.PublicNoticeNotFound);
     }
 
     /// <summary>
@@ -46,27 +48,26 @@ public class ExamsController(ICommandDispatcher commandDispatcher, IQueryDispatc
     /// </summary>
     [HttpPost("{publicNoticeId}/questions/{questionId}/indexnow")]
     [ProducesResponseType(StatusCodes.Status202Accepted)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
-    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ApiProblemWriter.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ApiProblemWriter.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, ApiProblemWriter.ContentType)]
     public async Task<IActionResult> ResubmitQuestionToIndexNow(
         [FromRoute] string publicNoticeId,
         [FromRoute] string questionId,
         CancellationToken cancellationToken)
     {
-        if (!ObjectId.TryParse(questionId, out _)) return NotFound();
+        if (!ObjectId.TryParse(questionId, out _))
+            return this.Error(QuestionErrors.QuestionNotFound);
+
         var result = await _commandDispatcher.DispatchAsync<ResubmitQuestionToIndexNowCommand, ResubmitQuestionToIndexNowResult>(
             new ResubmitQuestionToIndexNowCommand(questionId), cancellationToken);
         return result switch
         {
             ResubmitQuestionToIndexNowResult.Queued => Accepted(),
-            ResubmitQuestionToIndexNowResult.NotFound => NotFound(),
-            ResubmitQuestionToIndexNowResult.NoticeNotPublished =>
-                Conflict("The question's public notice has not been published yet."),
-            ResubmitQuestionToIndexNowResult.AlreadySubmitted =>
-                Conflict("IndexNow has already confirmed this question."),
-            _ => StatusCode(StatusCodes.Status503ServiceUnavailable,
-                "The question was published, but the IndexNow queue is unavailable. Try again later.")
+            ResubmitQuestionToIndexNowResult.NotFound => this.Error(QuestionErrors.QuestionNotFound),
+            ResubmitQuestionToIndexNowResult.NoticeNotPublished => this.Error(QuestionErrors.PublicNoticeNotPublished),
+            ResubmitQuestionToIndexNowResult.AlreadySubmitted => this.Error(QuestionErrors.IndexNowAlreadyConfirmed),
+            _ => this.Error(QuestionErrors.IndexNowQueueUnavailable)
         };
     }
 
@@ -78,15 +79,13 @@ public class ExamsController(ICommandDispatcher commandDispatcher, IQueryDispatc
     }
 
     [HttpGet("{publicNoticeId}")]
+    [ProducesResponseType<PublicNoticeDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ApiProblemWriter.ContentType)]
     public async Task<IActionResult> GetPublicNoticeById([FromRoute] string publicNoticeId)
     {
         var query = new GetPublicNoticeByIdQuery(publicNoticeId);
         var result = await _queryDispatcher.DispatchAsync<GetPublicNoticeByIdQuery, PublicNoticeDto?>(query);
-        if(result is null)
-        {
-            return NotFound();
-        }
-        return Ok(result);
+        return result is null ? this.Error(QuestionErrors.PublicNoticeNotFound) : Ok(result);
     }
     
     [HttpGet("{publicNoticeId}/contents/images")]
@@ -98,13 +97,15 @@ public class ExamsController(ICommandDispatcher commandDispatcher, IQueryDispatc
     }
 
     [HttpPost("{publicNoticeId}/contents/images")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, ApiProblemWriter.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ApiProblemWriter.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway, ApiProblemWriter.ContentType)]
     public async Task<IActionResult> UploadImagensFromPublicNoticeId([FromRoute] string publicNoticeId, [FromForm] IFormFile file)
     {        
         var command = new UploadQuestionImagesCommand(file, publicNoticeId);
         var result = await _commandDispatcher.DispatchAsync<UploadQuestionImagesCommand, CommandResult>(command);
-        if (!result.Success)
-            return BadRequest(result.ValidationResult.Errors.Select(error => error.ErrorMessage));
-        return Ok(result.Data);
+        return result.Success ? Ok(result.Data) : this.Failure(result);
     }
 
     [HttpGet("{publicNoticeId}/contents/questions-support")]
@@ -119,6 +120,9 @@ public class ExamsController(ICommandDispatcher commandDispatcher, IQueryDispatc
     }
 
     [HttpPost("{publicNoticeId}/contents/questions-support")]
+    [ProducesResponseType<CommandResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, ApiProblemWriter.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ApiProblemWriter.ContentType)]
     public async Task<IActionResult> CreateQuestionSupport(
         [FromRoute] string publicNoticeId,
         [FromBody] CreateQuestionSupportCommand command)
@@ -128,16 +132,19 @@ public class ExamsController(ICommandDispatcher commandDispatcher, IQueryDispatc
             PublicNoticeId = publicNoticeId
         };
         var result = await _commandDispatcher.DispatchAsync<CreateQuestionSupportCommand, CommandResult>(command);
-        return Ok(result);
+        return result.Success ? Ok(result) : this.Failure(result);
     }
 
     [HttpPatch("{publicNoticeId}/contents/questions-support")]
+    [ProducesResponseType<CommandResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, ApiProblemWriter.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ApiProblemWriter.ContentType)]
     public async Task<IActionResult> UpdateQuestionSupport(
         [FromRoute] string publicNoticeId,
         [FromBody] UpdateQuestionSupportCommand command)
     {       
         var result = await _commandDispatcher.DispatchAsync<UpdateQuestionSupportCommand, CommandResult>(command);
-        return Ok(result);
+        return result.Success ? Ok(result) : this.Failure(result);
     }
 
     [HttpGet("{publicNoticeId}/exams/{examId}/questions")]
@@ -153,27 +160,32 @@ public class ExamsController(ICommandDispatcher commandDispatcher, IQueryDispatc
 
     [HttpPost("{publicNoticeId}/exams/{examId}/questions")]
     [ProducesResponseType<CommandResult>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, ApiProblem.ContentType)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ApiProblem.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, ApiProblemWriter.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ApiProblemWriter.ContentType)]
     public async Task<IActionResult> CreateQuestion(
         [FromRoute] string publicNoticeId, 
         [FromRoute] string examId, 
         [FromBody] CreateQuestionCommand command)
     {        
-        if (command.Question is null)
-            return ApiProblem.Validation(HttpContext, "question", "Question cannot be null.");
-
-        command.Question.PublicNoticeId = publicNoticeId;
-        command.Question.ExamId = examId;
+        // Without a question, the validator answers.
+        if (command.Question is not null)
+        {
+            command.Question.PublicNoticeId = publicNoticeId;
+            command.Question.ExamId = examId;
+        }
 
         var result = await _commandDispatcher.DispatchAsync<CreateQuestionCommand, CommandResult>(command);
-        return QuestionSaved(result);
+        return result.Success ? Ok(result) : this.Failure(result);
     }
 
     [HttpPost("{publicNoticeId}/exams/{examId}/contents/exam-files")]
     // Two PDFs of up to 25 MB each, plus the multipart overhead.
     [RequestSizeLimit(60 * 1024 * 1024)]
     [RequestFormLimits(MultipartBodyLengthLimit = 60 * 1024 * 1024)]
+    [ProducesResponseType<CommandResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, ApiProblemWriter.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ApiProblemWriter.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway, ApiProblemWriter.ContentType)]
     public async Task<IActionResult> UploadExamFiles(
         [FromRoute] string publicNoticeId,
         [FromRoute] string examId,
@@ -186,39 +198,21 @@ public class ExamsController(ICommandDispatcher commandDispatcher, IQueryDispatc
         };
 
         var result = await _commandDispatcher.DispatchAsync<UploadExamFilesCommand, CommandResult>(command);
-        if (!result.Success)
-            return BadRequest(result.ValidationResult.Errors.Select(error => error.ErrorMessage));
-        return Ok(result);
+        return result.Success ? Ok(result) : this.Failure(result);
     }
 
     [HttpPatch("{publicNoticeId}/exams/{examId}/questions/{questionId}")]
     [ProducesResponseType<CommandResult>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, ApiProblem.ContentType)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ApiProblem.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, ApiProblemWriter.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ApiProblemWriter.ContentType)]
     public async Task<IActionResult> UpdateQuestion(
         [FromRoute] string publicNoticeId,
         [FromRoute] string examId,
         [FromRoute] string questionId,
         [FromBody] UpdateQuestionCommand command)
     {
-        if (command.Question is null)
-            return ApiProblem.Validation(HttpContext, "question", "Question cannot be null.");
-
         var result = await _commandDispatcher.DispatchAsync<UpdateQuestionCommand, CommandResult>(command);
-        return QuestionSaved(result);
-    }
-
-    private IActionResult QuestionSaved(CommandResult result)
-    {
-        if (result.Success)
-            return Ok(result);
-
-        var errors = result.ValidationResult.Errors;
-        var notFound = errors.FirstOrDefault(error => error.ErrorCode is QuestionErrorCodes.QuestionNotFound
-            or QuestionErrorCodes.ExamNotFound or QuestionErrorCodes.PublicNoticeNotFound);
-        return notFound is not null
-            ? ApiProblem.Result(HttpContext, StatusCodes.Status404NotFound, notFound.ErrorCode, notFound.ErrorMessage)
-            : ApiProblem.Validation(HttpContext, new ValidationException(errors));
+        return result.Success ? Ok(result) : this.Failure(result);
     }
 }
 

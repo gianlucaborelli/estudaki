@@ -1,38 +1,36 @@
 import { Component, inject, signal } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../auth.service';
+import { ApiErrorService } from '../../../../core/services/api-error.service';
+import { FieldErrorStateMatcher } from '../../../../shared/forms/field-error-state-matcher';
 import { MATERIAL_MODULES } from '../../../../shared/imports/material.imports';
 
-const LOGIN_ERROR_MESSAGES: Record<number, string> = {
-  400: 'Informe um e-mail válido e a senha.',
-  401: 'E-mail ou senha inválidos.',
-  403: 'Esta conta ainda não foi confirmada.',
-  423: 'Conta bloqueada por excesso de tentativas. Tente novamente em 30 minutos.',
-  429: 'Muitas tentativas em pouco tempo. Aguarde um minuto e tente novamente.',
-};
-
-const GENERIC_LOGIN_ERROR = 'Não foi possível entrar agora. Tente novamente em instantes.';
-
 @Component({
-  imports: [...MATERIAL_MODULES],
+  imports: [FormsModule, ...MATERIAL_MODULES],
   selector: 'app-sign-in.component',
   styleUrl: './sign-in.component.css',
   templateUrl: './sign-in.component.html',
 })
 export class SignInComponent {
   private readonly authService = inject(AuthService);
+  private readonly errors = inject(ApiErrorService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
   readonly errorMessage = signal<string | null>(null);
+  readonly fieldErrors = signal<Record<string, string>>({});
   readonly isSubmitting = signal(false);
+
+  readonly emailMatcher = new FieldErrorStateMatcher(() => !!this.fieldErrors()['email']);
+  readonly passwordMatcher = new FieldErrorStateMatcher(() => !!this.fieldErrors()['password']);
 
   login(email: string, password: string): void {
     if (this.isSubmitting()) {
       return;
     }
 
+    this.fieldErrors.set({});
     if (!email.trim() || !password) {
       this.errorMessage.set('Informe e-mail e senha.');
       return;
@@ -48,8 +46,9 @@ export class SignInComponent {
       },
       error: (error: unknown) => {
         this.isSubmitting.set(false);
-        const status = error instanceof HttpErrorResponse ? error.status : 0;
-        this.errorMessage.set(LOGIN_ERROR_MESSAGES[status] ?? GENERIC_LOGIN_ERROR);
+        this.fieldErrors.set(this.errors.fieldErrors(error));
+        const isOnFields = ['email', 'password'].some((field) => this.fieldErrors()[field]);
+        this.errorMessage.set(isOnFields ? null : this.errors.inlineMessage(error));
       },
     });
   }

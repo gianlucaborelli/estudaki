@@ -1,6 +1,7 @@
 using System.Reflection;
 using Estudaki.Api.Controllers.Backoffice;
 using Estudaki.Commons.Core.AI.Consultations;
+using Estudaki.Infrastructure.Crosscutting.Errors;
 using Estudaki.Modules.Ai.Application.Usage;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -49,7 +50,7 @@ public class AiConsultationsControllerTests
 
         var result = await _controller.GetUsage(from, to, null, null, null, default);
 
-        Assert.Equal(400, Assert.IsType<ObjectResult>(result).StatusCode);
+        Assert.Equal(400, Assert.IsType<ApiErrorResult>(result).StatusCode);
         Assert.Equal("ai_usage.invalid_period", Code(result));
     }
 

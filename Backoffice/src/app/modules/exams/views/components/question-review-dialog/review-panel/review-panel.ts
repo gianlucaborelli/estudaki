@@ -149,7 +149,7 @@ export class ReviewPanel {
       error: (error) => {
         this.detail.set(null);
         this.isLoading.set(false);
-        this.message.set(this.errors.message(error));
+        this.message.set(this.errors.inlineMessage(error));
       },
     });
   }
@@ -229,7 +229,7 @@ export class ReviewPanel {
       },
       error: (error) => {
         this.deciding.set(null);
-        this.message.set(this.errors.message(error));
+        this.errors.notify(error);
         const code = this.errors.code(error);
         if (code && RELOAD_CODES.has(code)) {
           this.load(detail.reviewId);
@@ -258,7 +258,7 @@ export class ReviewPanel {
       },
       error: (error) => {
         this.isRequesting.set(false);
-        this.message.set(this.errors.message(error));
+        this.errors.notify(error);
       },
     });
   }
@@ -282,11 +282,11 @@ export class ReviewPanel {
 
     this.reviews.getHistory(this.questionId()).subscribe({
       next: (entries) => this.history.set(entries),
-      error: (error) => this.message.set(this.errors.message(error)),
+      error: (error) => this.errors.notify(error),
     });
     this.reviews.getNotes(this.questionId()).subscribe({
       next: (notes) => this.notes.set(notes),
-      error: (error) => this.message.set(this.errors.message(error)),
+      error: (error) => this.errors.notify(error),
     });
   }
 

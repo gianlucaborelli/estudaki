@@ -7,11 +7,14 @@
   <app-content-editor
     [(content)]="questionSupport.content"
     [publicNoticeId]="data.publicNotice.id"
+    [error]="contentError()"
     placeholder="Digite o conteúdo do suporte..."
   />
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
-  <button mat-button type="button" (click)="cancel()">Cancelar</button>
-  <button mat-flat-button color="primary" type="button" (click)="save()">Salvar</button>
+  <button mat-button type="button" [disabled]="isSaving()" (click)="cancel()">Cancelar</button>
+  <button mat-flat-button color="primary" type="button" [disabled]="isSaving()" (click)="save()">
+    Salvar
+  </button>
 </mat-dialog-actions>

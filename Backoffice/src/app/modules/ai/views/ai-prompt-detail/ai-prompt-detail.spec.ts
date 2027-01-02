@@ -1,8 +1,8 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { BehaviorSubject, of, throwError } from 'rxjs';
+import { apiError, snackbarMessages } from '../../../../shared/testing/api-error.fixture';
 import { AiPromptDetail as Prompt } from '../../models/ai-prompt';
 import {
   complementCategoriesFixture,
@@ -125,16 +125,14 @@ describe('AiPromptDetail', () => {
 
   it('explains a conflict and loads what changed', async () => {
     service.save.mockReturnValue(
-      throwError(
-        () => new HttpErrorResponse({ status: 409, error: { code: 'ai_prompt.conflict' } }),
-      ),
+      throwError(() => apiError('ai_prompt.conflict', 'Alterado por outra pessoa.')),
     );
     await create(promptFixture({ status: 'Inactive' }));
+    const messages = snackbarMessages();
 
     await click('Reativar');
 
-    expect(text()).toContain('alterado por outra pessoa');
-    expect(text()).not.toContain('editor');
+    expect(messages()).toEqual(['Alterado por outra pessoa.']);
     expect(service.get).toHaveBeenCalledTimes(2);
   });
 

@@ -66,7 +66,31 @@ public class CreateQuestionIssueCommandHandlerTests
 
         var result = await _handler.HandleAsync(BuildCommand(question.Id));
 
-        Assert.False(result.Success);
+        Assert.Equal("question.not_found", result.Error?.Code);
         Assert.Empty(_issues.Items);
+    }
+
+    // Issue #3: the site allows a report without a description.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task Accepts_issue_without_description(string? description)
+    {
+        var question = QuestionBuilder.Build(isPublished: true);
+        _questions.Add(question);
+
+        Assert.True((await _handler.HandleAsync(BuildCommand(question.Id) with { Description = description })).Success);
+    }
+
+    [Fact]
+    public async Task Rejects_a_description_over_the_limit()
+    {
+        var question = QuestionBuilder.Build(isPublished: true);
+        _questions.Add(question);
+
+        var result = await _handler.HandleAsync(BuildCommand(question.Id) with { Description = new string('a', 501) });
+
+        Assert.Equal("A descrição deve ter no máximo 500 caracteres.", Assert.Single(result.ValidationResult.Errors).ErrorMessage);
+        Assert.Null(result.Error);
     }
 }

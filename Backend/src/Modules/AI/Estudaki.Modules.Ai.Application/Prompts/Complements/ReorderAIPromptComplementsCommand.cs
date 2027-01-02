@@ -1,4 +1,6 @@
 using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Errors;
+using Estudaki.Modules.Ai.Application.Errors;
 using Estudaki.Modules.Ai.Application.Interfaces;
 using FluentValidation;
 using Microsoft.Extensions.Logging;
@@ -17,10 +19,10 @@ public sealed class ReorderAIPromptComplementsCommandValidator : AbstractValidat
     {
         RuleFor(command => command.Category)
             .Must((command, category) => AIPromptComplements.IsValidCategory(command.Prompt, category))
-            .WithMessage("Exam category is invalid.")
+            .WithLocalizedMessage(AiMessages.CategoryInvalid)
             .OverridePropertyName("category");
         RuleFor(command => command.Names)
-            .Must(names => names is not null && names.All(name => name is not null)).WithMessage("Complement names are required.")
+            .Must(names => names is not null && names.All(name => name is not null)).WithLocalizedMessage(AiMessages.ComplementNamesRequired)
             .OverridePropertyName("names");
         RuleFor(command => command.ExpectedRevision).ExpectedRevision();
     }

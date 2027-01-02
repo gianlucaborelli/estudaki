@@ -1,7 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
+import {
+  apiError,
+  snackbarMessages,
+  validationError,
+} from '../../../../../shared/testing/api-error.fixture';
 import { ExamService } from '../../../services/exam.service';
 import { ImagePickerDialog, UNSUPPORTED_IMAGE_MESSAGE } from './image-picker-dialog';
 import { ImagePickerDialogData } from './image-picker-dialog-data';
@@ -62,16 +66,31 @@ describe('ImagePickerDialog', () => {
     expect(examService.uploadImage).toHaveBeenCalledWith('notice-1', file);
   });
 
-  it('shows a message in Portuguese when the upload fails', async () => {
-    examService.uploadImage.mockReturnValue(throwError(() => new Error('upload failed')));
+  it('warns with the API message when the upload fails', async () => {
+    examService.uploadImage.mockReturnValue(
+      throwError(() =>
+        apiError('storage.upload_failed', 'A imagem não foi salva.', { status: 502 }),
+      ),
+    );
     await createComponent();
+    const messages = snackbarMessages();
 
     upload(new File(['image'], 'a.png', { type: 'image/png' }));
-    fixture.detectChanges();
 
-    expect(component.errorMessage()).toBe('Não foi possível enviar a imagem. Tente novamente.');
-    expect(fixture.nativeElement.textContent).toContain('Não foi possível enviar a imagem');
+    expect(messages()).toEqual(['A imagem não foi salva.']);
+    expect(component.errorMessage()).toBeNull();
+    expect(component.isUploading()).toBe(false);
   });
+
+  it('shows why the images could not be loaded', async () => {
+    examService.getImagesByPublicNoticeId.mockReturnValue(
+      throwError(() => apiError('public_notice.not_found', 'Edital não encontrado.')),
+    );
+    await createComponent();
+
+    expect(fixture.nativeElement.textContent).toContain('Edital não encontrado.');
+  });
+
   it('does not send SVG or other unsupported files and explains the accepted formats', async () => {
     await createComponent();
 
@@ -81,14 +100,17 @@ describe('ImagePickerDialog', () => {
     expect(component.errorMessage()).toBe(UNSUPPORTED_IMAGE_MESSAGE);
   });
 
-  it('explains the accepted formats when the API rejects the file', async () => {
+  it('shows the reason next to the field when the API rejects the file content', async () => {
     examService.uploadImage.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 400, error: ['Unsupported image type.'] })),
+      throwError(() => validationError({ file: ['Envie PNG, JPG ou WebP.'] })),
     );
     await createComponent();
+    const messages = snackbarMessages();
 
-    upload(new File(['image'], 'a.png', { type: 'image/png' }));
+    upload(new File(['fake'], 'a.png', { type: 'image/png' }));
+    await fixture.whenStable();
 
-    expect(component.errorMessage()).toBe(UNSUPPORTED_IMAGE_MESSAGE);
+    expect(messages()).toEqual(['Há campos inválidos.']);
+    expect(fixture.nativeElement.textContent).toContain('Envie PNG, JPG ou WebP.');
   });
 });

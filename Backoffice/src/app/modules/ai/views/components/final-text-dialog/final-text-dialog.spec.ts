@@ -1,7 +1,7 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Observable, of, throwError } from 'rxjs';
+import { apiError } from '../../../../../shared/testing/api-error.fixture';
 import { ExamCategory } from '../../../../exams/models/exam-category';
 import { AiPromptPreview } from '../../../models/ai-prompt-complement';
 import { AiPromptComplementService } from '../../../services/ai-prompt-complement.service';
@@ -63,9 +63,7 @@ describe('FinalTextDialog', () => {
 
   it('shows why it could not load', async () => {
     const element = await create(
-      throwError(
-        () => new HttpErrorResponse({ status: 404, error: { code: 'ai_prompt.not_found' } }),
-      ),
+      throwError(() => apiError('ai_prompt.not_found', 'Prompt não encontrado.', { status: 404 })),
     );
 
     expect(element.querySelector('[role=alert]')?.textContent).toContain('Prompt não encontrado');

@@ -5,6 +5,9 @@
     <div class="file-info">
       <span class="file-label">Caderno de provas</span>
       <span class="file-name">{{ examFile()?.name || 'Nenhum arquivo selecionado' }}</span>
+      @if (fieldErrors()['examFile']; as error) {
+        <p class="error-message">{{ error }}</p>
+      }
     </div>
 
     <button mat-stroked-button type="button" (click)="browseExamFile()">
@@ -19,6 +22,9 @@
     <div class="file-info">
       <span class="file-label">Gabarito</span>
       <span class="file-name">{{ answerKeyFile()?.name || 'Nenhum arquivo selecionado' }}</span>
+      @if (fieldErrors()['answerKeyFile']; as error) {
+        <p class="error-message">{{ error }}</p>
+      }
     </div>
 
     <button mat-stroked-button type="button" (click)="browseAnswerKeyFile()">
@@ -40,10 +46,6 @@
       <mat-progress-spinner diameter="20" mode="indeterminate" />
       Enviando arquivos...
     </div>
-  }
-
-  @if (errorMessage()) {
-    <p class="error-message">{{ errorMessage() }}</p>
   }
 </mat-dialog-content>
 

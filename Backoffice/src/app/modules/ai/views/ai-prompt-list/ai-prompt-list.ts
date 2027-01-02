@@ -45,7 +45,7 @@ export class AiPromptList implements OnInit {
       },
       error: (error) => {
         this.loading.set(false);
-        this.error.set(this.errors.message(error));
+        this.error.set(this.errors.inlineMessage(error));
       },
     });
   }

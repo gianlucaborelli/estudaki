@@ -1,4 +1,5 @@
 ﻿using Estudaki.Commons.Core.CQRS;
+using Estudaki.Modules.Questions.Application.Errors;
 using Estudaki.Modules.Questions.Domain.Entities;
 using Estudaki.Modules.Questions.Domain.Repositories;
 using FluentValidation;
@@ -30,7 +31,7 @@ public class CreateQuestionIssueCommandHandler : CommandHandler, ICommandHandler
 
         if (question is not { IsPublished: true })
         {
-            AddError("Question not found.");
+            AddError(QuestionErrors.QuestionNotFound);
             return Result();
         }
 

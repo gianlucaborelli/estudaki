@@ -1,8 +1,8 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideRouter, Router } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
+import { apiError, snackbarMessages } from '../../../../../shared/testing/api-error.fixture';
 import { complementCategoriesFixture } from '../../../../../shared/testing/ai-prompt.fixture';
 import { ExamCategory } from '../../../../exams/models/exam-category';
 import { AiPromptComplementCategory } from '../../../models/ai-prompt-complement';
@@ -170,19 +170,14 @@ describe('PromptComplements', () => {
 
   it('shows the current list and the reason when the order changed meanwhile', async () => {
     service.reorder.mockReturnValue(
-      throwError(
-        () =>
-          new HttpErrorResponse({
-            status: 409,
-            error: { code: 'ai_prompt_complement.order_conflict' },
-          }),
-      ),
+      throwError(() => apiError('ai_prompt_complement.order_conflict', 'A lista mudou.')),
     );
     await create();
 
+    const messages = snackbarMessages();
     await click('Mover para baixo', items()[0]);
 
-    expect(text()).toContain('A lista de complementos mudou');
+    expect(messages()).toEqual(['A lista mudou.']);
     expect(service.list).toHaveBeenCalledTimes(2);
   });
 

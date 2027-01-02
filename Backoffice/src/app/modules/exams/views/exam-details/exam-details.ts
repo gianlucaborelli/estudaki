@@ -2,6 +2,7 @@ import { AfterViewInit, Component, inject, OnInit, signal } from '@angular/core'
 import { ActivatedRoute } from '@angular/router';
 import { PublicNotice } from '../../models/publicNotice';
 import { ExamService } from '../../services/exam.service';
+import { ApiErrorService } from '../../../../core/services/api-error.service';
 import { MATERIAL_MODULES } from '../../../../shared/imports/material.imports';
 import { Exam } from '../../models/exam';
 import { PublicNoticeComponent } from '../components/public-notice.component/public-notice.component';
@@ -23,6 +24,7 @@ export class ExamDetails implements OnInit, AfterViewInit {
   publicNoticeId = '';
   router = inject(ActivatedRoute);
   examService = inject(ExamService);
+  private readonly errors = inject(ApiErrorService);
 
   readonly publicNotice = signal<PublicNotice | null>(null);
   selectedExam: Exam | null = null;
@@ -36,6 +38,7 @@ export class ExamDetails implements OnInit, AfterViewInit {
       next: (publicNotice) => {
         this.publicNotice.set(publicNotice);
       },
+      error: (error) => this.errors.notify(error),
     });
   }
 

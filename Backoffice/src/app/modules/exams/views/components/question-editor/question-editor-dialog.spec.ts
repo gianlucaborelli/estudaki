@@ -1,8 +1,12 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { of, Subject, throwError } from 'rxjs';
+import {
+  apiError,
+  snackbarMessages,
+  validationError,
+} from '../../../../../shared/testing/api-error.fixture';
 import { buildQuestion } from '../../../../../shared/testing/question.fixture';
 import { Exam } from '../../../models/exam';
 import { Question } from '../../../models/question';
@@ -98,6 +102,7 @@ describe('QuestionEditorDialog saving', () => {
   const service = { updateQuestion: vi.fn(), createQuestion: vi.fn() };
   let fixture: ComponentFixture<QuestionEditorDialog>;
   let component: QuestionEditorDialog;
+  let messages: () => string[];
 
   async function open(question?: Question) {
     TestBed.configureTestingModule({
@@ -116,6 +121,7 @@ describe('QuestionEditorDialog saving', () => {
         { provide: ExamService, useValue: service },
       ],
     });
+    messages = snackbarMessages();
     fixture = TestBed.createComponent(QuestionEditorDialog);
     component = fixture.componentInstance;
     await fixture.whenStable();
@@ -191,14 +197,12 @@ describe('QuestionEditorDialog saving', () => {
 
     it('stays open with the content and a message when saving fails', async () => {
       request.mockReturnValue(
-        throwError(() => new HttpErrorResponse({ status: 404, error: { code: 'exam.not_found' } })),
+        throwError(() => apiError('exam.not_found', 'A prova não existe mais.', { status: 404 })),
       );
       component.question.statement = '<p>Digitado</p>';
       await click('Salvar como Revisado');
       expect(dialogRef.close).not.toHaveBeenCalled();
-      expect(element().querySelector('[role="alert"]')?.textContent).toContain(
-        'A prova não existe mais ou a questão não está nela.',
-      );
+      expect(messages()).toEqual(['A prova não existe mais.']);
       expect(component.question.statement).toBe('<p>Digitado</p>');
       expect(footer().some((button) => button.disabled)).toBe(false);
       expect(dialogRef.disableClose).toBe(false);
@@ -206,6 +210,70 @@ describe('QuestionEditorDialog saving', () => {
       request.mockReturnValue(of({}));
       await click('Salvar');
       expect(dialogRef.close).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('with fields refused by the API', () => {
+    const fail = (errors: Record<string, string[]>) =>
+      service.updateQuestion.mockReturnValue(throwError(() => validationError(errors)));
+    const errorTabs = () =>
+      Array.from(element().querySelectorAll('.mdc-tab'))
+        .filter((tab) => tab.querySelector('.tab-error'))
+        .map((tab) => tab.textContent?.trim().split(/\s+/)[0]);
+
+    beforeEach(() =>
+      open(
+        buildQuestion({
+          choices: ['A', 'B'].map((option) => ({
+            option,
+            isCorrect: false,
+            explanation: option,
+            contentBlocks: [],
+          })),
+        }),
+      ),
+    );
+
+    it('highlights the number, the statement and the tab of each error', async () => {
+      fail({
+        'question.questionNumber': ['Número inválido.'],
+        'question.statement': ['Enunciado vazio.'],
+        'question.choices[1].explanation': ['Alternativa vazia.'],
+      });
+      await click('Salvar');
+
+      expect(messages()).toEqual(['Há campos inválidos.']);
+      expect(element().querySelector('mat-error')?.textContent).toContain('Número inválido.');
+      expect(element().querySelector('.field-error')?.textContent).toContain('Enunciado vazio.');
+      expect(errorTabs()).toEqual(['Enunciado', 'Alternativas']);
+      expect(component.choiceError(0)).toBeNull();
+      expect(component.choiceError(1)).toBe('Alternativa vazia.');
+    });
+
+    it('puts in the notice the fields that are not on the screen', async () => {
+      fail({ 'question.statement': ['Enunciado vazio.'], examId: ['Prova inválida.'] });
+      await click('Salvar');
+      expect(messages()).toEqual(['Há campos inválidos. Prova inválida.']);
+    });
+
+    it('drops the messages of the alternatives when they change places', async () => {
+      fail({
+        'question.statement': ['Enunciado vazio.'],
+        'question.choices[1].explanation': ['Alternativa vazia.'],
+      });
+      await click('Salvar');
+      component.moveChoiceUp(1);
+      expect(component.hasChoiceError()).toBe(false);
+      expect(component.statementError()).toBe('Enunciado vazio.');
+    });
+
+    it('clears the highlights on the next try', async () => {
+      fail({ 'question.statement': ['Enunciado vazio.'] });
+      await click('Salvar');
+      service.updateQuestion.mockReturnValue(new Subject());
+      await click('Salvar');
+      expect(element().querySelector('.field-error')).toBeNull();
+      expect(errorTabs()).toEqual([]);
     });
   });
 

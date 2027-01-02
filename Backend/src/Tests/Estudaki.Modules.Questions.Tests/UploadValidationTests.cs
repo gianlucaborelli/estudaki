@@ -4,6 +4,7 @@ using Estudaki.Commons.Core.CQRS;
 using Estudaki.Commons.Core.Models;
 using Estudaki.Commons.Storage;
 using Estudaki.Commons.Storage.Files;
+using Estudaki.Infrastructure.Crosscutting.Errors;
 using Estudaki.Modules.Questions.Application.Commands;
 using Estudaki.Modules.Questions.Domain.Entities;
 using Estudaki.Modules.Questions.Tests.Fakes;
@@ -131,7 +132,7 @@ public class UploadValidationTests
 
         var response = await controller.UploadImagensFromPublicNoticeId("notice", File(Svg, "image/png"));
 
-        Assert.IsType<BadRequestObjectResult>(response);
+        Assert.Equal("validation.failed", Assert.IsType<ApiErrorResult>(response).Definition.Code);
     }
 
     [Fact]
@@ -142,7 +143,7 @@ public class UploadValidationTests
         var response = await controller.UploadExamFiles("notice", "exam",
             new UploadExamFilesCommand("", "", File(Svg, "application/pdf"), File(Pdf, "application/pdf")));
 
-        Assert.IsType<BadRequestObjectResult>(response);
+        Assert.Equal("validation.failed", Assert.IsType<ApiErrorResult>(response).Definition.Code);
     }
 
     private sealed class RecordingStorage : IFileStorage

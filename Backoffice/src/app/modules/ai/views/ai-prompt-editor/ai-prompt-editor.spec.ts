@@ -3,6 +3,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { firstValueFrom, Observable, of, throwError } from 'rxjs';
+import { GENERIC_ERROR_MESSAGE } from '../../../../core/services/api-error.service';
+import {
+  apiError,
+  snackbarMessages,
+  validationError,
+} from '../../../../shared/testing/api-error.fixture';
 import { AiPromptDetail } from '../../models/ai-prompt';
 import { complementFixture, promptFixture } from '../../../../shared/testing/ai-prompt.fixture';
 import { ExamCategory } from '../../../exams/models/exam-category';
@@ -36,7 +42,7 @@ describe('AiPromptEditor', () => {
     await fixture.whenStable();
   }
   const conflict = () =>
-    throwError(() => new HttpErrorResponse({ status: 409, error: { code: 'ai_prompt.conflict' } }));
+    throwError(() => apiError('ai_prompt.conflict', 'Prompt alterado por outra pessoa.'));
 
   async function create(
     prompt: AiPromptDetail = promptFixture(),
@@ -210,12 +216,39 @@ describe('AiPromptEditor', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     service.save.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
     await create();
+    const messages = snackbarMessages();
     await type(area(), 'meu texto');
     await click('Salvar');
 
-    expect(text()).toContain('Não foi possível concluir a operação');
+    expect(messages()).toEqual([GENERIC_ERROR_MESSAGE]);
     expect(area().value).toBe('meu texto');
     expect(button('Salvar').disabled).toBe(false);
+  });
+
+  it('highlights the refused fields and clears them on the next try', async () => {
+    service.save.mockReturnValueOnce(
+      throwError(() =>
+        validationError({
+          content: ['Texto longo.'],
+          description: ['Descrição longa.'],
+          expectedRevision: ['Revisão inválida.'],
+        }),
+      ),
+    );
+    await create();
+    const messages = snackbarMessages();
+    await type(area(), 'meu texto');
+    await click('Salvar');
+
+    expect(text()).toContain('Texto longo.');
+    expect(text()).toContain('Descrição longa.');
+    expect(area().getAttribute('aria-invalid')).toBe('true');
+    expect(messages()).toEqual(['Há campos inválidos. Revisão inválida.']);
+
+    service.save.mockReturnValue(of({ outcome: 'Created', prompt: promptFixture() }));
+    await click('Salvar');
+    expect(text()).not.toContain('Texto longo.');
+    expect(text()).not.toContain('Descrição longa.');
   });
 
   it('asks before leaving with unsaved changes', async () => {
@@ -299,20 +332,15 @@ describe('AiPromptEditor', () => {
 
     it('keeps what was typed when the title is taken', async () => {
       complements.create.mockReturnValue(
-        throwError(
-          () =>
-            new HttpErrorResponse({
-              status: 409,
-              error: { code: 'ai_prompt_complement.title_taken' },
-            }),
-        ),
+        throwError(() => apiError('ai_prompt_complement.title_taken', 'Título já usado.')),
       );
       await create(promptFixture(), true, 'BarExam');
+      const messages = snackbarMessages();
       await type(titleField(), 'OAB');
       await type(area(), 'texto');
       await click('Salvar');
 
-      expect(text()).toContain('Já existe um complemento com este título nesta categoria.');
+      expect(messages()).toEqual(['Título já usado.']);
       expect(area().value).toBe('texto');
       expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
     });

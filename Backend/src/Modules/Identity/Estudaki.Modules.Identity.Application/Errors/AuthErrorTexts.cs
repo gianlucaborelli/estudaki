@@ -1,0 +1,10 @@
+using System.Resources;
+
+namespace Estudaki.Modules.Identity.Application.Errors;
+
+/// <summary>Texts in <c>Errors.resx</c> (pt-BR, the fallback); another language is <c>Errors.&lt;culture&gt;.resx</c>.</summary>
+internal static class AuthErrorTexts
+{
+    public static readonly ResourceManager Resources =
+        new("Estudaki.Modules.Identity.Application.Errors.Errors", typeof(AuthErrorTexts).Assembly);
+}

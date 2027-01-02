@@ -6,7 +6,15 @@
       <mat-form-field appearance="outline">
         <mat-label>Email</mat-label>
         <mat-icon matPrefix>mail</mat-icon>
-        <input matInput type="email" #userName required />
+        <input
+          matInput
+          ngModel
+          type="email"
+          #userName
+          required
+          [errorStateMatcher]="emailMatcher"
+        />
+        <mat-error>{{ fieldErrors()['email'] }}</mat-error>
       </mat-form-field>
 
       <mat-form-field appearance="outline">
@@ -14,11 +22,14 @@
         <mat-icon matPrefix>key</mat-icon>
         <input
           matInput
+          ngModel
           type="password"
           #userPassword
           required
+          [errorStateMatcher]="passwordMatcher"
           (keyup.enter)="login(userName.value, userPassword.value)"
         />
+        <mat-error>{{ fieldErrors()['password'] }}</mat-error>
       </mat-form-field>
 
       @if (errorMessage()) {

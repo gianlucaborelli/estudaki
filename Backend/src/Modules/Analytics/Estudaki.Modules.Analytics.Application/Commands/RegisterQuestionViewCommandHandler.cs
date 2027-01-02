@@ -1,4 +1,5 @@
 using Estudaki.Commons.Core.CQRS;
+using Estudaki.Modules.Analytics.Application.Errors;
 using Estudaki.Modules.Analytics.Domain.Repositories;
 
 namespace Estudaki.Modules.Analytics.Application.Commands;
@@ -12,7 +13,7 @@ public sealed class RegisterQuestionViewCommandHandler(IAnalyticsRepository repo
     {
         if (string.IsNullOrWhiteSpace(command.QuestionId))
         {
-            AddError("QuestionId is required.");
+            AddValidationError(nameof(command.QuestionId), AnalyticsMessages.QuestionRequired);
             return Result();
         }
 

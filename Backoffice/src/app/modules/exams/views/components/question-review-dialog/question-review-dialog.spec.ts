@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
+import { apiError, snackbarMessages } from '../../../../../shared/testing/api-error.fixture';
 import { ReviewCounts, ReviewProgress, ReviewStreamEvent } from '../../../models/question-review';
 import { QuestionReviewService } from '../../../services/question-review.service';
 import { QuestionReviewDialog } from './question-review-dialog';
@@ -142,6 +143,28 @@ describe('QuestionReviewDialog', () => {
     expect(component.confirmation()).toBeNull();
     expect(component.message()).toContain('1 enviada(s)');
     expect(component.message()).toContain('1 pulada(s)');
+  });
+
+  it.each([
+    ['counting', () => component.askReviewAll()],
+    ['sending', () => component.confirmReviewAll()],
+  ])('warns when %s fails', (_, action) => {
+    const messages = snackbarMessages();
+    service.requestPublicNoticeReview.mockReturnValue(
+      throwError(() => apiError('public_notice.not_found', 'Edital não encontrado.')),
+    );
+    action();
+    expect(messages()).toEqual(['Edital não encontrado.']);
+    expect(component.message()).toBeNull();
+    expect(component.isSending()).toBe(false);
+  });
+
+  it('shows in the dialog why the progress could not be loaded', () => {
+    service.getProgress.mockReturnValue(
+      throwError(() => apiError('public_notice.not_found', 'Edital não encontrado.')),
+    );
+    component.loadProgress();
+    expect(component.message()).toBe('Edital não encontrado.');
   });
 
   it('cancelling the confirmation does not send', () => {

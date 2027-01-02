@@ -1,5 +1,6 @@
 using Estudaki.Api.Controllers;
 using Estudaki.Commons.Core.CQRS;
+using Estudaki.Infrastructure.Crosscutting.Errors;
 using Estudaki.Modules.Analytics.Application.Commands;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -43,6 +44,42 @@ public class AnalyticsControllerTests
         var body = Assert.IsType<AnalyticsEventResponse>(Assert.IsType<OkObjectResult>(result).Value);
         Assert.False(body.SessionActive);
         Assert.Equal(0, controller.Response.Headers.SetCookie.Count);
+    }
+
+    // ---- Errors (issue #3) ----
+
+    [Fact]
+    public async Task Invalid_events_answer_the_contract()
+    {
+        var controller = CreateController(new EventResult(false), sessionCookie: null);
+
+        var context = Assert.IsType<ApiErrorResult>(await controller.RegisterQuestionView(
+            QuestionId, new RegisterQuestionViewRequest("Nowhere"), default));
+        Assert.Equal(["context"], context.FieldErrors!.Keys);
+
+        var option = Assert.IsType<ApiErrorResult>(await controller.RegisterQuestionAttempt(
+            QuestionId, new RegisterQuestionAttemptRequest("Z"), default));
+        Assert.Equal(["optionSelected"], option.FieldErrors!.Keys);
+
+        var question = Assert.IsType<ApiErrorResult>(await controller.RegisterQuestionAttempt(
+            "x", new RegisterQuestionAttemptRequest("A"), default));
+        Assert.Equal("question.not_found", question.Definition.Code);
+    }
+
+    [Fact]
+    public async Task An_invalid_period_of_the_dashboard_answers_the_code()
+    {
+        var controller = new Estudaki.Api.Controllers.Backoffice.AnalyticsController(new OptionsQueryDispatcher());
+        var inverted = new Estudaki.Api.Controllers.Backoffice.AnalyticsPeriodRequest
+        {
+            From = new DateOnly(2026, 12, 31),
+            To = new DateOnly(2026, 12, 1)
+        };
+
+        Assert.Equal("analytics.invalid_period",
+            Assert.IsType<ApiErrorResult>((await controller.GetVisits(inverted, default)).Result).Definition.Code);
+        Assert.Equal("analytics.invalid_period",
+            Assert.IsType<ApiErrorResult>((await controller.GetQuestions(inverted, default)).Result).Definition.Code);
     }
 
     private static AnalyticsController CreateController(EventResult eventResult, Guid? sessionCookie)

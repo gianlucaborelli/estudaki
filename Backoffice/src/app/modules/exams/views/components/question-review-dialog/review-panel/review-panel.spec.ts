@@ -1,6 +1,6 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
+import { apiError, snackbarMessages } from '../../../../../../shared/testing/api-error.fixture';
 import { ReviewChange, ReviewDetail, ReviewUpdatedEvent } from '../../../../models/question-review';
 import { QuestionReviewService } from '../../../../services/question-review.service';
 import { ReviewPanel } from './review-panel';
@@ -168,13 +168,10 @@ describe('ReviewPanel', () => {
 
   it('shows the translated error and reloads when the item was already decided', async () => {
     await create();
+    const messages = snackbarMessages();
     service['decide'].mockReturnValue(
-      throwError(
-        () =>
-          new HttpErrorResponse({
-            status: 409,
-            error: { code: 'question_review.item_already_decided' },
-          }),
+      throwError(() =>
+        apiError('question_review.item_already_decided', 'Este item já foi decidido.'),
       ),
     );
 
@@ -182,7 +179,7 @@ describe('ReviewPanel', () => {
     item.changes.forEach((c) => component.choose(item, c, 'reject'));
     component.confirm(item);
 
-    expect(component.message()).toBe('Este item já foi decidido por outra pessoa.');
+    expect(messages()).toEqual(['Este item já foi decidido.']);
     expect(service['getReview']).toHaveBeenCalledTimes(2);
   });
 
@@ -207,23 +204,19 @@ describe('ReviewPanel', () => {
     expect(service['getReview']).toHaveBeenCalledTimes(2);
   });
 
-  it('offers a review for a question never reviewed, and translates the conflict', async () => {
+  it('offers a review for a question never reviewed, and shows the conflict', async () => {
     await create(null);
+    const messages = snackbarMessages();
 
     expect(service['getReview']).not.toHaveBeenCalled();
     expect(component.canRequestReview()).toBe(true);
 
     service['requestQuestionReview'].mockReturnValue(
-      throwError(
-        () =>
-          new HttpErrorResponse({
-            status: 409,
-            error: { code: 'question_review.already_in_progress' },
-          }),
-      ),
+      throwError(() => apiError('question_review.already_in_progress', 'Já há uma revisão.')),
     );
     component.requestReview();
-    expect(component.message()).toBe('Esta questão já tem uma revisão em andamento.');
+    expect(messages()).toEqual(['Já há uma revisão.']);
+    expect(component.message()).toBeNull();
   });
 
   it('opens an older review read-only and goes back to the latest', async () => {

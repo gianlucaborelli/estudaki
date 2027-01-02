@@ -38,6 +38,7 @@ public class QuestionReviewedMarkTests
         dto.QuestionId = Id("1");
         dto.ExamId = "exam-a";
         dto.Statement = "<p>New</p>";
+        dto.QuestionNumber = 5;
         var result = await new UpdateQuestionCommandHandler(new UpdateQuestionCommandValidator(), _questions)
             .HandleAsync(new UpdateQuestionCommand(dto, reviewed));
         Assert.True(result.Success);
@@ -107,7 +108,7 @@ public class QuestionReviewedMarkTests
     {
         var result = await new CreateQuestionCommandHandler(new AddNewQuestionIntoExamCommandValidator(), _questions, _notices)
             .HandleAsync(new CreateQuestionCommand(
-                new QuestionDto { PublicNoticeId = NoticeId, ExamId = "exam-a", IsReviewed = true }, reviewed));
+                new QuestionDto { PublicNoticeId = NoticeId, ExamId = "exam-a", IsReviewed = true, Statement = "<p>New</p>", QuestionNumber = 1 }, reviewed));
 
         Assert.True(result.Success);
         Assert.Equal(expected, Assert.Single(_questions.Items).IsReviewed);

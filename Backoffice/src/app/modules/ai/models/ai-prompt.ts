@@ -108,10 +108,6 @@ export const AI_PROMPT_PURPOSE_LABELS: Record<AiConsultationType, string> = {
 
 export const UNKNOWN_AUTHOR_LABEL = 'anterior ao histórico';
 
-/** Conflito numa ação que não é a do editor, em que não há texto digitado a preservar. */
-export const PROMPT_CONFLICT_MESSAGE =
-  'O prompt foi alterado por outra pessoa. Confira a versão em uso e tente de novo.';
-
 /** Um complemento inativo só deixa de ser enviado; nada falha por causa dele. */
 export function complementStatusLabel(isActive: boolean): string {
   return isActive ? 'Ativo' : 'Inativo';

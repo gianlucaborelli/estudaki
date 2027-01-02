@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { of, Subject, throwError } from 'rxjs';
+import { apiError, snackbarMessages } from '../../../../../../shared/testing/api-error.fixture';
 import { DuplicateQuestion, QuestionComparison } from '../../../../models/duplicate-question';
 import { Exam } from '../../../../models/exam';
 import { DuplicateQuestionService } from '../../../../services/duplicate-question.service';
@@ -31,9 +32,7 @@ const comparison = (id: string): QuestionComparison => ({
 });
 
 const problem = (code: string, questionIds: string[] = []) =>
-  throwError(
-    () => new HttpErrorResponse({ status: 409, error: { code, questionIds, title: 'English' } }),
-  );
+  throwError(() => apiError(code, 'Mensagem da API.', { questionIds }));
 
 describe('DuplicateGroup', () => {
   let fixture: ComponentFixture<DuplicateGroup>;
@@ -201,6 +200,7 @@ describe('DuplicateGroup', () => {
   });
 
   it('asks for a new check when the text changed', () => {
+    const messages = snackbarMessages();
     create([question('1'), question('2')]);
     component.choose('1');
     confirmWith(true);
@@ -209,7 +209,7 @@ describe('DuplicateGroup', () => {
     component.askUnify();
     expect(component.keptId()).toBeNull();
     expect(service.compare).toHaveBeenCalledTimes(1);
-    expect(component.message()).toContain('confira o grupo de novo');
+    expect(messages()).toEqual(['Mensagem da API.']);
     expect(unified).not.toHaveBeenCalled();
   });
 
@@ -243,7 +243,8 @@ describe('DuplicateGroup', () => {
     expect(component.canUnify()).toBe(true);
   });
 
-  it('keeps the group and translates any other error', () => {
+  it('keeps the group and warns about any other error', () => {
+    const messages = snackbarMessages();
     create([question('1'), question('2')]);
     component.choose('1');
     confirmWith(true);
@@ -251,7 +252,6 @@ describe('DuplicateGroup', () => {
     component.askUnify();
     fixture.detectChanges();
     expect(ids()).toEqual(['1', '2']);
-    expect(text()).toContain('Alguma questão do grupo não existe mais.');
-    expect(text()).not.toContain('English');
+    expect(messages()).toEqual(['Mensagem da API.']);
   });
 });

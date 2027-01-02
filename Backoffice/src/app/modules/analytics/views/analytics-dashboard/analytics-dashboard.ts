@@ -2,6 +2,7 @@ import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
+import { ApiErrorService } from '../../../../core/services/api-error.service';
 import { MATERIAL_MODULES } from '../../../../shared/imports/material.imports';
 import { AnalyticsService } from '../../services/analytics.service';
 import { AnalyticsQuestions, AnalyticsVisits } from '../../models/analytics.models';
@@ -16,6 +17,7 @@ type Period = '7' | '30' | '90' | 'all' | 'custom';
 })
 export class AnalyticsDashboard {
   private analyticsService = inject(AnalyticsService);
+  private readonly errors = inject(ApiErrorService);
 
   period: Period = '30';
   from = '';
@@ -48,8 +50,8 @@ export class AnalyticsDashboard {
         this.questions.set(data.questions);
         this.loading.set(false);
       },
-      error: () => {
-        this.error.set('Não foi possível carregar os dados de Analytics.');
+      error: (error) => {
+        this.error.set(this.errors.inlineMessage(error));
         this.loading.set(false);
       },
     });

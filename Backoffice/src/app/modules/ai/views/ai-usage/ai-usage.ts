@@ -47,7 +47,7 @@ export class AiUsage implements OnInit {
   ngOnInit(): void {
     this.exams.getPubicNoticeList(1, PUBLIC_NOTICE_PAGE_SIZE).subscribe({
       next: (page) => this.publicNotices.set(page.items),
-      error: (error) => this.error.set(this.errors.message(error)),
+      error: (error) => this.error.set(this.errors.inlineMessage(error)),
     });
     this.load();
   }
@@ -78,7 +78,7 @@ export class AiUsage implements OnInit {
         error: (error) => {
           this.report.set(null);
           this.loading.set(false);
-          this.error.set(this.errors.message(error));
+          this.error.set(this.errors.inlineMessage(error));
         },
       });
   }

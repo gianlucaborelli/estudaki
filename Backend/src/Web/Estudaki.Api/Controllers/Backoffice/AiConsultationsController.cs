@@ -1,7 +1,8 @@
 using System.Globalization;
-using Estudaki.Api.Http;
 using Estudaki.Commons.Core.AI.Consultations;
 using Estudaki.Commons.Core.CQRS;
+using Estudaki.Infrastructure.Crosscutting.Errors;
+using Estudaki.Modules.Ai.Application.Errors;
 using Estudaki.Modules.Ai.Application.Usage;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -35,7 +36,7 @@ public sealed class AiConsultationsController(IQueryDispatcher queryDispatcher) 
         {
             if (!Enum.TryParse<AiConsultationType>(type, ignoreCase: false, out var parsed)
                 || !Enum.IsDefined(parsed) || int.TryParse(type, out _))
-                return ApiProblem.Validation(HttpContext, "type", "Unknown consultation type.");
+                return this.ValidationError("type", AiMessages.ConsultationTypeInvalid);
             consultationType = parsed;
         }
 
@@ -43,8 +44,7 @@ public sealed class AiConsultationsController(IQueryDispatcher queryDispatcher) 
             new GetAiUsageQuery(ParseDate(from), ParseDate(to), consultationType, model, reference), cancellationToken);
 
         return report is null
-            ? ApiProblem.Result(HttpContext, StatusCodes.Status400BadRequest, "ai_usage.invalid_period",
-                "The period is missing, inverted or longer than 366 days.")
+            ? this.Error(AiErrors.UsageInvalidPeriod)
             : Ok(report);
     }
 

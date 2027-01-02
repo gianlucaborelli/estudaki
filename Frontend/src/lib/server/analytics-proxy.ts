@@ -1,6 +1,6 @@
-import { API_URL } from '$env/static/private';
 import type { Cookies } from '@sveltejs/kit';
 import { hasAnalyticsConsent } from './analytics-consent';
+import { apiFetch } from './api';
 import { clientAddressHeaders } from './client-address';
 
 const ANALYTICS_COOKIES = new Set(['visitor_id', 'session_id']);
@@ -38,7 +38,7 @@ export async function proxyAnalytics(
 		headers.set('content-type', contentType);
 	}
 
-	const upstreamResponse = await fetch(`${API_URL}${path}`, {
+	const upstreamResponse = await apiFetch(fetch, path, {
 		method: request.method,
 		headers,
 		body: request.method === 'GET' || request.method === 'HEAD' ? undefined : await request.text()

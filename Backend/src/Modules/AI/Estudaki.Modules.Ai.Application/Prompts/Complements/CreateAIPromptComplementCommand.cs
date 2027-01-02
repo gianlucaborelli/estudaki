@@ -1,4 +1,6 @@
 using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Errors;
+using Estudaki.Modules.Ai.Application.Errors;
 using Estudaki.Modules.Ai.Application.Interfaces;
 using Estudaki.Modules.Ai.Domain.Entities;
 using FluentValidation;
@@ -16,12 +18,12 @@ public sealed class CreateAIPromptComplementCommandValidator : AbstractValidator
     {
         RuleFor(command => command.Category)
             .Must((command, category) => AIPromptComplements.IsValidCategory(command.Prompt, category))
-            .WithMessage("Exam category is invalid.")
+            .WithLocalizedMessage(AiMessages.CategoryInvalid)
             .OverridePropertyName("category");
         RuleFor(command => command.Title).ComplementTitle();
         RuleFor(command => command.Content).PromptContent();
         RuleFor(command => command.IsActive)
-            .NotNull().WithMessage("Active state is required.")
+            .NotNull().WithLocalizedMessage(AiMessages.ActiveStateRequired)
             .OverridePropertyName("isActive");
     }
 }

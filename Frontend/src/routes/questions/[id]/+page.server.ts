@@ -2,7 +2,7 @@ import { error, fail } from '@sveltejs/kit';
 import { createQuestionIssue, getQuestionById } from '$lib/questions/service/question.service';
 import { sanitizeQuestionContent } from '$lib/server/sanitize-question-content';
 import { clientAddressHeaders } from '$lib/server/client-address';
-import { ApiRequestError, TOO_MANY_REQUESTS_MESSAGE } from '$lib/api/api-request-error';
+import { ApiRequestError, toFormErrors } from '$lib/api/api-request-error';
 import {
 	QuestionIssueType,
 	QUESTION_ISSUE_DESCRIPTION_MAX_LENGTH
@@ -13,6 +13,8 @@ import type {
 } from '$lib/questions/types/question-issue';
 import type { Actions, PageServerLoad } from './$types';
 
+const ISSUE_FIELDS = ['userName', 'userEmail', 'type', 'description'] as const;
+const ISSUE_ERROR_MESSAGE = 'Não foi possível enviar sua sinalização. Tente novamente.';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function validateIssue(values: QuestionIssueFormValues): QuestionIssueFormErrors {
@@ -97,21 +99,13 @@ export const actions: Actions = {
 				clientAddressHeaders(getClientAddress)
 			);
 		} catch (err) {
-			if (err instanceof ApiRequestError && err.status === 429) {
-				const tooManyRequests: QuestionIssueFormErrors = { general: TOO_MANY_REQUESTS_MESSAGE };
-				return fail(429, {
-					errors: tooManyRequests,
-					values
-				});
+			if (!(err instanceof ApiRequestError)) {
+				console.error('Failed to report question issue:', err);
 			}
 
-			console.error('Failed to report question issue:', err);
-
-			const serverError: QuestionIssueFormErrors = {
-				general: 'Não foi possível enviar sua sinalização. Tente novamente.'
-			};
-
-			return fail(500, { errors: serverError, values });
+			const failure = toFormErrors(err, ISSUE_FIELDS, ISSUE_ERROR_MESSAGE);
+			const apiErrors: QuestionIssueFormErrors = failure.errors;
+			return fail(failure.status, { errors: apiErrors, values });
 		}
 
 		return { success: true };

@@ -1,6 +1,7 @@
 ﻿using Estudaki.Commons.Core.CQRS;
 using Estudaki.Commons.Storage;
 using Estudaki.Commons.Storage.Files;
+using Estudaki.Modules.Questions.Application.Errors;
 using Estudaki.Modules.Questions.Domain.Repositories;
 using Estudaki.Modules.Questions.Domain.Extensions;
 using FluentValidation;
@@ -36,7 +37,7 @@ namespace Estudaki.Modules.Questions.Application.Commands
 
             if (publicNotice == null)
             {
-                AddError("Public notice not found.");
+                AddError(QuestionErrors.PublicNoticeNotFound);
                 return Result();
             }            
 
@@ -48,7 +49,7 @@ namespace Estudaki.Modules.Questions.Application.Commands
                 cancellationToken);
             if (!examUpload.Success)
             {
-                AddError("Failed to store the exam booklet.");
+                AddError(QuestionErrors.StorageUploadFailed);
                 return Result();
             }
 
@@ -60,7 +61,7 @@ namespace Estudaki.Modules.Questions.Application.Commands
                 cancellationToken);
             if (!answerKeyUpload.Success)
             {
-                AddError("Failed to store the answer key.");
+                AddError(QuestionErrors.StorageUploadFailed);
                 return Result();
             }
 

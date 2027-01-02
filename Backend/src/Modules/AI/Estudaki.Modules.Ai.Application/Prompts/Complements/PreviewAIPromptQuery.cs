@@ -1,4 +1,6 @@
 using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Errors;
+using Estudaki.Modules.Ai.Application.Errors;
 using FluentValidation;
 
 namespace Estudaki.Modules.Ai.Application.Prompts.Complements;
@@ -16,7 +18,7 @@ public sealed class PreviewAIPromptQueryValidator : AbstractValidator<PreviewAIP
     public PreviewAIPromptQueryValidator()
         => RuleFor(query => query.Category)
             .Must((query, category) => AIPromptComplements.IsValidCategory(query.Prompt, category))
-            .WithMessage("Exam category is invalid.")
+            .WithLocalizedMessage(AiMessages.CategoryInvalid)
             .OverridePropertyName("category");
 }
 

@@ -1,4 +1,5 @@
 using Estudaki.Api.Controllers.Backoffice;
+using Estudaki.Infrastructure.Crosscutting.Errors;
 using Estudaki.Modules.Questions.Application.Commands.Reviews.DecideQuestionReviewItem;
 using Estudaki.Modules.Questions.Application.Commands.Reviews.RequestQuestionReview;
 using Estudaki.Modules.Questions.Application.Queries.Reviews.GetQuestionReviewHistory;
@@ -88,7 +89,7 @@ public class QuestionReviewItemEndpointsTests
 
         var result = await _controller.GetReview(Guid.NewGuid(), default);
 
-        Assert.Equal(status, Assert.IsType<ObjectResult>(result).StatusCode);
+        Assert.Equal(status, Assert.IsType<ApiErrorResult>(result).StatusCode);
         Assert.Equal(code, Code(result));
     }
 
@@ -121,7 +122,7 @@ public class QuestionReviewItemEndpointsTests
 
         var result = await _controller.Decide(Guid.NewGuid(), Request("Accepted"), default);
 
-        Assert.Equal(status, Assert.IsType<ObjectResult>(result).StatusCode);
+        Assert.Equal(status, Assert.IsType<ApiErrorResult>(result).StatusCode);
         Assert.Equal(code, Code(result));
     }
 
@@ -151,7 +152,7 @@ public class QuestionReviewItemEndpointsTests
     {
         var result = await _controller.Decide(Guid.NewGuid(), Request(decision), default);
 
-        Assert.Equal(StatusCodes.Status400BadRequest, Assert.IsType<ObjectResult>(result).StatusCode);
+        Assert.Equal(StatusCodes.Status400BadRequest, Assert.IsType<ApiErrorResult>(result).StatusCode);
         Assert.Equal("validation.failed", Code(result));
         Assert.Empty(_dispatcher.Dispatched);
     }
@@ -176,7 +177,7 @@ public class QuestionReviewItemEndpointsTests
 
         _dispatcher.Handle = _ => RequestQuestionReviewResult.Fail(RequestQuestionReviewError.AlreadyInProgress);
         var conflict = await _controller.RequestQuestionReview("q1", default);
-        Assert.Equal(409, Assert.IsType<ObjectResult>(conflict).StatusCode);
+        Assert.Equal(409, Assert.IsType<ApiErrorResult>(conflict).StatusCode);
         Assert.Equal("question_review.already_in_progress", Code(conflict));
     }
 

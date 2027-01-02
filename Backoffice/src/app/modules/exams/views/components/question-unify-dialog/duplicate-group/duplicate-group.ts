@@ -135,7 +135,7 @@ export class DuplicateGroup implements OnInit {
       error: (error) => {
         this.isComparing.set(false);
         this.comparisonFailed.set(true);
-        this.message.set(this.errors.message(error));
+        this.message.set(this.errors.inlineMessage(error));
       },
     });
   }
@@ -198,7 +198,7 @@ export class DuplicateGroup implements OnInit {
   }
 
   private handleError(error: unknown): void {
-    this.message.set(this.errors.message(error));
+    this.errors.notify(error);
     const ids = this.service.errorQuestionIds(error);
     switch (this.errors.code(error)) {
       case 'question_unification.published_not_confirmed':

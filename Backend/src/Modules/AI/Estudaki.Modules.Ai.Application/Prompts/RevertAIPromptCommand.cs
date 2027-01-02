@@ -1,5 +1,7 @@
 using Estudaki.Commons.Core.AI.Consultations;
 using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Errors;
+using Estudaki.Modules.Ai.Application.Errors;
 using Estudaki.Modules.Ai.Application.Interfaces;
 using Estudaki.Modules.Ai.Domain.Entities;
 using FluentValidation;
@@ -20,8 +22,8 @@ public sealed class RevertAIPromptCommandValidator : AbstractValidator<RevertAIP
     {
         RuleFor(command => command.Hash)
             .Cascade(CascadeMode.Stop)
-            .NotEmpty().WithMessage("Version hash is required.")
-            .Matches(@"\A[0-9a-f]{64}\z").WithMessage("Version hash must be a lowercase SHA-256.")
+            .NotEmpty().WithLocalizedMessage(AiMessages.VersionRequired)
+            .Matches(@"\A[0-9a-f]{64}\z").WithLocalizedMessage(AiMessages.VersionInvalid)
             .OverridePropertyName("hash");
         RuleFor(command => command.ExpectedRevision).ExpectedRevision();
     }

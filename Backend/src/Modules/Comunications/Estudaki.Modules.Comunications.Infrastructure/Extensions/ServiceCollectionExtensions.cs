@@ -1,5 +1,6 @@
 ﻿using Estudaki.Commons.Core.CQRS.Extensions;
 using Estudaki.Modules.Comunications.Application.Commands.CreateContactMessage;
+using Estudaki.Modules.Comunications.Application.Errors;
 using Estudaki.Modules.Comunications.Domain.Repositories;
 using Estudaki.Modules.Comunications.Infrastructure.Data.Repositories;
 using FluentValidation;
@@ -13,6 +14,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddScoped<IContactMessageRepository, ContactMessageRepository>();
 
+        services.AddSingleton(ContactErrorCatalog.Instance);
         services.AddValidatorsFromAssembly(typeof(CreateContactMessageCommandValidator).Assembly);        
 
         services.AddCQRSHandlers(typeof(CreateContactMessageCommandHandler).Assembly);

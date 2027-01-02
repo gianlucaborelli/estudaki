@@ -1,4 +1,7 @@
 ﻿using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Errors;
+using Estudaki.Modules.Identity.Application.Commands.Login;
+using Estudaki.Modules.Identity.Application.Errors;
 using FluentValidation;
 using FluentValidation.Results;
 
@@ -8,25 +11,30 @@ public record RegisterUserCommand(string Name, string Email, string Password, st
 
 public class RegisterUserCommandValidator : AbstractValidator<RegisterUserCommand>
 {
+    private const int MinimumNameLength = 2;
+
     public RegisterUserCommandValidator()
     {
+        // An empty field gets only one message.
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.Name)
             .NotEmpty()
-            .WithMessage("Name is required.")
-            .MinimumLength(2)
-            .WithMessage("Name must be at least 2 characters long.");
+            .WithLocalizedMessage(AuthMessages.NameRequired)
+            .MinimumLength(MinimumNameLength)
+            .WithLocalizedMessage(AuthMessages.NameTooShort, MinimumNameLength);
         RuleFor(x => x.Email)
             .NotEmpty()
-            .WithMessage("Email is required.")
+            .WithLocalizedMessage(AuthMessages.EmailRequired)
             .EmailAddress()
-            .WithMessage("Email is invalid.");
+            .WithLocalizedMessage(AuthMessages.EmailInvalid);
         RuleFor(x => x.Password)
             .NotEmpty()
-            .WithMessage("Password is required.")
-            .MinimumLength(6)
-            .WithMessage("Password must be at least 6 characters long.");
+            .WithLocalizedMessage(AuthMessages.PasswordRequired)
+            .MinimumLength(LoginCommandValidator.MinimumPasswordLength)
+            .WithLocalizedMessage(AuthMessages.PasswordTooShort, LoginCommandValidator.MinimumPasswordLength);
         RuleFor(x => x.ConfirmPassword)
             .Equal(x => x.Password)
-            .WithMessage("Passwords do not match.");
+            .WithLocalizedMessage(AuthMessages.PasswordsDoNotMatch);
     }
 }

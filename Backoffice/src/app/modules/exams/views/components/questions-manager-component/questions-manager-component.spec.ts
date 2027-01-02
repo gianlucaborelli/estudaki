@@ -1,8 +1,9 @@
+import { SimpleChange } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { of, throwError } from 'rxjs';
 import { buildQuestion } from '../../../../../shared/testing/question.fixture';
-import { HttpErrorResponse } from '@angular/common/http';
+import { apiError, snackbarMessages } from '../../../../../shared/testing/api-error.fixture';
 import { ExamService } from '../../../services/exam.service';
 import { Exam } from '../../../models/exam';
 import { PublicNotice } from '../../../models/publicNotice';
@@ -73,20 +74,10 @@ describe('QuestionsManagerComponent', () => {
     expect(component.indexNowMessage()).toContain('reenviada');
   });
 
-  it.each([
-    [
-      503,
-      'A fila do IndexNow está indisponível. A questão foi publicada; tente reenviar mais tarde.',
-    ],
-    [
-      409,
-      'Esta questão não precisa ser reenviada: o edital não está publicado ou o IndexNow já confirmou.',
-    ],
-    [404, 'Questão não encontrada.'],
-    [500, 'Não foi possível reenviar a questão ao IndexNow.'],
-  ])('shows a Portuguese message for HTTP %i, never the server text', (status, expected) => {
+  it('warns with the API message when resubmitting fails', () => {
+    const messages = snackbarMessages();
     examService.resubmitQuestionToIndexNow.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status, error: 'Server-side English message' })),
+      throwError(() => apiError('index_now.resubmit_not_allowed', 'Não precisa reenviar.')),
     );
     component.publicNotice = publicNotice(true);
     component.selectedQuestion.set(question('failed'));
@@ -94,7 +85,27 @@ describe('QuestionsManagerComponent', () => {
     component.resubmitToIndexNow();
 
     expect(component.selectedQuestion()?.indexNowStatus).toBe('failed');
-    expect(component.indexNowMessage()).toBe(expected);
+    expect(component.isResubmitting()).toBe(false);
+    expect(component.indexNowMessage()).toBeNull();
+    expect(messages()).toEqual(['Não precisa reenviar.']);
+  });
+
+  it('warns when the questions, the supports or the images cannot be loaded', () => {
+    const messages = snackbarMessages();
+    const fail = (detail: string) => () => throwError(() => apiError('a.b', detail)) as never;
+    examService.getQuestionsByExamId.mockImplementationOnce(fail('Questões.'));
+    examService.getQuestionSupportByPublicNoticeIdPaged.mockImplementationOnce(fail('Apoios.'));
+    examService.getImagesByPublicNoticeId.mockImplementationOnce(fail('Imagens.'));
+    component.selectedExam = { id: 'exam-1' } as Exam;
+    component.publicNotice = publicNotice(false);
+
+    component.onQuestionsChanged();
+    component.ngOnChanges({
+      publicNotice: new SimpleChange(null, component.publicNotice, false),
+    });
+
+    expect(messages().sort()).toEqual(['Apoios.', 'Imagens.', 'Questões.']);
+    expect(component.isLoading()).toBe(false);
   });
 
   it('reloads the list and clears the selection when the questions changed', () => {
@@ -232,7 +243,11 @@ describe('QuestionsManagerComponent', () => {
     it.each([
       ['confirmed', () => of(undefined)],
       // The question is published even when the IndexNow queue is unavailable.
-      ['503', () => throwError(() => new HttpErrorResponse({ status: 503 }))],
+      [
+        'queue unavailable',
+        () =>
+          throwError(() => apiError('index_now.queue_unavailable', 'Fila fora.', { status: 503 })),
+      ],
     ])('shows the row as published after resubmitting (%s)', async (_, answer) => {
       await show(buildQuestion());
       // After an edition the selection may be another object than the row.
@@ -250,7 +265,7 @@ describe('QuestionsManagerComponent', () => {
       await show(buildQuestion());
       component.onQuestionRowClick(component.questionDataSource()[0]);
       examService.resubmitQuestionToIndexNow.mockReturnValue(
-        throwError(() => new HttpErrorResponse({ status: 500 })),
+        throwError(() => apiError('a.b', 'Falhou.', { status: 503 })),
       );
 
       component.resubmitToIndexNow();

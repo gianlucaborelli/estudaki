@@ -32,7 +32,7 @@ export class FinalTextDialog implements OnInit {
   ngOnInit(): void {
     this.service.preview(this.data.prompt, this.data.category).subscribe({
       next: (preview) => this.preview.set(preview),
-      error: (error) => this.error.set(this.errors.message(error)),
+      error: (error) => this.error.set(this.errors.inlineMessage(error)),
     });
   }
 }

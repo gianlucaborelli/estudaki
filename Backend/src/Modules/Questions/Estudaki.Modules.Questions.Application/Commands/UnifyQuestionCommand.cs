@@ -1,5 +1,8 @@
 using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Errors;
 using Estudaki.Modules.Questions.Application.Duplicates;
+using Estudaki.Modules.Questions.Application.Errors;
+using Estudaki.Modules.Questions.Application.Validation;
 using FluentValidation;
 
 namespace Estudaki.Modules.Questions.Application.Commands;
@@ -34,15 +37,15 @@ public sealed class UnifyQuestionCommandValidator : AbstractValidator<UnifyQuest
 {
     public UnifyQuestionCommandValidator()
     {
-        RuleFor(x => x.PublicNoticeId).NotEmpty().MaximumLength(64).WithMessage("Public notice id is required.");
-        RuleFor(x => x.RequestedBy).NotEmpty().WithMessage("Requester is required.");
+        RuleFor(x => x.PublicNoticeId).Must(value => value.IsFilled(64)).WithLocalizedMessage(QuestionMessages.PublicNoticeRequired);
+        RuleFor(x => x.RequestedBy).NotEmpty().WithLocalizedMessage(QuestionMessages.RequesterInvalid);
         RuleFor(x => x.Questions)
             .Must(questions => QuestionGroupRules.IsValidGroup(questions.Select(question => question.QuestionId).ToList()))
-            .WithMessage($"Between 2 and {QuestionGroupRules.MaximumQuestions} distinct question ids are required.");
+            .WithLocalizedMessage(QuestionMessages.GroupSizeInvalid, QuestionGroupRules.MaximumQuestions);
         RuleForEach(x => x.Questions).Must(question => !string.IsNullOrWhiteSpace(question.ContentHash))
-            .WithMessage("Content hash is required.");
+            .WithLocalizedMessage(QuestionMessages.ContentHashRequired);
         RuleFor(x => x.KeptQuestionId)
             .Must((command, id) => command.Questions.Any(question => question.QuestionId == id))
-            .WithMessage("The kept question must be in the group.");
+            .WithLocalizedMessage(QuestionMessages.KeptQuestionInvalid);
     }
 }

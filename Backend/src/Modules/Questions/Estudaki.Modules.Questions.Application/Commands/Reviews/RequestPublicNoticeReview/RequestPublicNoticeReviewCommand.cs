@@ -1,4 +1,7 @@
 using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Errors;
+using Estudaki.Modules.Questions.Application.Errors;
+using Estudaki.Modules.Questions.Application.Validation;
 using FluentValidation;
 using MongoDB.Bson;
 
@@ -22,8 +25,8 @@ public sealed class RequestPublicNoticeReviewCommandValidator : AbstractValidato
     public RequestPublicNoticeReviewCommandValidator()
     {
         RuleFor(x => x.PublicNoticeId)
-            .NotEmpty().WithMessage("Public notice id is required.")
-            .Must(id => ObjectId.TryParse(id, out _)).WithMessage("Public notice id is invalid.");
-        RuleFor(x => x.RequestedBy).NotEmpty().MaximumLength(120).WithMessage("Requester is required.");
+            .NotEmpty().WithLocalizedMessage(QuestionMessages.PublicNoticeRequired)
+            .Must(id => ObjectId.TryParse(id, out _)).WithLocalizedMessage(QuestionMessages.PublicNoticeInvalid);
+        RuleFor(x => x.RequestedBy).Must(value => value.IsFilled(120)).WithLocalizedMessage(QuestionMessages.RequesterInvalid);
     }
 }

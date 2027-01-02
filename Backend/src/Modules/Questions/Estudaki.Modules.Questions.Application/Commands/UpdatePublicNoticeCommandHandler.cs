@@ -1,4 +1,5 @@
 ﻿using Estudaki.Commons.Core.CQRS;
+using Estudaki.Modules.Questions.Application.Errors;
 using Estudaki.Modules.Questions.Application.Mappers;
 using Estudaki.Modules.Questions.Domain.Repositories;
 using FluentValidation;
@@ -32,7 +33,7 @@ public class UpdatePublicNoticeCommandHandler : CommandHandler, ICommandHandler<
 
         if (publicNotice == null) 
         { 
-            AddError("Public notice not found.");
+            AddError(QuestionErrors.PublicNoticeNotFound);
             return Result();
         }
 

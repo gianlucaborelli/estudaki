@@ -1,5 +1,6 @@
 using Estudaki.Api.Controllers;
 using Estudaki.Commons.Core.CQRS;
+using Estudaki.Infrastructure.Crosscutting.Errors;
 using Estudaki.Modules.Questions.Application.DTOs;
 using Estudaki.Modules.Questions.Application.Queries.GetQuestionById;
 using Estudaki.Modules.Questions.Application.Queries.SearchQuestions;
@@ -63,7 +64,9 @@ public class QuestionsControllerTests
     {
         var result = await _controller.GetQuestions(new FilterParameters { Page = page });
 
-        Assert.IsType<BadRequestObjectResult>(result);
+        var error = Assert.IsType<ApiErrorResult>(result);
+        Assert.Equal("validation.failed", error.Definition.Code);
+        Assert.Equal(["page"], error.FieldErrors!.Keys);
         Assert.Empty(_queries.Dispatched);
     }
 
@@ -80,6 +83,6 @@ public class QuestionsControllerTests
     {
         var result = await _controller.GetQuestionById("abc");
 
-        Assert.IsType<NotFoundResult>(result);
+        Assert.Equal("question.not_found", Assert.IsType<ApiErrorResult>(result).Definition.Code);
     }
 }

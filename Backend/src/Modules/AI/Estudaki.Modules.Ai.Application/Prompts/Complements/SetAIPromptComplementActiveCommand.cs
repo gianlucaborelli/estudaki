@@ -1,4 +1,6 @@
 using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Errors;
+using Estudaki.Modules.Ai.Application.Errors;
 using Estudaki.Modules.Ai.Application.Interfaces;
 using FluentValidation;
 using Microsoft.Extensions.Logging;
@@ -14,7 +16,7 @@ public sealed class SetAIPromptComplementActiveCommandValidator : AbstractValida
     public SetAIPromptComplementActiveCommandValidator()
     {
         RuleFor(command => command.IsActive)
-            .NotNull().WithMessage("Active state is required.")
+            .NotNull().WithLocalizedMessage(AiMessages.ActiveStateRequired)
             .OverridePropertyName("isActive");
         RuleFor(command => command.ExpectedRevision).ExpectedRevision();
     }

@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Security.Claims;
 using System.Text.Json;
 using Estudaki.Api.Controllers.Backoffice;
+using Estudaki.Infrastructure.Crosscutting.Errors;
 using Estudaki.Modules.Ai.Application.Prompts;
 using Estudaki.Modules.Ai.Application.Prompts.Complements;
 using FluentValidation;
@@ -42,7 +43,7 @@ public class AiPromptComplementsControllerTests
 
     private static void AssertProblem(IActionResult result, int status, string code)
     {
-        Assert.Equal(status, Assert.IsType<ObjectResult>(result).StatusCode);
+        Assert.Equal(status, Assert.IsType<ApiErrorResult>(result).StatusCode);
         Assert.Equal(code, Code(result));
     }
 
@@ -151,14 +152,11 @@ public class AiPromptComplementsControllerTests
     }
 
     [Fact]
-    public async Task Invalid_requests_are_answered_by_field()
+    public async Task Invalid_requests_are_left_to_the_exception_handler()
     {
         _dispatcher.Handle = _ => throw new ValidationException([new ValidationFailure("title", "Complement title is required.")]);
-        foreach (var result in new[] { await Create(), await Save(), await SetActive(), await Delete(), await Reorder(), await Preview() })
-        {
-            AssertProblem(result, 400, "validation.failed");
-            Assert.True(Json(result).GetProperty("errors").TryGetProperty("title", out _));
-        }
+        foreach (var request in new Func<Task<IActionResult>>[] { Create, () => Save(), () => SetActive(), () => Delete(), Reorder, Preview })
+            await Assert.ThrowsAsync<ValidationException>(request);
 
         _dispatcher.Dispatched.Clear();
         foreach (var result in new[] { await Save("Bad_Name"), await SetActive("Bad_Name"), await Delete("Bad_Name") })

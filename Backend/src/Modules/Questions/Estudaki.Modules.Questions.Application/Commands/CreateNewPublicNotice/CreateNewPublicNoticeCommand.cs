@@ -1,6 +1,8 @@
 ﻿using Estudaki.Commons.Core.CQRS;
 using Estudaki.Commons.Core.DTOs;
+using Estudaki.Commons.Core.Errors;
 using Estudaki.Modules.Questions.Application.DTOs;
+using Estudaki.Modules.Questions.Application.Errors;
 using FluentValidation;
 using FluentValidation.Results;
 
@@ -12,7 +14,7 @@ public class CreateNewPublicNoticeCommandValidator : AbstractValidator<CreateNew
 {
     public CreateNewPublicNoticeCommandValidator()
     {
-        RuleFor(x => x.PublicNotice).NotNull().WithMessage("PublicNotice cannot be null.");
-        RuleFor(x => x.ExamExtraction).NotNull().WithMessage("ExamExtraction cannot be null.");
+        RuleFor(x => x.PublicNotice).NotNull().WithLocalizedMessage(QuestionMessages.PublicNoticeRequired);
+        RuleFor(x => x.ExamExtraction).NotNull().WithLocalizedMessage(QuestionMessages.ExtractionRequired);
     }
 }

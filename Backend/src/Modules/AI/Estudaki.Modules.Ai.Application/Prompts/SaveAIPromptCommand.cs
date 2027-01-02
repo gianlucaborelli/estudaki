@@ -1,5 +1,7 @@
 using Estudaki.Commons.Core.AI.Consultations;
 using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Errors;
+using Estudaki.Modules.Ai.Application.Errors;
 using Estudaki.Modules.Ai.Application.Interfaces;
 using Estudaki.Modules.Ai.Domain.Entities;
 using FluentValidation;
@@ -24,7 +26,7 @@ public sealed class SaveAIPromptCommandValidator : AbstractValidator<SaveAIPromp
         RuleFor(command => command.Content).PromptContent();
         RuleFor(command => command.Description)
             .MaximumLength(AIPrompt.MaxDescriptionLength)
-            .WithMessage($"Prompt description must be at most {AIPrompt.MaxDescriptionLength} characters long.")
+            .WithLocalizedMessage(AiMessages.PromptDescriptionTooLong, AIPrompt.MaxDescriptionLength)
             .OverridePropertyName("description");
         RuleFor(command => command.ExpectedRevision).ExpectedRevision();
     }

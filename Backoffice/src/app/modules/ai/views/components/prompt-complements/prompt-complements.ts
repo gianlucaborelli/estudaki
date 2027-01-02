@@ -19,7 +19,6 @@ import { ExamCategory } from '../../../../exams/models/exam-category';
 import {
   complementStatusLabel,
   formatDateTime,
-  PROMPT_CONFLICT_MESSAGE,
   shortHash,
   UNKNOWN_AUTHOR_LABEL,
 } from '../../../models/ai-prompt';
@@ -140,13 +139,9 @@ export class PromptComplements implements OnInit {
     this.error.set(null);
   }
 
-  /** A lista na tela pode estar velha: recarrega e mantém a mensagem. */
+  /** A lista na tela pode estar velha: recarrega. */
   private fail(error: unknown): void {
-    this.error.set(
-      this.errors.code(error) === 'ai_prompt.conflict'
-        ? PROMPT_CONFLICT_MESSAGE
-        : this.errors.message(error),
-    );
+    this.errors.notify(error);
     this.load();
   }
 
@@ -159,7 +154,7 @@ export class PromptComplements implements OnInit {
       },
       error: (error) => {
         this.busy.set(false);
-        this.error.set(this.errors.message(error));
+        this.error.set(this.errors.inlineMessage(error));
       },
     });
   }

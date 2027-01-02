@@ -7,6 +7,7 @@ import {
   signal,
   ViewChild,
 } from '@angular/core';
+import { ApiErrorService } from '../../../../../core/services/api-error.service';
 import { MATERIAL_MODULES } from '../../../../../shared/imports/material.imports';
 import { PublicNotice } from '../../../models/publicNotice';
 import { EducationLevelPipe } from '../../../../../shared/pipes/education-level.pipe';
@@ -23,16 +24,7 @@ import { ContentRender } from '../../../../../shared/component/content-render/co
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { ImagePickerDialog } from '../image-picker-dialog/image-picker-dialog';
-import { HttpErrorResponse } from '@angular/common/http';
 import type { QuestionReviewDialogData } from '../question-review-dialog/question-review-dialog-data';
-
-/** Mensagens exibidas ao reenviar uma questão ao IndexNow, pelo status HTTP da resposta. */
-const RESUBMIT_ERROR_MESSAGES: Record<number, string> = {
-  404: 'Questão não encontrada.',
-  409: 'Esta questão não precisa ser reenviada: o edital não está publicado ou o IndexNow já confirmou.',
-  503: 'A fila do IndexNow está indisponível. A questão foi publicada; tente reenviar mais tarde.',
-};
-const GENERIC_RESUBMIT_ERROR = 'Não foi possível reenviar a questão ao IndexNow.';
 
 @Component({
   imports: [
@@ -48,6 +40,7 @@ const GENERIC_RESUBMIT_ERROR = 'Não foi possível reenviar a questão ao IndexN
 })
 export class QuestionsManagerComponent implements OnChanges {
   examService = inject(ExamService);
+  private readonly errors = inject(ApiErrorService);
 
   @Input()
   publicNotice: PublicNotice | null = null;
@@ -193,6 +186,10 @@ export class QuestionsManagerComponent implements OnChanges {
 
           this.isLoading.set(false);
         },
+        error: (error) => {
+          this.isLoading.set(false);
+          this.errors.notify(error);
+        },
       });
   }
 
@@ -222,6 +219,7 @@ export class QuestionsManagerComponent implements OnChanges {
             this.supportPaginatorRef.length = result.totalItems;
           }
         },
+        error: (error) => this.errors.notify(error),
       });
   }
 
@@ -230,6 +228,7 @@ export class QuestionsManagerComponent implements OnChanges {
       next: (images) => {
         this.imageDataSource.set(images);
       },
+      error: (error) => this.errors.notify(error),
     });
   }
 
@@ -370,13 +369,13 @@ export class QuestionsManagerComponent implements OnChanges {
           this.isResubmitting.set(false);
           this.indexNowMessage.set('Questão publicada e reenviada ao IndexNow.');
         },
-        error: (error: HttpErrorResponse) => {
-          if (error.status === 503) {
+        error: (error) => {
+          if (this.errors.code(error) === 'index_now.queue_unavailable') {
             // Só o aviso falhou: a questão já foi publicada.
             this.updateQuestion(question.questionId, { isPublished: true });
           }
           this.isResubmitting.set(false);
-          this.indexNowMessage.set(RESUBMIT_ERROR_MESSAGES[error.status] ?? GENERIC_RESUBMIT_ERROR);
+          this.errors.notify(error);
         },
       });
   }

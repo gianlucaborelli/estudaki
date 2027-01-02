@@ -28,7 +28,14 @@
       <mat-form-field appearance="outline">
         <mat-label>Número</mat-label>
 
-        <input matInput type="number" min="1" [(ngModel)]="question.questionNumber" />
+        <input
+          matInput
+          type="number"
+          min="1"
+          [(ngModel)]="question.questionNumber"
+          [errorStateMatcher]="numberMatcher"
+        />
+        <mat-error>{{ numberError() }}</mat-error>
       </mat-form-field>
 
       <mat-form-field appearance="outline">
@@ -84,11 +91,20 @@
 
   <mat-tab-group class="content-tabs" animationDuration="150ms">
     <!-- ENUNCIADO -->
-    <mat-tab label="Enunciado">
+    <mat-tab>
+      <ng-template mat-tab-label>
+        Enunciado
+        @if (statementError()) {
+          <mat-icon class="tab-error" role="img" aria-hidden="false" aria-label="Há erro nesta aba">
+            error
+          </mat-icon>
+        }
+      </ng-template>
       <section class="section tab-section">
         <app-content-editor
           [(content)]="question.statement"
           [publicNoticeId]="data.publicNoticeId"
+          [error]="statementError()"
           placeholder="Digite o enunciado da questão..."
         >
         </app-content-editor>
@@ -96,7 +112,15 @@
     </mat-tab>
 
     <!-- ALTERNATIVAS -->
-    <mat-tab label="Alternativas">
+    <mat-tab>
+      <ng-template mat-tab-label>
+        Alternativas
+        @if (hasChoiceError()) {
+          <mat-icon class="tab-error" role="img" aria-hidden="false" aria-label="Há erro nesta aba">
+            error
+          </mat-icon>
+        }
+      </ng-template>
       <section class="section tab-section">
         <div class="section-header">
           <button mat-flat-button type="button" (click)="addChoice()">
@@ -140,6 +164,7 @@
             <app-content-editor
               [(content)]="choice.explanation"
               [publicNoticeId]="data.publicNoticeId"
+              [error]="choiceError(i)"
               [placeholder]="'Digite a alternativa ' + choice.option + '...'"
             >
             </app-content-editor>
@@ -174,9 +199,6 @@
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
-  @if (error(); as message) {
-    <p class="save-error" role="alert">{{ message }}</p>
-  }
   <button mat-button type="button" [disabled]="isSaving()" (click)="cancel()">Cancelar</button>
   <button mat-stroked-button type="button" [disabled]="isSaving()" (click)="save(true)">
     Salvar como Revisado

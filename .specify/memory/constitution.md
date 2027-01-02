@@ -177,10 +177,6 @@ de manutenção, deploy e aprendizado.
 
 - O idioma do conteúdo (provas, questões) MUST ser independente do idioma da interface.
 
-**Migração (emenda 2.0.0)**: a issue #3 localiza os erros na API, adapta os handlers do
-Frontend e do Backoffice e remove os dicionários de tradução do `ApiErrorService`. Até lá, as
-mensagens fixas em inglês na API e a tradução nos clientes são dívida registrada.
-
 **Racional**: inglês no código mantém consistência com o ecossistema (.NET, TypeScript,
 bibliotecas) e com a stack. Localizar os erros na origem dá ao servidor o controle do que é
 enviado, evita dicionários duplicados nos clientes e prepara o produto para outros idiomas;
@@ -269,8 +265,6 @@ mesma major é livre; subir de major MUST ser registrado no plano da feature.
     detalhes internos MUST NOT ser expostos fora do ambiente de desenvolvimento.
   - A geração MUST ser centralizada (`AddProblemDetails` + exception handler/middleware no
     projeto de composição); controllers e handlers MUST NOT montar respostas de erro ad hoc.
-  - **Status**: ainda não implementado; até a adoção, endpoints novos ou alterados MUST
-    já seguir este formato.
 
 ### Frontend (site público)
 
@@ -430,4 +424,4 @@ A versão segue versionamento semântico:
 - A constituição SHOULD ser revisada a cada trimestre, ou quando uma nova aplicação, módulo
   ou tecnologia for adicionada, para confirmar que as regras ainda refletem o projeto.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2027-01-02
+**Version**: 2.0.1 | **Ratified**: 2026-12-16 | **Last Amended**: 2027-01-02
