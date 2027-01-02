@@ -1,4 +1,6 @@
 using Estudaki.Commons.Core.CQRS;
+using Estudaki.Infrastructure.Crosscutting.Errors;
+using Estudaki.Modules.Analytics.Application.Errors;
 using Estudaki.Modules.Analytics.Application.Queries;
 using Estudaki.Modules.Analytics.Domain.ReadModels;
 using Estudaki.Modules.Analytics.Domain.Services;
@@ -20,7 +22,7 @@ public sealed class AnalyticsController(IQueryDispatcher queryDispatcher) : Cont
         CancellationToken cancellationToken)
     {
         if (!AnalyticsCalendar.TryCreateRange(period.From, period.To, out var range))
-            return BadRequest("The analytics period is invalid.");
+            return this.Error(AnalyticsErrors.InvalidPeriod);
 
         var result = await queryDispatcher.DispatchAsync<GetAnalyticsVisitsQuery, AnalyticsVisitsReadModel>(
             new GetAnalyticsVisitsQuery(range),
@@ -35,7 +37,7 @@ public sealed class AnalyticsController(IQueryDispatcher queryDispatcher) : Cont
         CancellationToken cancellationToken)
     {
         if (!AnalyticsCalendar.TryCreateRange(period.From, period.To, out var range))
-            return BadRequest("The analytics period is invalid.");
+            return this.Error(AnalyticsErrors.InvalidPeriod);
 
         var result = await queryDispatcher.DispatchAsync<GetAnalyticsQuestionsQuery, AnalyticsQuestionsReadModel>(
             new GetAnalyticsQuestionsQuery(range),

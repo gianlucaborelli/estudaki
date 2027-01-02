@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ai_prompt.not_found" xml:space="preserve"><value>O prompt não foi encontrado.</value></data>
+  <data name="ai_prompt.version_not_found" xml:space="preserve"><value>Esta versão não está no histórico do prompt.</value></data>
+  <data name="ai_prompt.read_only" xml:space="preserve"><value>Este prompt não é mais usado pelo sistema e não pode ser alterado.</value></data>
+  <data name="ai_prompt.already_current" xml:space="preserve"><value>Esta já é a versão em uso.</value></data>
+  <data name="ai_prompt.conflict" xml:space="preserve"><value>O prompt foi alterado por outra pessoa. Confira a versão nova antes de continuar.</value></data>
+  <data name="ai_prompt_complement.title_taken" xml:space="preserve"><value>Já existe um complemento com este título nesta categoria.</value></data>
+  <data name="ai_prompt_complement.already_used" xml:space="preserve"><value>Este complemento já foi usado em consultas de IA e não pode ser apagado. Você pode desativá-lo.</value></data>
+  <data name="ai_prompt_complement.order_conflict" xml:space="preserve"><value>A lista de complementos mudou. Confira a ordem atual e tente de novo.</value></data>
+  <data name="ai_usage.invalid_period" xml:space="preserve"><value>Período inválido. Escolha até um ano.</value></data>
+  <data name="Validation.PromptContentRequired" xml:space="preserve"><value>O texto do prompt não pode ficar vazio.</value></data>
+  <data name="Validation.PromptContentTooLong" xml:space="preserve"><value>O texto do prompt deve ter no máximo {0:N0} caracteres.</value></data>
+  <data name="Validation.PromptDescriptionTooLong" xml:space="preserve"><value>A descrição deve ter no máximo {0} caracteres.</value></data>
+  <data name="Validation.PromptNameInvalid" xml:space="preserve"><value>O nome do prompt é inválido.</value></data>
+  <data name="Validation.ComplementTitleRequired" xml:space="preserve"><value>O título do complemento não pode ficar vazio.</value></data>
+  <data name="Validation.ComplementTitleTooLong" xml:space="preserve"><value>O título deve ter no máximo {0} caracteres.</value></data>
+  <data name="Validation.ComplementNamesRequired" xml:space="preserve"><value>Informe a ordem dos complementos.</value></data>
+  <data name="Validation.CategoryInvalid" xml:space="preserve"><value>Escolha uma categoria de prova válida.</value></data>
+  <data name="Validation.ActiveStateRequired" xml:space="preserve"><value>Informe se o complemento está ativo.</value></data>
+  <data name="Validation.RevisionInvalid" xml:space="preserve"><value>Não foi possível saber qual versão você alterou. Recarregue a página.</value></data>
+  <data name="Validation.VersionRequired" xml:space="preserve"><value>Escolha uma versão.</value></data>
+  <data name="Validation.VersionInvalid" xml:space="preserve"><value>A versão informada é inválida.</value></data>
+  <data name="Validation.ConsultationTypeInvalid" xml:space="preserve"><value>Escolha um tipo de consulta válido.</value></data>
+</root>

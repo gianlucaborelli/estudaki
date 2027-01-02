@@ -1,4 +1,6 @@
 ﻿using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Errors;
+using Estudaki.Modules.Questions.Application.Errors;
 using FluentValidation;
 using FluentValidation.Results;
 
@@ -10,7 +12,7 @@ public class DeleteQuestionCommandValidator : AbstractValidator<DeleteQuestionCo
 {
     public DeleteQuestionCommandValidator()
     {
-        RuleFor(x => x.QuestionId).NotNull().WithMessage("QuestionId cannot be null.");
-        RuleFor(x => x.ExamId).NotNull().WithMessage("ExamId cannot be null.");
+        RuleFor(x => x.QuestionId).NotNull().WithLocalizedMessage(QuestionMessages.QuestionRequired);
+        RuleFor(x => x.ExamId).NotNull().WithLocalizedMessage(QuestionMessages.ExamRequired);
     }
 }

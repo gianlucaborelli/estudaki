@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
+import { apiError, snackbarMessages } from '../../../../shared/testing/api-error.fixture';
 import { ExamService } from '../../services/exam.service';
 import { PublicNotice } from '../../models/publicNotice';
 import { ExamList } from './exam-list';
@@ -70,6 +71,14 @@ describe('ExamList', () => {
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('120 questões');
     expect(text).toContain('3 sem aviso ao IndexNow');
+  });
+
+  it('warns when the list cannot be loaded', async () => {
+    await render([]);
+    const messages = snackbarMessages();
+    examService.getPubicNoticeList.mockReturnValue(throwError(() => apiError('a.b', 'Falhou.')));
+    component.sort.sortChange.emit();
+    expect(messages()).toEqual(['Falhou.']);
   });
 
   it('shows only the total for unpublished notices', async () => {

@@ -1,5 +1,7 @@
 using Estudaki.Commons.Core.AI.Consultations;
 using Estudaki.Commons.Core.AI.Consultations.QuestionReview;
+using Estudaki.Commons.Core.Errors;
+using Estudaki.Modules.Questions.Application.Errors;
 using Estudaki.Modules.Questions.Domain.Entities;
 using Estudaki.Modules.Questions.Domain.Repositories;
 using Estudaki.Modules.Questions.Domain.Reviews;
@@ -35,6 +37,17 @@ public enum QuestionReviewDetailError
     ReviewNotFound,
     QuestionNotFound,
     RecordUnavailable
+}
+
+public static class QuestionReviewDetailErrorExtensions
+{
+    public static ErrorDefinition ToError(this QuestionReviewDetailError error) => error switch
+    {
+        QuestionReviewDetailError.ReviewNotFound => QuestionErrors.ReviewNotFound,
+        QuestionReviewDetailError.QuestionNotFound => QuestionErrors.QuestionNotFound,
+        QuestionReviewDetailError.RecordUnavailable => QuestionErrors.ReviewRecordUnavailable,
+        _ => throw new ArgumentOutOfRangeException(nameof(error), error, null)
+    };
 }
 
 public sealed record QuestionReviewDetailResult(QuestionReviewDetail? Detail, QuestionReviewDetailError? Error)

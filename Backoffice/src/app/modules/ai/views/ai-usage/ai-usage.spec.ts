@@ -1,6 +1,6 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
+import { apiError } from '../../../../shared/testing/api-error.fixture';
 import { ExamService } from '../../../exams/services/exam.service';
 import { AiUsageReport } from '../../models/ai-usage';
 import { AiUsageService } from '../../services/ai-usage.service';
@@ -71,15 +71,13 @@ describe('AiUsage', () => {
     expect(component.error()).toBe('Informe um período válido.');
   });
 
-  it('translates the API error', () => {
+  it('shows the API message', () => {
     usage.getUsage.mockReturnValue(
-      throwError(
-        () => new HttpErrorResponse({ status: 400, error: { code: 'ai_usage.invalid_period' } }),
-      ),
+      throwError(() => apiError('ai_usage.invalid_period', 'Período inválido.', { status: 400 })),
     );
 
     component.load();
 
-    expect(component.error()).toBe('Período inválido. Escolha até um ano.');
+    expect(component.error()).toBe('Período inválido.');
   });
 });

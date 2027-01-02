@@ -1,136 +1,151 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { Subject } from 'rxjs';
+import { ErrorSnackbar } from '../../shared/component/error-snackbar/error-snackbar';
+import { apiError, validationError } from '../../shared/testing/api-error.fixture';
 import { ApiErrorService, GENERIC_ERROR_MESSAGE } from './api-error.service';
 
-function problem(code: string | undefined, status = 409): HttpErrorResponse {
-  return new HttpErrorResponse({
-    status,
-    error: { title: 'Conflict', status, code, traceId: 'abc' },
-  });
-}
-
 describe('ApiErrorService', () => {
+  const snackBar = { open: vi.fn(), openFromComponent: vi.fn() };
+  let dismissed: Subject<void>;
   let service: ApiErrorService;
 
-  beforeEach(() => {
+  const shown = () => snackBar.open.mock.calls.map(([message]) => message);
+  const internalError = (detail = 'Erro interno.', traceId = 'trace-1') =>
+    apiError('internal.error', detail, { status: 500, traceId });
+
+  function create(platform = 'browser') {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: MatSnackBar, useValue: snackBar },
+        { provide: PLATFORM_ID, useValue: platform },
+      ],
+    });
     service = TestBed.inject(ApiErrorService);
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    dismissed = new Subject();
+    snackBar.openFromComponent.mockImplementation(() => ({ afterDismissed: () => dismissed }));
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    create();
   });
 
   afterEach(() => vi.restoreAllMocks());
 
-  it.each([
-    ['question_review.already_in_progress', 'Esta questão já tem uma revisão em andamento.'],
-    ['question_review.item_already_decided', 'Este item já foi decidido por outra pessoa.'],
-    ['question_review.not_awaiting_decision', 'Esta revisão não está aguardando decisão.'],
-    ['question_review.item_not_found', 'Revisão ou item não encontrado.'],
-    ['exam.not_found', 'A prova não existe mais ou a questão não está nela.'],
-    [
-      'question_review.changes_mismatch',
-      'As mudanças deste item mudaram. Recarregue a revisão e decida de novo.',
-    ],
-    [
-      'question_unification.question_missing',
-      'Alguma questão do grupo não existe mais. Nada foi alterado; refaça a análise.',
-    ],
-    [
-      'question_unification.not_in_public_notice',
-      'Alguma questão não pertence mais a este edital. Nada foi alterado.',
-    ],
-    [
-      'question_unification.same_exam',
-      'O grupo tem questões diferentes da mesma prova. Nada foi alterado.',
-    ],
-    [
-      'question_unification.content_changed',
-      'O texto de alguma questão mudou. Nada foi alterado; confira o grupo de novo.',
-    ],
-    [
-      'question_unification.published_not_confirmed',
-      'Há questões publicadas no grupo. Confirme a exclusão delas.',
-    ],
-    [
-      'question_unification.outdated',
-      'A questão mudou durante a operação. Nada foi alterado; refaça a análise.',
-    ],
-    [
-      'question_unification.incomplete',
-      'A unificação não terminou: alguma cópia não foi excluída. Tente de novo.',
-    ],
-    ['question.not_found', 'A questão não existe mais.'],
-    ['public_notice.not_found', 'Edital não encontrado.'],
-    ['ai_usage.invalid_period', 'Período inválido. Escolha até um ano.'],
-    ['ai_prompt.not_found', 'Prompt não encontrado.'],
-    ['ai_prompt.version_not_found', 'Esta versão não está no histórico do prompt.'],
-    ['ai_prompt.read_only', 'Este prompt não é mais usado pelo sistema e não pode ser alterado.'],
-    ['ai_prompt.already_current', 'Esta já é a versão em uso.'],
-    [
-      'ai_prompt.conflict',
-      'O prompt foi alterado por outra pessoa depois que você começou. Recarregue a versão nova; o seu texto continua no editor.',
-    ],
-    [
-      'ai_prompt_complement.title_taken',
-      'Já existe um complemento com este título nesta categoria.',
-    ],
-    [
-      'ai_prompt_complement.already_used',
-      'Este complemento já foi usado em consultas de IA e não pode ser apagado. Você pode desativá-lo.',
-    ],
-    [
-      'ai_prompt_complement.order_conflict',
-      'A lista de complementos mudou. Confira a ordem atual e tente de novo.',
-    ],
-  ])('translates %s', (code, message) => {
-    expect(service.message(problem(code))).toBe(message);
-    expect(service.code(problem(code))).toBe(code);
-  });
+  it('reads the code and the localized message', () => {
+    const error = apiError('exam.not_found', 'A prova não existe mais.', { status: 404 });
 
-  it('translates outdated and invalid classification', () => {
-    expect(service.message(problem('question_review.item_outdated'))).toContain(
-      'Você pode recusá-lo',
-    );
-    expect(service.message(problem('question_review.invalid_classification', 422))).toContain(
-      'classificação ficaria inválida',
-    );
+    expect(service.code(error)).toBe('exam.not_found');
+    expect(service.message(error)).toBe('A prova não existe mais.');
+    expect(console.error).not.toHaveBeenCalled();
   });
 
   it.each([
-    ['content', 'Prompt content is required.', 'O texto do prompt não pode ficar vazio.'],
-    [
-      'content',
-      'Prompt content must be at most 50000 characters long.',
-      'O texto passa do limite de 50.000 caracteres.',
-    ],
-    [
-      'description',
-      'Prompt description must be at most 500 characters long.',
-      'A descrição passa do limite de 500 caracteres.',
-    ],
-    ['title', 'Complement title is required.', 'O título do complemento não pode ficar vazio.'],
-    [
-      'title',
-      'Complement title must be at most 100 characters long.',
-      'O título passa do limite de 100 caracteres.',
-    ],
-    ['category', 'Exam category is invalid.', 'Escolha uma categoria de prova válida.'],
-    ['other', 'Something.', GENERIC_ERROR_MESSAGE],
-  ])('translates the validation of %s: %s', (field, title, message) => {
-    const error = new HttpErrorResponse({
-      status: 400,
-      error: { code: 'validation.failed', errors: { [field]: [title] } },
+    ['network failure', new HttpErrorResponse({ status: 0, error: new ProgressEvent('error') })],
+    ['HTML', new HttpErrorResponse({ status: 502, error: '<html>Bad gateway</html>' })],
+    ['proxy JSON', new HttpErrorResponse({ status: 502, error: { message: 'down' } })],
+    ['no code', new HttpErrorResponse({ status: 500, error: { detail: 'Raw', title: 'Raw' } })],
+    ['no detail', new HttpErrorResponse({ status: 500, error: { code: 'a.b', title: 'Raw' } })],
+    ['not HTTP', new Error('boom')],
+  ])('uses the generic message for an invalid body: %s', (_, error) => {
+    expect(service.code(error)).toBeNull();
+    expect(service.message(error)).toBe(GENERIC_ERROR_MESSAGE);
+    expect(service.inlineMessage(error)).toBe(GENERIC_ERROR_MESSAGE);
+    expect(service.fieldErrors(error)).toEqual({});
+    service.notify(error);
+    expect(shown()).toEqual([GENERIC_ERROR_MESSAGE]);
+  });
+
+  it('joins the messages of a field, only for validation errors', () => {
+    expect(
+      service.fieldErrors(validationError({ title: ['Curto.', 'Inválido.'], empty: [] })),
+    ).toEqual({ title: 'Curto. Inválido.' });
+    expect(service.fieldErrors(apiError('a.b', 'x', { errors: { title: ['y'] } }))).toEqual({});
+    expect(service.fieldErrors(apiError('validation.failed', 'x', { errors: null }))).toEqual({});
+  });
+
+  describe('notify', () => {
+    it('shows the message for 8 seconds, with a way to close it', () => {
+      service.notify(apiError('exam.not_found', 'A prova não existe mais.'));
+
+      expect(snackBar.open).toHaveBeenCalledExactlyOnceWith('A prova não existe mais.', 'Fechar', {
+        duration: 8000,
+        politeness: 'assertive',
+      });
     });
 
-    expect(service.message(error)).toBe(message);
+    it('adds only the fields the screen does not show', () => {
+      const error = validationError({ title: ['Título vazio.'], order: ['Ordem inválida.'] });
+
+      service.notify(error, ['title']);
+
+      expect(shown()).toEqual(['Há campos inválidos. Ordem inválida.']);
+    });
+
+    it('leaves the expired session to the interceptor', () => {
+      service.notify(apiError('auth.required', 'Entre de novo.', { status: 401 }));
+      expect(snackBar.open).not.toHaveBeenCalled();
+    });
+
+    it('shows nothing on the server', () => {
+      TestBed.resetTestingModule();
+      create('server');
+      service.notify(apiError('a.b', 'x'));
+      service.notify(internalError());
+      expect(snackBar.open).not.toHaveBeenCalled();
+      expect(snackBar.openFromComponent).not.toHaveBeenCalled();
+    });
+
+    it('gives the support code of an internal error, with no time limit', () => {
+      service.notify(internalError());
+
+      expect(snackBar.open).not.toHaveBeenCalled();
+      expect(snackBar.openFromComponent).toHaveBeenCalledExactlyOnceWith(ErrorSnackbar, {
+        data: { message: 'Erro interno.', traceId: 'trace-1' },
+        politeness: 'assertive',
+      });
+    });
+
+    it.each([409, 502, 503])('does not give the code for %i', (status) => {
+      const error = apiError('a.b', 'Falhou.', { status });
+      service.notify(error);
+      expect(shown()).toEqual(['Falhou.']);
+      expect(service.inlineMessage(error)).toBe('Falhou.');
+    });
+
+    it('keeps the internal error until it is closed, then shows the latest notice', () => {
+      service.notify(internalError());
+      service.notify(apiError('a.b', 'Primeiro.'));
+      service.notify(apiError('a.b', 'Segundo.'));
+      expect(snackBar.open).not.toHaveBeenCalled();
+
+      dismissed.next();
+      expect(shown()).toEqual(['Segundo.']);
+
+      service.notify(apiError('a.b', 'Terceiro.'));
+      expect(shown()).toEqual(['Segundo.', 'Terceiro.']);
+    });
+
+    it('also makes a second internal error wait', () => {
+      service.notify(internalError('Erro interno.', 'trace-1'));
+      service.notify(internalError('Erro interno.', 'trace-2'));
+      expect(snackBar.openFromComponent).toHaveBeenCalledTimes(1);
+
+      const first = dismissed;
+      dismissed = new Subject();
+      first.next();
+      expect(snackBar.openFromComponent.mock.calls[1][1].data.traceId).toBe('trace-2');
+    });
   });
 
-  it('falls back to the generic message and never shows the raw error', () => {
-    expect(service.message(problem('something.unknown'))).toBe(GENERIC_ERROR_MESSAGE);
-    expect(service.message(problem(undefined, 500))).toBe(GENERIC_ERROR_MESSAGE);
-    expect(service.message(new Error('boom'))).toBe(GENERIC_ERROR_MESSAGE);
-    expect(service.message(new HttpErrorResponse({ status: 502, error: 'Bad gateway' }))).toBe(
-      GENERIC_ERROR_MESSAGE,
+  it('puts the support code next to the message of a loading area', () => {
+    expect(service.inlineMessage(internalError())).toBe(
+      'Erro interno. Código para o suporte: trace-1',
     );
-    expect(service.code(new Error('boom'))).toBeNull();
   });
 
   it('translates the review failure reasons', () => {

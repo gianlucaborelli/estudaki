@@ -1,5 +1,7 @@
 ﻿using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Errors;
 using Estudaki.Commons.Storage;
+using Estudaki.Modules.Questions.Application.Errors;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
 
@@ -10,25 +12,27 @@ namespace Estudaki.Modules.Questions.Application.Commands
     public class UploadExamFilesCommandValidator : AbstractValidator<UploadExamFilesCommand>
     {
         /// <summary>Maximum size of each PDF (exam booklet and answer key): 25 MB.</summary>
-        public const long MaxBytes = 25 * 1024 * 1024;
+        public const long MaxBytes = MaxMegabytes * 1024 * 1024;
+
+        private const int MaxMegabytes = 25;
 
         public UploadExamFilesCommandValidator()
         {
             RuleFor(x => x.examFile).Must(BeAPdfWithinTheLimit)
-                .WithMessage("Exam file must be a PDF of at most 25 MB.")
+                .WithLocalizedMessage(QuestionMessages.ExamFileInvalid, MaxMegabytes)
                 .When(x => x.examFile is not null);
             RuleFor(x => x.answerKeyFile).Must(BeAPdfWithinTheLimit)
-                .WithMessage("Answer key file must be a PDF of at most 25 MB.")
+                .WithLocalizedMessage(QuestionMessages.AnswerKeyFileInvalid, MaxMegabytes)
                 .When(x => x.answerKeyFile is not null);
 
             RuleFor(x => x.publicNoticeId).NotEmpty()
-                .WithMessage("Public notice ID is required.");
+                .WithLocalizedMessage(QuestionMessages.PublicNoticeRequired);
             RuleFor(x => x.examId).NotEmpty()
-                .WithMessage("Exam ID is required.");
+                .WithLocalizedMessage(QuestionMessages.ExamRequired);
             RuleFor(x => x.examFile).NotNull()
-                .WithMessage("Exam file is required.");
+                .WithLocalizedMessage(QuestionMessages.ExamFileRequired);
             RuleFor(x => x.answerKeyFile).NotNull()
-                .WithMessage("Answer key file is required.");
+                .WithLocalizedMessage(QuestionMessages.AnswerKeyFileRequired);
         }
 
         private static bool BeAPdfWithinTheLimit(IFormFile file)

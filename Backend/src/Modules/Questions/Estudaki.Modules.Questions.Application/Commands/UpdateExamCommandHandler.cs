@@ -1,4 +1,5 @@
 ﻿using Estudaki.Commons.Core.CQRS;
+using Estudaki.Modules.Questions.Application.Errors;
 using Estudaki.Modules.Questions.Domain.Repositories;
 using FluentValidation;
 using FluentValidation.Results;
@@ -32,7 +33,7 @@ public class UpdateExamCommandHandler : CommandHandler, ICommandHandler<UpdateEx
 
         if (publicNotice == null)
         {
-            AddError("Public notice not found for the given exam ID.");
+            AddError(QuestionErrors.PublicNoticeNotFound);
             return Result();
         }
 
@@ -41,7 +42,7 @@ public class UpdateExamCommandHandler : CommandHandler, ICommandHandler<UpdateEx
 
         if (index == -1)
         {
-            AddError("Exam not found in the public notice.");
+            AddError(QuestionErrors.ExamNotFound);
             return Result();
         }
 

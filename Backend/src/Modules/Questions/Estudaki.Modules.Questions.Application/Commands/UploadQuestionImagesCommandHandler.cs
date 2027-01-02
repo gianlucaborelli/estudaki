@@ -1,6 +1,7 @@
 ﻿using Estudaki.Commons.Core.CQRS;
 using Estudaki.Commons.Storage;
 using Estudaki.Commons.Storage.Files;
+using Estudaki.Modules.Questions.Application.Errors;
 using Estudaki.Modules.Questions.Domain.Extensions;
 using Estudaki.Modules.Questions.Domain.Repositories;
 using FluentValidation;
@@ -30,7 +31,7 @@ namespace Estudaki.Modules.Questions.Application.Commands
 
             if (publicNotice == null)
             {
-                AddError("Public notice not found.");
+                AddError(QuestionErrors.PublicNoticeNotFound);
                 return Result();
             }
 
@@ -42,7 +43,7 @@ namespace Estudaki.Modules.Questions.Application.Commands
                 FileSignature.Jpeg => ".jpg",
                 FileSignature.Png => ".png",
                 FileSignature.WebP => ".webp",
-                _ => throw new ValidationException("Unsupported image type.")
+                _ => throw new InvalidOperationException($"The validator accepted an unsupported image type: {contentType}.")
             };
 
             // Gerar GUID para o arquivo
@@ -53,7 +54,7 @@ namespace Estudaki.Modules.Questions.Application.Commands
             var upload = await _fileStorage.UploadAsync(newFileName, stream, contentType, cancellationToken);
             if (!upload.Success)
             {
-                AddError("Failed to store the image.");
+                AddError(QuestionErrors.StorageUploadFailed);
                 return Result();
             }
 

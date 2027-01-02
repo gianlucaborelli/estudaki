@@ -4,6 +4,7 @@ using Estudaki.Modules.Identity.Application.Commands;
 using Estudaki.Modules.Identity.Application.Commands.Login;
 using Estudaki.Modules.Identity.Application.Commands.Logout;
 using Estudaki.Modules.Identity.Application.Commands.Register;
+using Estudaki.Modules.Identity.Application.Errors;
 using Estudaki.Modules.Identity.Domain.Entities;
 using Estudaki.Modules.Identity.Domain.Interfaces;
 using Estudaki.Modules.Identity.Infrastructure.Data;
@@ -60,6 +61,8 @@ public static class IdentityExtensions
         services.AddHostedService<IdentitySeedHostedService>();
 
         services.AddScoped<IAuthenticationService, AuthenticationService>();
+
+        services.AddSingleton(AuthErrorCatalog.Instance);
 
         // Registrar Command Handlers
         services.AddScoped<IValidator<LoginCommand>, LoginCommandValidator>();

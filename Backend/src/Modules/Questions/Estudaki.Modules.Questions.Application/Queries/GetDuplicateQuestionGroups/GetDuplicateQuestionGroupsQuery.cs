@@ -1,4 +1,7 @@
 using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Errors;
+using Estudaki.Modules.Questions.Application.Errors;
+using Estudaki.Modules.Questions.Application.Validation;
 using FluentValidation;
 
 namespace Estudaki.Modules.Questions.Application.Queries.GetDuplicateQuestionGroups;
@@ -30,8 +33,8 @@ public sealed class GetDuplicateQuestionGroupsQueryValidator : AbstractValidator
 
     public GetDuplicateQuestionGroupsQueryValidator()
     {
-        RuleFor(x => x.PublicNoticeId).NotEmpty().MaximumLength(64).WithMessage("Public notice id is required.");
+        RuleFor(x => x.PublicNoticeId).Must(value => value.IsFilled(64)).WithLocalizedMessage(QuestionMessages.PublicNoticeRequired);
         RuleFor(x => x.MinimumSimilarity).Must(Levels.Contains)
-            .WithMessage($"Minimum similarity must be one of: {string.Join(", ", Levels)}.");
+            .WithLocalizedMessage(QuestionMessages.SimilarityInvalid, string.Join(", ", Levels));
     }
 }

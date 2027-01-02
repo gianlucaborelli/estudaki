@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.Text;
 using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Errors;
+using Estudaki.Modules.Questions.Application.Errors;
 using Estudaki.Modules.Questions.Domain.ValueObjects;
 using FluentValidation;
 
@@ -19,19 +21,24 @@ public record CreateQuestionIssueCommand : ICommand<CommandResult>
 
 public class CreateQuestionIssueCommandValidator : AbstractValidator<CreateQuestionIssueCommand>
 {
+    private const int MaximumDescriptionLength = 500;
+
     public CreateQuestionIssueCommandValidator()
     {
+        // An empty field gets only one message.
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.QuestionId).NotEmpty()
-            .WithMessage("Question ID is required.");
+            .WithLocalizedMessage(QuestionMessages.QuestionRequired);
         RuleFor(x => x.UserName).NotEmpty()
-            .WithMessage("User name is required.");
+            .WithLocalizedMessage(QuestionMessages.NameRequired);
         RuleFor(x => x.UserEmail).NotEmpty()
-            .WithMessage("User email is required.")
+            .WithLocalizedMessage(QuestionMessages.EmailRequired)
             .EmailAddress()
-            .WithMessage("User email is invalid.");
+            .WithLocalizedMessage(QuestionMessages.EmailInvalid);
         RuleFor(x => x.Type).NotEmpty()
-            .WithMessage("Question type is required.");
-        RuleFor(x => x.Description).NotEmpty()
-            .WithMessage("Question description is required.");
+            .WithLocalizedMessage(QuestionMessages.IssueTypeRequired);
+        RuleFor(x => x.Description).MaximumLength(MaximumDescriptionLength)
+            .WithLocalizedMessage(QuestionMessages.IssueDescriptionTooLong, MaximumDescriptionLength);
     }
 }

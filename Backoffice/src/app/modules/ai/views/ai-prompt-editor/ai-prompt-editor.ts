@@ -4,6 +4,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { filter, Observable, switchMap } from 'rxjs';
 import { ApiErrorService } from '../../../../core/services/api-error.service';
+import { FieldErrorStateMatcher } from '../../../../shared/forms/field-error-state-matcher';
 import { MATERIAL_MODULES } from '../../../../shared/imports/material.imports';
 import { ExamCategoryPipe } from '../../../../shared/pipes/exam-category.pipe';
 import { ExamCategory } from '../../../exams/models/exam-category';
@@ -17,6 +18,8 @@ import { SavePromptDialog, SavePromptDialogData } from './save-prompt-dialog';
 import { HasUnsavedChanges } from './unsaved-changes.guard';
 
 const MAX_DESCRIPTION_LENGTH = 500;
+const PROMPT_FIELDS = ['content', 'description'];
+const COMPLEMENT_FIELDS = ['content', 'title', 'category'];
 
 const OUTCOME_MESSAGES: Record<AiPromptSaveOutcome, string> = {
   Created: 'Nova versão em uso.',
@@ -66,6 +69,14 @@ export class AiPromptEditor implements OnInit, HasUnsavedChanges {
   readonly conflict = signal(false);
   readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
+  /** Campos recusados pela API no último envio. */
+  readonly fieldErrors = signal<Record<string, string>>({});
+  readonly matchers = Object.fromEntries(
+    [...PROMPT_FIELDS, ...COMPLEMENT_FIELDS].map((field) => [
+      field,
+      new FieldErrorStateMatcher(() => !!this.fieldErrors()[field]),
+    ]),
+  );
 
   private created = false;
 
@@ -119,7 +130,7 @@ export class AiPromptEditor implements OnInit, HasUnsavedChanges {
       },
       error: (error) => {
         this.loading.set(false);
-        this.error.set(this.errors.message(error));
+        this.error.set(this.errors.inlineMessage(error));
       },
     });
   }
@@ -157,6 +168,7 @@ export class AiPromptEditor implements OnInit, HasUnsavedChanges {
 
     this.error.set(null);
     this.notice.set(null);
+    this.fieldErrors.set({});
     if (this.creating) {
       this.createComplement();
       return;
@@ -200,7 +212,11 @@ export class AiPromptEditor implements OnInit, HasUnsavedChanges {
         error: (error) => {
           this.saving.set(false);
           this.conflict.set(this.errors.code(error) === 'ai_prompt.conflict');
-          this.error.set(this.errors.message(error));
+          if (this.conflict()) {
+            this.error.set(this.errors.message(error));
+          } else {
+            this.showFailure(error);
+          }
         },
       });
   }
@@ -222,9 +238,14 @@ export class AiPromptEditor implements OnInit, HasUnsavedChanges {
         },
         error: (error) => {
           this.saving.set(false);
-          this.error.set(this.errors.message(error));
+          this.showFailure(error);
         },
       });
+  }
+
+  private showFailure(error: unknown): void {
+    this.fieldErrors.set(this.errors.fieldErrors(error));
+    this.errors.notify(error, this.isComplement() ? COMPLEMENT_FIELDS : PROMPT_FIELDS);
   }
 
   private request(prompt: AiPromptDetail): Observable<AiPromptSaveResult> {
@@ -259,7 +280,7 @@ export class AiPromptEditor implements OnInit, HasUnsavedChanges {
           'Versão nova carregada. O seu texto foi mantido; salve para conferir as diferenças.',
         );
       },
-      error: (error) => this.error.set(this.errors.message(error)),
+      error: (error) => this.errors.notify(error),
     });
   }
 

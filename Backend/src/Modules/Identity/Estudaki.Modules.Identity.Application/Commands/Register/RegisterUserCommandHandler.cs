@@ -1,4 +1,5 @@
 ﻿using Estudaki.Commons.Core.CQRS;
+using Estudaki.Modules.Identity.Application.Errors;
 using Estudaki.Modules.Identity.Domain.Interfaces;
 
 namespace Estudaki.Modules.Identity.Application.Commands.Register;
@@ -19,7 +20,7 @@ public class RegisterUserCommandHandler : CommandHandler, ICommandHandler<Regist
         if (result.Success)
             return Result();
 
-        AddError(result.Message ?? "An error occurred while registering the user.");
+        AddError(AuthErrors.RegistrationFailed);
 
         return Result();
     }

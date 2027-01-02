@@ -1,5 +1,8 @@
 ﻿using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Errors;
 using Estudaki.Modules.Questions.Application.DTOs;
+using Estudaki.Modules.Questions.Application.Errors;
+using Estudaki.Modules.Questions.Application.Validation;
 using FluentValidation;
 
 namespace Estudaki.Modules.Questions.Application.Commands;
@@ -11,8 +14,11 @@ public class CreateQuestionSupportCommandValidator : AbstractValidator<CreateQue
     public CreateQuestionSupportCommandValidator()
     {
         RuleFor(x => x.QuestionSupportDto).NotNull()
-            .WithMessage("Question support is required.");
+            .WithLocalizedMessage(QuestionMessages.SupportRequired);
+        RuleFor(x => x.QuestionSupportDto.Content).Must(HtmlContent.HasContent)
+            .WithLocalizedMessage(QuestionMessages.SupportContentRequired)
+            .When(x => x.QuestionSupportDto is not null);
         RuleFor(x => x.PublicNoticeId).NotEmpty()
-            .WithMessage("Public notice ID is required.");
+            .WithLocalizedMessage(QuestionMessages.PublicNoticeRequired);
     }
 }

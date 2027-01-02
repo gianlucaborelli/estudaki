@@ -15,6 +15,8 @@ import { MatDialog } from '@angular/material/dialog';
 import type Quill from 'quill';
 import { ImagePickerDialog } from '../image-picker-dialog/image-picker-dialog';
 
+let nextId = 0;
+
 @Component({
   imports: [],
   selector: 'app-content-editor',
@@ -28,6 +30,9 @@ export class ContentEditor implements AfterViewInit, OnDestroy {
   readonly placeholder = input('Digite o conteúdo...');
   readonly content = model<string>('');
   readonly publicNoticeId = input<string>('');
+  /** Mensagem da API sobre este conteúdo. */
+  readonly error = input<string | null>(null);
+  readonly errorId = `content-editor-error-${nextId++}`;
 
   private readonly dialog = inject(MatDialog);
   private readonly platformId = inject(PLATFORM_ID);
@@ -43,6 +48,7 @@ export class ContentEditor implements AfterViewInit, OnDestroy {
 
       this.setEditorContent(value);
     });
+    effect(() => this.markError(this.error()));
   }
 
   async ngAfterViewInit(): Promise<void> {
@@ -88,6 +94,7 @@ export class ContentEditor implements AfterViewInit, OnDestroy {
     toolbar.addHandler('table', () => this.insertTable());
 
     this.setEditorContent(this.content());
+    this.markError(this.error());
     this.quill.on('text-change', () => this.content.set(this.quill?.root.innerHTML ?? ''));
   }
 
@@ -102,6 +109,17 @@ export class ContentEditor implements AfterViewInit, OnDestroy {
 
     const delta = this.quill.clipboard.convert({ html });
     this.quill.setContents(delta, 'silent');
+  }
+
+  private markError(error: string | null): void {
+    const editor = this.quill?.root;
+    if (error) {
+      editor?.setAttribute('aria-invalid', 'true');
+      editor?.setAttribute('aria-describedby', this.errorId);
+    } else {
+      editor?.removeAttribute('aria-invalid');
+      editor?.removeAttribute('aria-describedby');
+    }
   }
 
   private insertImage(): void {

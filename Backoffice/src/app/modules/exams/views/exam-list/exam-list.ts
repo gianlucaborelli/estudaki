@@ -1,4 +1,5 @@
 import { AfterViewInit, Component, inject, ViewChild } from '@angular/core';
+import { ApiErrorService } from '../../../../core/services/api-error.service';
 import { MATERIAL_MODULES } from '../../../../shared/imports/material.imports';
 import { ExamService } from '../../services/exam.service';
 import { PublicNotice } from '../../models/publicNotice';
@@ -16,6 +17,7 @@ import { ExamCategoryPipe } from '../../../../shared/pipes/exam-category.pipe';
 })
 export class ExamList implements AfterViewInit {
   private examService = inject(ExamService);
+  private readonly errors = inject(ApiErrorService);
   publicNotices = new MatTableDataSource<PublicNotice>([]);
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
@@ -52,12 +54,13 @@ export class ExamList implements AfterViewInit {
     const sortColumn = this.sort.active || undefined;
     const sortDirection = this.sort.direction || undefined;
 
-    this.examService
-      .getPubicNoticeList(pageNumber, pageSize, sortColumn, sortDirection)
-      .subscribe((data) => {
+    this.examService.getPubicNoticeList(pageNumber, pageSize, sortColumn, sortDirection).subscribe({
+      next: (data) => {
         this.publicNotices.data = data.items;
         this.paginator.length = data.totalItems;
-      });
+      },
+      error: (error) => this.errors.notify(error),
+    });
   }
 
   editPublicNotice(_publicNotice: PublicNotice) {

@@ -1,5 +1,7 @@
 ﻿using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Errors;
 using Estudaki.Modules.Questions.Application.DTOs;
+using Estudaki.Modules.Questions.Application.Errors;
 using FluentValidation;
 using FluentValidation.Results;
 
@@ -11,8 +13,9 @@ public class AddExistingQuestionIntoExamCommandValidator : AbstractValidator<Add
 {
     public AddExistingQuestionIntoExamCommandValidator()
     {
-        RuleFor(x => x.Question).NotNull().WithMessage("Question cannot be null.");
-        RuleFor(x => x.Question.QuestionId).NotEmpty().WithMessage("Question Id cannot be empty.");
-        RuleFor(x => x.ExamId).NotEmpty().WithMessage("Exam Id cannot be empty.");
+        RuleFor(x => x.Question).NotNull().WithLocalizedMessage(QuestionMessages.QuestionRequired);
+        RuleFor(x => x.Question.QuestionId).NotEmpty().WithLocalizedMessage(QuestionMessages.QuestionRequired)
+            .When(x => x.Question is not null);
+        RuleFor(x => x.ExamId).NotEmpty().WithLocalizedMessage(QuestionMessages.ExamRequired);
     }
 }

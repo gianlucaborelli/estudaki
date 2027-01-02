@@ -31,11 +31,13 @@
             [value]="category()"
             (valueChange)="category.set($event)"
             [disabled]="saving()"
+            [errorStateMatcher]="matchers['category']"
           >
             @for (option of categories; track option) {
               <mat-option [value]="option">{{ option | examCategory }}</mat-option>
             }
           </mat-select>
+          <mat-error>{{ fieldErrors()['category'] }}</mat-error>
         </mat-form-field>
       } @else {
         <p class="category">Categoria: {{ prompt()?.complement?.category | examCategory }}</p>
@@ -49,7 +51,9 @@
           [ngModel]="title()"
           (ngModelChange)="edit(title, $event)"
           [readonly]="saving()"
+          [errorStateMatcher]="matchers['title']"
         />
+        <mat-error>{{ fieldErrors()['title'] }}</mat-error>
         <mat-hint [class.problem]="titleTooLong()"
           >{{ titleLength() }} / {{ maxTitleLength }}</mat-hint
         >
@@ -71,7 +75,9 @@
           [ngModel]="description()"
           (ngModelChange)="edit(description, $event)"
           [readonly]="saving()"
+          [errorStateMatcher]="matchers['description']"
         />
+        <mat-error>{{ fieldErrors()['description'] }}</mat-error>
         <mat-hint [class.problem]="descriptionTooLong()"
           >{{ description().length }} / {{ maxDescriptionLength }}</mat-hint
         >
@@ -86,6 +92,7 @@
           class="content"
           spellcheck="false"
           aria-describedby="prompt-content-status"
+          [attr.aria-invalid]="fieldErrors()['content'] ? true : null"
           [ngModel]="content()"
           (ngModelChange)="edit(content, $event)"
           [readonly]="saving()"
@@ -98,6 +105,8 @@
             <span class="problem">O texto não pode ficar vazio.</span>
           } @else if (tooLong()) {
             <span class="problem">O texto passa do limite.</span>
+          } @else if (fieldErrors()['content']; as error) {
+            <span class="problem">{{ error }}</span>
           }
           @if (unclosedCode()) {
             <span>Há um bloco de código sem fechamento (```). Você pode salvar assim mesmo.</span>

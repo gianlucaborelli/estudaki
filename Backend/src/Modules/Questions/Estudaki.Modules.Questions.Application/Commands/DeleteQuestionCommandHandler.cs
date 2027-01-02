@@ -1,4 +1,5 @@
 ﻿using Estudaki.Commons.Core.CQRS;
+using Estudaki.Modules.Questions.Application.Errors;
 using Estudaki.Modules.Questions.Domain.Repositories;
 using FluentValidation;
 using FluentValidation.Results;
@@ -27,7 +28,7 @@ public class DeleteQuestionCommandHandler : CommandHandler, ICommandHandler<Dele
 
         if (question == null) 
         { 
-            AddError("Question not found.");
+            AddError(QuestionErrors.QuestionNotFound);
             return Result();
         }
 
@@ -35,7 +36,7 @@ public class DeleteQuestionCommandHandler : CommandHandler, ICommandHandler<Dele
         var hasExam = question.Exams.Any(qe => qe.ExamId == command.ExamId);
         if (!hasExam)
         {
-            AddError("Question is not associated with this exam.");
+            AddError(QuestionErrors.QuestionNotInExam);
             return Result();
         }
 

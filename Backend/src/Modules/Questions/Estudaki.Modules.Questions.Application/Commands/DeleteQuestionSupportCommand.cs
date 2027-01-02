@@ -1,4 +1,6 @@
 ﻿using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Errors;
+using Estudaki.Modules.Questions.Application.Errors;
 using FluentValidation;
 using FluentValidation.Results;
 
@@ -11,6 +13,6 @@ public class DeleteQuestionSupportCommandValidator : AbstractValidator<DeleteQue
     public DeleteQuestionSupportCommandValidator()
     {
         RuleFor(x => x.QuestionSupportId)
-            .NotEmpty().WithMessage("Question support ID is required.");
+            .NotEmpty().WithLocalizedMessage(QuestionMessages.SupportRequired);
     }
 }

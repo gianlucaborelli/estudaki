@@ -1,3 +1,5 @@
+using Estudaki.Commons.Core.Errors;
+using Estudaki.Modules.Questions.Application.Errors;
 using Estudaki.Modules.Questions.Domain.Duplicates;
 using Estudaki.Modules.Questions.Domain.Entities;
 
@@ -15,6 +17,22 @@ public enum QuestionUnificationError
     Outdated,
     /// <summary>The kept question has every exam, but some copies were not removed.</summary>
     Incomplete
+}
+
+public static class QuestionUnificationErrorExtensions
+{
+    public static ErrorDefinition ToError(this QuestionUnificationError error) => error switch
+    {
+        QuestionUnificationError.PublicNoticeNotFound => QuestionErrors.PublicNoticeNotFound,
+        QuestionUnificationError.QuestionMissing => QuestionErrors.UnificationQuestionMissing,
+        QuestionUnificationError.NotInPublicNotice => QuestionErrors.UnificationNotInPublicNotice,
+        QuestionUnificationError.SameExam => QuestionErrors.UnificationSameExam,
+        QuestionUnificationError.ContentChanged => QuestionErrors.UnificationContentChanged,
+        QuestionUnificationError.PublishedNotConfirmed => QuestionErrors.UnificationPublishedNotConfirmed,
+        QuestionUnificationError.Outdated => QuestionErrors.UnificationOutdated,
+        QuestionUnificationError.Incomplete => QuestionErrors.UnificationIncomplete,
+        _ => throw new ArgumentOutOfRangeException(nameof(error), error, null)
+    };
 }
 
 /// <summary>Checks shared by the comparison and the unification.</summary>

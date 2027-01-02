@@ -51,6 +51,9 @@ app.use('/api', async (req, res) => {
       }
     }
 
+    // O Backoffice é em português, qualquer que seja o idioma do navegador.
+    headers.set('accept-language', 'pt-BR');
+
     const hasBody = !['GET', 'HEAD'].includes(req.method);
 
     const response = await fetch(targetUrl, {

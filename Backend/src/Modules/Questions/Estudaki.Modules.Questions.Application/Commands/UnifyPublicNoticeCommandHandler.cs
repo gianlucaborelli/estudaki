@@ -1,5 +1,6 @@
 ﻿using Estudaki.Commons.Core.CQRS;
 using Estudaki.Commons.Storage.Files;
+using Estudaki.Modules.Questions.Application.Errors;
 using Estudaki.Modules.Questions.Domain.Entities;
 using Estudaki.Modules.Questions.Domain.Extensions;
 using Estudaki.Modules.Questions.Domain.Repositories;
@@ -47,7 +48,7 @@ public class UnifyPublicNoticeCommandHandler : CommandHandler, ICommandHandler<U
             var publicNotice = await _publicNoticeRepository.GetById(publicNoticeId);
             if (publicNotice is null)
             {
-                AddError($"Public notice with ID {publicNoticeId} not found.");
+                AddError(QuestionErrors.PublicNoticeNotFound);
                 return Result();
             }
             publicNotices.Add(publicNotice);
@@ -76,7 +77,7 @@ public class UnifyPublicNoticeCommandHandler : CommandHandler, ICommandHandler<U
                 var examBookletExists = await _fileStorage.ExistsAsync(oldExamBookletUrl, cancellationToken);
                 if (!examBookletExists.Success)
                 {
-                    AddError(examBookletExists.Message!);
+                    AddError(QuestionErrors.PublicNoticeUnificationFailed);
                     return Result();
                 }
                 if (examBookletExists.Data && oldExamBookletUrl != newExamBookletUrl)
@@ -84,7 +85,7 @@ public class UnifyPublicNoticeCommandHandler : CommandHandler, ICommandHandler<U
                     var moved = await _fileStorage.MoveAsync(oldExamBookletUrl, newExamBookletUrl, cancellationToken);
                     if (!moved.Success)
                     {
-                        AddError(moved.Message!);
+                        AddError(QuestionErrors.PublicNoticeUnificationFailed);
                         return Result();
                     }
                     exam.ExamBookletUrl = _fileStorage.GetPublicUrl(moved.Data!);
@@ -96,7 +97,7 @@ public class UnifyPublicNoticeCommandHandler : CommandHandler, ICommandHandler<U
                 var examAnswerKeyExists = await _fileStorage.ExistsAsync(oldExamAnswerKeyUrl, cancellationToken);
                 if (!examAnswerKeyExists.Success)
                 {
-                    AddError(examAnswerKeyExists.Message!);
+                    AddError(QuestionErrors.PublicNoticeUnificationFailed);
                     return Result();
                 }
                 if (examAnswerKeyExists.Data && oldExamAnswerKeyUrl != newExamAnswerKeyUrl)
@@ -104,7 +105,7 @@ public class UnifyPublicNoticeCommandHandler : CommandHandler, ICommandHandler<U
                     var moved = await _fileStorage.MoveAsync(oldExamAnswerKeyUrl, newExamAnswerKeyUrl, cancellationToken);
                     if (!moved.Success)
                     {
-                        AddError(moved.Message!);
+                        AddError(QuestionErrors.PublicNoticeUnificationFailed);
                         return Result();
                     }
                     exam.AnswerKeyUrl = _fileStorage.GetPublicUrl(moved.Data!);

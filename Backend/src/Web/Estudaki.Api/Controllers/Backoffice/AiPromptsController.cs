@@ -1,8 +1,8 @@
 using System.Text.RegularExpressions;
-using Estudaki.Api.Http;
 using Estudaki.Commons.Core.CQRS;
+using Estudaki.Infrastructure.Crosscutting.Errors;
+using Estudaki.Modules.Ai.Application.Errors;
 using Estudaki.Modules.Ai.Application.Prompts;
-using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -29,11 +29,11 @@ public sealed partial class AiPromptsController(
     public async Task<IActionResult> Get(string name, CancellationToken cancellationToken)
     {
         if (!AiPromptHttp.IsName(name))
-            return InvalidName();
+            return this.InvalidName();
 
         var prompt = await queryDispatcher.DispatchAsync<GetAIPromptQuery, AIPromptDetailDto?>(
             new GetAIPromptQuery(name), cancellationToken);
-        return prompt is null ? Problem(AIPromptErrors.NotFound) : Ok(prompt);
+        return prompt is null ? this.PromptError(AIPromptErrors.NotFound) : Ok(prompt);
     }
 
     /// <summary>Saves the text and the description; a different text becomes the version in use.</summary>
@@ -43,21 +43,14 @@ public sealed partial class AiPromptsController(
         string name, [FromBody] SaveAiPromptRequest request, CancellationToken cancellationToken)
     {
         if (!AiPromptHttp.IsName(name))
-            return InvalidName();
+            return this.InvalidName();
 
-        try
-        {
-            var result = await commandDispatcher.DispatchAsync<SaveAIPromptCommand, SaveAIPromptResult>(
-                new SaveAIPromptCommand(name, request.Content, request.Description, request.ExpectedRevision, this.CurrentUser()),
-                cancellationToken);
-            return result.Error is null
-                ? Ok(new SaveAiPromptResponse(result.Outcome!, result.Prompt!))
-                : Problem(result.Error);
-        }
-        catch (ValidationException ex)
-        {
-            return ApiProblem.Validation(HttpContext, ex);
-        }
+        var result = await commandDispatcher.DispatchAsync<SaveAIPromptCommand, SaveAIPromptResult>(
+            new SaveAIPromptCommand(name, request.Content, request.Description, request.ExpectedRevision, this.CurrentUser()),
+            cancellationToken);
+        return result.Error is null
+            ? Ok(new SaveAiPromptResponse(result.Outcome!, result.Prompt!))
+            : this.PromptError(result.Error);
     }
 
     /// <summary>Versions, changes and how many consultations used each version.</summary>
@@ -66,11 +59,11 @@ public sealed partial class AiPromptsController(
     public async Task<IActionResult> Versions(string name, CancellationToken cancellationToken)
     {
         if (!AiPromptHttp.IsName(name))
-            return InvalidName();
+            return this.InvalidName();
 
         var history = await queryDispatcher.DispatchAsync<GetAIPromptHistoryQuery, AIPromptHistoryDto?>(
             new GetAIPromptHistoryQuery(name), cancellationToken);
-        return history is null ? Problem(AIPromptErrors.NotFound) : Ok(history);
+        return history is null ? this.PromptError(AIPromptErrors.NotFound) : Ok(history);
     }
 
     /// <summary>The text of a version.</summary>
@@ -79,13 +72,13 @@ public sealed partial class AiPromptsController(
     public async Task<IActionResult> Version(string name, string hash, CancellationToken cancellationToken)
     {
         if (!AiPromptHttp.IsName(name))
-            return InvalidName();
+            return this.InvalidName();
         if (!HashPattern().IsMatch(hash))
-            return ApiProblem.Validation(HttpContext, "hash", "Version hash must be a lowercase SHA-256.");
+            return this.ValidationError("hash", AiMessages.VersionInvalid);
 
         var result = await queryDispatcher.DispatchAsync<GetAIPromptVersionQuery, AIPromptVersionResult>(
             new GetAIPromptVersionQuery(name, hash), cancellationToken);
-        return result.Error is null ? Ok(result.Version) : Problem(result.Error);
+        return result.Error is null ? Ok(result.Version) : this.PromptError(result.Error);
     }
 
     /// <summary>Puts an old version back in use.</summary>
@@ -95,23 +88,12 @@ public sealed partial class AiPromptsController(
         string name, [FromBody] RevertAiPromptRequest request, CancellationToken cancellationToken)
     {
         if (!AiPromptHttp.IsName(name))
-            return InvalidName();
+            return this.InvalidName();
 
-        try
-        {
-            var result = await commandDispatcher.DispatchAsync<RevertAIPromptCommand, RevertAIPromptResult>(
-                new RevertAIPromptCommand(name, request.Hash, request.ExpectedRevision, this.CurrentUser()), cancellationToken);
-            return result.Error is null ? Ok(result.Prompt) : Problem(result.Error);
-        }
-        catch (ValidationException ex)
-        {
-            return ApiProblem.Validation(HttpContext, ex);
-        }
+        var result = await commandDispatcher.DispatchAsync<RevertAIPromptCommand, RevertAIPromptResult>(
+            new RevertAIPromptCommand(name, request.Hash, request.ExpectedRevision, this.CurrentUser()), cancellationToken);
+        return result.Error is null ? Ok(result.Prompt) : this.PromptError(result.Error);
     }
-
-    private ObjectResult InvalidName() => AiPromptHttp.InvalidName(HttpContext);
-
-    private ObjectResult Problem(string error) => AiPromptHttp.Problem(HttpContext, error);
 
     [GeneratedRegex(@"\A[0-9a-f]{64}\z")]
     private static partial Regex HashPattern();

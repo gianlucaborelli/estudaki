@@ -5,6 +5,7 @@ using Estudaki.Modules.Ai.WorkerService;
 using Estudaki.Modules.Analytics.Infrastructure.Extensions;
 using Estudaki.Modules.Comunications.Infrastructure.Extensions;
 using Estudaki.Modules.Identity.Infrastructure;
+using Estudaki.Infrastructure.Crosscutting.Errors;
 using Estudaki.Infrastructure.Messaging;
 using Estudaki.Infrastructure.Observability;
 using Estudaki.Modules.Questions.Infrastructure.Extensions;
@@ -26,12 +27,14 @@ public static class ConfigureExtensions
     public static WebApplicationBuilder AddCrosscutting(this WebApplicationBuilder builder)
     {
         builder.AddObservability();
+        builder.Services.AddApiErrors();
         builder.Services.AddInfrastructure(builder.Configuration);
         return builder;
     }
 
     public static WebApplication UseCrosscutting(this WebApplication app)
     {
+        app.UseApiErrors();
         app.UseObservability();
         return app;
     }

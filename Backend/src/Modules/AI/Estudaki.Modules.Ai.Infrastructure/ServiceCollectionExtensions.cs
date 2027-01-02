@@ -6,6 +6,7 @@ using Estudaki.Commons.Storage;
 using Estudaki.Modules.Ai.Adapter.Configuration;
 using Estudaki.Modules.Ai.Adapter.Services;
 using Estudaki.Modules.Ai.Application.Consultations;
+using Estudaki.Modules.Ai.Application.Errors;
 using Estudaki.Modules.Ai.Application.Interfaces;
 using Estudaki.Modules.Ai.Application.Prompts;
 using Estudaki.Modules.Ai.Infrastructure.Data;
@@ -66,6 +67,7 @@ public static class ServiceCollectionExtensions
             .Validate(options => options.MaxConcurrency is > 0 and <= ushort.MaxValue,
                 $"{AiConsultationOptions.SectionName}:MaxConcurrency must be a positive number.");
 
+        services.AddSingleton(AiErrorCatalog.Instance);
         services.AddValidatorsFromAssembly(typeof(RunAiConsultationCommandValidator).Assembly);
         services.AddCQRSHandlers(typeof(RunAiConsultationCommandHandler).Assembly);
 

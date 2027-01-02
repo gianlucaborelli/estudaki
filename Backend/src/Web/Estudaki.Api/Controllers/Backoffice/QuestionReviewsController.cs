@@ -2,18 +2,18 @@ using System.Net.ServerSentEvents;
 using System.Runtime.CompilerServices;
 using System.Security.Claims;
 using System.Threading.Channels;
-using Estudaki.Api.Http;
 using Estudaki.Commons.Core.CQRS;
+using Estudaki.Infrastructure.Crosscutting.Errors;
 using Estudaki.Modules.Questions.Application.Commands.Reviews.DecideQuestionReviewItem;
 using Estudaki.Modules.Questions.Application.Commands.Reviews.RequestPublicNoticeReview;
 using Estudaki.Modules.Questions.Application.Commands.Reviews.RequestQuestionReview;
+using Estudaki.Modules.Questions.Application.Errors;
 using Estudaki.Modules.Questions.Application.Queries.Reviews.GetPublicNoticeReviewProgress;
 using Estudaki.Modules.Questions.Application.Queries.Reviews.GetQuestionReviewDetail;
 using Estudaki.Modules.Questions.Application.Queries.Reviews.GetQuestionReviewHistory;
 using Estudaki.Modules.Questions.Application.Queries.Reviews.GetQuestionReviewNotes;
 using Estudaki.Modules.Questions.Domain.Entities;
 using Estudaki.Modules.Questions.Application.Reviews;
-using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -42,20 +42,12 @@ public sealed class QuestionReviewsController(
         [FromBody] RequestPublicNoticeReviewRequest request,
         CancellationToken cancellationToken)
     {
-        RequestPublicNoticeReviewResult result;
-        try
-        {
-            result = await commandDispatcher.DispatchAsync<RequestPublicNoticeReviewCommand, RequestPublicNoticeReviewResult>(
-                new RequestPublicNoticeReviewCommand(request.PublicNoticeId ?? string.Empty, CurrentUser(), request.DryRun),
-                cancellationToken);
-        }
-        catch (ValidationException ex)
-        {
-            return ApiProblem.Validation(HttpContext, ex);
-        }
+        var result = await commandDispatcher.DispatchAsync<RequestPublicNoticeReviewCommand, RequestPublicNoticeReviewResult>(
+            new RequestPublicNoticeReviewCommand(request.PublicNoticeId ?? string.Empty, CurrentUser(), request.DryRun),
+            cancellationToken);
 
         if (!result.Found)
-            return PublicNoticeNotFound();
+            return this.Error(QuestionErrors.PublicNoticeNotFound);
 
         var response = new RequestReviewResponse(result.Total, result.Sent, result.SkippedInProgress, result.FailedToSend);
         return request.DryRun ? Ok(response) : Accepted(response);
@@ -67,7 +59,7 @@ public sealed class QuestionReviewsController(
     public async Task<IActionResult> GetProgress([FromQuery] string? publicNoticeId, CancellationToken cancellationToken)
     {
         var progress = await GetProgressAsync(publicNoticeId, cancellationToken);
-        return progress is null ? PublicNoticeNotFound() : Ok(ReviewProgressResponse.From(progress));
+        return progress is null ? this.Error(QuestionErrors.PublicNoticeNotFound) : Ok(ReviewProgressResponse.From(progress));
     }
 
     /// <summary>
@@ -80,7 +72,7 @@ public sealed class QuestionReviewsController(
     public async Task<IActionResult> Events([FromQuery] string? publicNoticeId, CancellationToken cancellationToken)
     {
         if (await GetProgressAsync(publicNoticeId, cancellationToken) is null)
-            return PublicNoticeNotFound();
+            return this.Error(QuestionErrors.PublicNoticeNotFound);
 
         HttpContext.Response.Headers.CacheControl = "no-cache";
         HttpContext.Response.Headers["X-Accel-Buffering"] = "no";
@@ -149,24 +141,12 @@ public sealed class QuestionReviewsController(
     [ProducesResponseType<RequestQuestionReviewResponse>(StatusCodes.Status202Accepted)]
     public async Task<IActionResult> RequestQuestionReview(string questionId, CancellationToken cancellationToken)
     {
-        RequestQuestionReviewResult result;
-        try
-        {
-            result = await commandDispatcher.DispatchAsync<RequestQuestionReviewCommand, RequestQuestionReviewResult>(
-                new RequestQuestionReviewCommand(questionId, CurrentUser()), cancellationToken);
-        }
-        catch (ValidationException ex)
-        {
-            return ApiProblem.Validation(HttpContext, ex);
-        }
+        var result = await commandDispatcher.DispatchAsync<RequestQuestionReviewCommand, RequestQuestionReviewResult>(
+            new RequestQuestionReviewCommand(questionId, CurrentUser()), cancellationToken);
 
-        return result.Error switch
-        {
-            RequestQuestionReviewError.QuestionNotFound => QuestionNotFound(),
-            RequestQuestionReviewError.AlreadyInProgress => ApiProblem.Result(HttpContext, StatusCodes.Status409Conflict,
-                "question_review.already_in_progress", "The question already has a review in progress."),
-            _ => Accepted(new RequestQuestionReviewResponse(result.ReviewId!.Value, result.Status!))
-        };
+        return result.Error is { } error
+            ? this.Error(error.ToError())
+            : Accepted(new RequestQuestionReviewResponse(result.ReviewId!.Value, result.Status!));
     }
 
     /// <summary>Reviews of a question, most recent first.</summary>
@@ -176,7 +156,7 @@ public sealed class QuestionReviewsController(
     {
         var history = await queryDispatcher.DispatchAsync<GetQuestionReviewHistoryQuery, IReadOnlyList<QuestionReviewHistoryEntry>?>(
             new GetQuestionReviewHistoryQuery(questionId), cancellationToken);
-        return history is null ? QuestionNotFound() : Ok(history);
+        return history is null ? this.Error(QuestionErrors.QuestionNotFound) : Ok(history);
     }
 
     /// <summary>Detail of a review, with the items computed from the record and their state.</summary>
@@ -187,13 +167,9 @@ public sealed class QuestionReviewsController(
         var result = await queryDispatcher.DispatchAsync<GetQuestionReviewDetailQuery, QuestionReviewDetailResult>(
             new GetQuestionReviewDetailQuery(reviewId), cancellationToken);
 
-        return result.Error switch
-        {
-            QuestionReviewDetailError.ReviewNotFound => ReviewNotFound(),
-            QuestionReviewDetailError.QuestionNotFound => QuestionNotFound(),
-            QuestionReviewDetailError.RecordUnavailable => RecordUnavailable(),
-            _ => Ok(ReviewDetailResponse.From(result.Detail!))
-        };
+        return result.Error is { } error
+            ? this.Error(error.ToError())
+            : Ok(ReviewDetailResponse.From(result.Detail!));
     }
 
     /// <summary>Review notes of a question and of its support texts, most recent first.</summary>
@@ -203,7 +179,7 @@ public sealed class QuestionReviewsController(
     {
         var notes = await queryDispatcher.DispatchAsync<GetQuestionReviewNotesQuery, IReadOnlyList<QuestionReviewNote>?>(
             new GetQuestionReviewNotesQuery(questionId), cancellationToken);
-        return notes is null ? QuestionNotFound() : Ok(notes.Select(ReviewNoteResponse.From).ToList());
+        return notes is null ? this.Error(QuestionErrors.QuestionNotFound) : Ok(notes.Select(ReviewNoteResponse.From).ToList());
     }
 
     /// <summary>Confirms one item of the review, with a decision for each of its changes.</summary>
@@ -219,53 +195,18 @@ public sealed class QuestionReviewsController(
             var change = requested[index];
             if (!Enum.TryParse<ReviewDecision>(change.Decision, ignoreCase: false, out var decision)
                 || decision is not (ReviewDecision.Accepted or ReviewDecision.Rejected) || int.TryParse(change.Decision, out _))
-                return ApiProblem.Validation(HttpContext, $"changes[{index}].decision", "Decision must be Accepted or Rejected.");
+                return this.ValidationError($"changes[{index}].decision", QuestionMessages.ReviewDecisionInvalid);
             changes.Add(new ReviewChangeDecision(change.ChangeId ?? string.Empty, decision, change.Note));
         }
 
-        DecideQuestionReviewItemResult result;
-        try
-        {
-            result = await commandDispatcher.DispatchAsync<DecideQuestionReviewItemCommand, DecideQuestionReviewItemResult>(
-                new DecideQuestionReviewItemCommand(reviewId, request.Field ?? string.Empty, changes, CurrentUser()),
-                cancellationToken);
-        }
-        catch (ValidationException ex)
-        {
-            return ApiProblem.Validation(HttpContext, ex);
-        }
+        var result = await commandDispatcher.DispatchAsync<DecideQuestionReviewItemCommand, DecideQuestionReviewItemResult>(
+            new DecideQuestionReviewItemCommand(reviewId, request.Field ?? string.Empty, changes, CurrentUser()),
+            cancellationToken);
 
-        return result.Error switch
-        {
-            DecideQuestionReviewItemError.ReviewNotFound => ReviewNotFound(),
-            DecideQuestionReviewItemError.ItemNotFound => ApiProblem.Result(HttpContext, StatusCodes.Status404NotFound,
-                "question_review.item_not_found", "Review item not found."),
-            DecideQuestionReviewItemError.QuestionNotFound => QuestionNotFound(),
-            DecideQuestionReviewItemError.NotAwaitingDecision => ApiProblem.Result(HttpContext, StatusCodes.Status409Conflict,
-                "question_review.not_awaiting_decision", "The review is not awaiting a decision."),
-            DecideQuestionReviewItemError.ItemAlreadyDecided => ApiProblem.Result(HttpContext, StatusCodes.Status409Conflict,
-                "question_review.item_already_decided", "The item was already decided."),
-            DecideQuestionReviewItemError.ItemOutdated => ApiProblem.Result(HttpContext, StatusCodes.Status409Conflict,
-                "question_review.item_outdated", "The question changed after the review."),
-            DecideQuestionReviewItemError.InvalidClassification => ApiProblem.Result(HttpContext,
-                StatusCodes.Status422UnprocessableEntity, "question_review.invalid_classification",
-                "The resulting classification has a blank or too long name."),
-            DecideQuestionReviewItemError.ChangesMismatch => ApiProblem.Result(HttpContext, StatusCodes.Status400BadRequest,
-                "question_review.changes_mismatch", "The changes sent are not the changes of the item."),
-            DecideQuestionReviewItemError.RecordUnavailable => RecordUnavailable(),
-            _ => Ok(ReviewDetailResponse.From(result.Detail!))
-        };
+        return result.Error is { } error
+            ? this.Error(error.ToError())
+            : Ok(ReviewDetailResponse.From(result.Detail!));
     }
-
-    private ObjectResult QuestionNotFound()
-        => ApiProblem.Result(HttpContext, StatusCodes.Status404NotFound, "question.not_found", "Question not found.");
-
-    private ObjectResult ReviewNotFound()
-        => ApiProblem.Result(HttpContext, StatusCodes.Status404NotFound, "question_review.not_found", "Review not found.");
-
-    private ObjectResult RecordUnavailable()
-        => ApiProblem.Result(HttpContext, StatusCodes.Status502BadGateway, "question_review.record_unavailable",
-            "The review record could not be read.");
 
     private Task<QuestionReviewProgress?> GetProgressAsync(string? publicNoticeId, CancellationToken cancellationToken)
         => queryDispatcher.DispatchAsync<GetPublicNoticeReviewProgressQuery, QuestionReviewProgress?>(
@@ -273,9 +214,6 @@ public sealed class QuestionReviewsController(
 
     private string CurrentUser()
         => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.Identity?.Name ?? "unknown";
-
-    private ObjectResult PublicNoticeNotFound()
-        => ApiProblem.Result(HttpContext, StatusCodes.Status404NotFound, "public_notice.not_found", "Public notice not found.");
 
     /// <summary>Runs a minimal-API result from an MVC action.</summary>
     private sealed class SseActionResult(IResult result) : IActionResult

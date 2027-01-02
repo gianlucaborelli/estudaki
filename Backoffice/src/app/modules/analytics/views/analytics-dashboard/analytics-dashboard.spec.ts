@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
+import { apiError } from '../../../../shared/testing/api-error.fixture';
 import { AnalyticsService } from '../../services/analytics.service';
 import { AnalyticsQuestions, AnalyticsVisits } from '../../models/analytics.models';
 import { AnalyticsDashboard } from './analytics-dashboard';
@@ -49,6 +50,15 @@ describe('AnalyticsDashboard', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
+  });
+
+  it('shows the API message in place of the numbers', () => {
+    const service = TestBed.inject(AnalyticsService);
+    service.getVisits = () =>
+      throwError(() => apiError('analytics.invalid_period', 'Período inválido.', { status: 400 }));
+    fixture.componentInstance.load();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Período inválido.');
   });
 
   it('shows search impressions apart from question page views', () => {

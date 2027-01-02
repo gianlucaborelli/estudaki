@@ -1,5 +1,6 @@
 import { Component, Input, inject, output, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
+import { ApiErrorService } from '../../../../../core/services/api-error.service';
 import { MATERIAL_MODULES } from '../../../../../shared/imports/material.imports';
 import { PublicNotice } from '../../../models/publicNotice';
 import { Exam } from '../../../models/exam';
@@ -37,6 +38,7 @@ export class PublishPublicNoticeDialog {}
 export class PublicNoticeComponent {
   private readonly dialog = inject(MatDialog);
   private readonly examService = inject(ExamService);
+  private readonly errors = inject(ApiErrorService);
 
   @Input()
   publicNotice: PublicNotice | null = null;
@@ -102,8 +104,7 @@ export class PublicNoticeComponent {
           },
           error: error => {
             this.isPublishing.set(false);
-            this.publicationMessage.set('Não foi possível solicitar a publicação. Tente novamente.');
-            console.error(error);
+            this.errors.notify(error);
           }
         });
       });

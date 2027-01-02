@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Security.Claims;
 using Estudaki.Api.Controllers.Backoffice;
 using Estudaki.Commons.Core.CQRS;
+using Estudaki.Infrastructure.Crosscutting.Errors;
 using Estudaki.Modules.Questions.Application.Commands.Reviews.RequestPublicNoticeReview;
 using Estudaki.Modules.Questions.Application.Queries.Reviews.GetPublicNoticeReviewProgress;
 using Estudaki.Modules.Questions.Application.Reviews;
@@ -71,7 +72,7 @@ public class QuestionReviewsControllerTests
         };
 
     internal static string? Code(IActionResult result)
-        => (Assert.IsType<ProblemDetails>(Assert.IsType<ObjectResult>(result).Value)).Extensions["code"] as string;
+        => Assert.IsType<ApiErrorResult>(result).Definition.Code;
 
     private readonly FakeDispatcher _dispatcher = new();
     private readonly StubNotifier _notifier = new();
@@ -124,13 +125,12 @@ public class QuestionReviewsControllerTests
     {
         _dispatcher.Handle = _ => RequestPublicNoticeReviewResult.NotFound;
         var notFound = await _controller.RequestPublicNoticeReview(new RequestPublicNoticeReviewRequest { PublicNoticeId = "n1" }, default);
-        Assert.Equal(StatusCodes.Status404NotFound, Assert.IsType<ObjectResult>(notFound).StatusCode);
+        Assert.Equal(StatusCodes.Status404NotFound, Assert.IsType<ApiErrorResult>(notFound).StatusCode);
         Assert.Equal("public_notice.not_found", Code(notFound));
 
         _dispatcher.Handle = _ => throw new ValidationException([new ValidationFailure("PublicNoticeId", "Public notice id is invalid.")]);
-        var invalid = await _controller.RequestPublicNoticeReview(new RequestPublicNoticeReviewRequest(), default);
-        Assert.Equal(StatusCodes.Status400BadRequest, Assert.IsType<ObjectResult>(invalid).StatusCode);
-        Assert.Equal("validation.failed", Code(invalid));
+        await Assert.ThrowsAsync<ValidationException>(
+            () => _controller.RequestPublicNoticeReview(new RequestPublicNoticeReviewRequest(), default));
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 using System.Reflection;
 using Estudaki.Api.Controllers.Backoffice;
+using Estudaki.Infrastructure.Crosscutting.Errors;
 using Estudaki.Modules.Questions.Application.Commands;
 using Estudaki.Modules.Questions.Application.Duplicates;
 using Estudaki.Modules.Questions.Application.Queries.CompareDuplicateQuestions;
@@ -22,7 +23,7 @@ public class DuplicateQuestionsControllerTests
         SignIn(_controller);
     }
 
-    private static int? Status(IActionResult result) => Assert.IsType<ObjectResult>(result).StatusCode;
+    private static int? Status(IActionResult result) => Assert.IsType<ApiErrorResult>(result).StatusCode;
 
     [Fact]
     public void Requires_the_backoffice_roles()
@@ -50,14 +51,11 @@ public class DuplicateQuestionsControllerTests
     }
 
     [Fact]
-    public async Task Invalid_level_is_400()
+    public async Task Invalid_level_is_left_to_the_exception_handler()
     {
         _dispatcher.Handle = _ => throw new ValidationException("invalid");
 
-        var result = await _controller.GetGroups("n1", 77);
-
-        Assert.Equal(400, Status(result));
-        Assert.Equal("validation.failed", Code(result));
+        await Assert.ThrowsAsync<ValidationException>(() => _controller.GetGroups("n1", 77));
     }
 
     [Fact]
@@ -110,7 +108,7 @@ public class DuplicateQuestionsControllerTests
         Assert.Equal(status, Status(result));
         Assert.Equal(code, Code(result));
         Assert.Equal(["q2"], Assert.IsAssignableFrom<IEnumerable<string>>(
-            Assert.IsType<ProblemDetails>(((ObjectResult)result).Value).Extensions["questionIds"]));
+            Assert.IsType<ApiErrorResult>(result).Extensions!["questionIds"]));
     }
 
     [Fact]
@@ -118,7 +116,7 @@ public class DuplicateQuestionsControllerTests
     {
         _dispatcher.Handle = _ => throw new ValidationException("invalid");
 
-        Assert.Equal(400, Status(await _controller.Unify("n1", new(null, null, null))));
-        Assert.Equal(400, Status(await _controller.Compare("n1", new(null, null))));
+        await Assert.ThrowsAsync<ValidationException>(() => _controller.Unify("n1", new(null, null, null)));
+        await Assert.ThrowsAsync<ValidationException>(() => _controller.Compare("n1", new(null, null)));
     }
 }

@@ -2,6 +2,7 @@ using Estudaki.Commons.Core.CQRS.Extensions;
 using Estudaki.Commons.Storage;
 using Estudaki.Modules.Questions.Application.Commands;
 using Estudaki.Modules.Questions.Application.Commands.CreateQuestionIssue;
+using Estudaki.Modules.Questions.Application.Errors;
 using Estudaki.Modules.Questions.Application.Queries.GetAllQuestions;
 using Estudaki.Modules.Questions.Application.Queries.GetAreasPaginated;
 using Estudaki.Modules.Questions.Application.Queries.GetFilterParameters;
@@ -53,6 +54,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<QuestionReviewRecordReader>();
         services.AddScoped<QuestionReviewDetailService>();
 
+        services.AddSingleton(QuestionErrorCatalog.Instance);
         services.AddStorageService(configuration);
 
         services.AddValidatorsFromAssembly(typeof(UploadExamFilesCommandValidator).Assembly);

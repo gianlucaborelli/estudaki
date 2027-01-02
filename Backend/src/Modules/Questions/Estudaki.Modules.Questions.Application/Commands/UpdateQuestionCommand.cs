@@ -1,5 +1,8 @@
 ﻿using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Errors;
 using Estudaki.Modules.Questions.Application.DTOs;
+using Estudaki.Modules.Questions.Application.Errors;
+using Estudaki.Modules.Questions.Application.Validation;
 using FluentValidation;
 using FluentValidation.Results;
 
@@ -13,6 +16,7 @@ public class UpdateQuestionCommandValidator : AbstractValidator<UpdateQuestionCo
 {
     public UpdateQuestionCommandValidator()
     {
-        RuleFor(x => x.Question).NotNull().WithMessage("Question cannot be null.");
+        RuleFor(x => x.Question).NotNull().WithLocalizedMessage(QuestionMessages.QuestionRequired);
+        RuleFor(x => x.Question).SetValidator(new QuestionContentValidator()).When(x => x.Question is not null);
     }
 }

@@ -1,5 +1,7 @@
 ﻿using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Errors;
 using Estudaki.Modules.Questions.Application.DTOs;
+using Estudaki.Modules.Questions.Application.Errors;
 using FluentValidation;
 using FluentValidation.Results;
 
@@ -12,6 +14,6 @@ public class CreatePublicNoticeCommandValidator : AbstractValidator<CreatePublic
     public CreatePublicNoticeCommandValidator()
     {
         RuleFor(x => x.PublicNoticeDto.Id).NotEmpty()
-            .WithMessage("Public notice ID is required.");
+            .WithLocalizedMessage(QuestionMessages.PublicNoticeRequired);
     }
 }

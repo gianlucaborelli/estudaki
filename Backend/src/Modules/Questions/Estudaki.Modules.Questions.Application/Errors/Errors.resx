@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="question.not_found" xml:space="preserve"><value>A questão não existe mais.</value></data>
+  <data name="exam.not_found" xml:space="preserve"><value>A prova não existe mais ou a questão não está nela.</value></data>
+  <data name="public_notice.not_found" xml:space="preserve"><value>O edital não existe mais.</value></data>
+  <data name="question_support.not_found" xml:space="preserve"><value>O texto de apoio não existe mais.</value></data>
+  <data name="area.not_found" xml:space="preserve"><value>A área não existe mais.</value></data>
+  <data name="question.not_in_exam" xml:space="preserve"><value>A questão não está nesta prova.</value></data>
+  <data name="public_notice.not_published" xml:space="preserve"><value>O edital ainda não foi publicado. Publique-o antes de reenviar a questão.</value></data>
+  <data name="public_notice.unification_failed" xml:space="preserve"><value>Não foi possível unificar os editais. Tente de novo.</value></data>
+  <data name="index_now.already_confirmed" xml:space="preserve"><value>O IndexNow já confirmou esta questão.</value></data>
+  <data name="index_now.queue_unavailable" xml:space="preserve"><value>A questão foi publicada, mas o aviso ao IndexNow não foi enviado. Reenvie mais tarde.</value></data>
+  <data name="storage.upload_failed" xml:space="preserve"><value>Não foi possível guardar o arquivo. Tente de novo.</value></data>
+  <data name="question_review.not_found" xml:space="preserve"><value>A revisão não foi encontrada.</value></data>
+  <data name="question_review.item_not_found" xml:space="preserve"><value>O item da revisão não foi encontrado.</value></data>
+  <data name="question_review.already_in_progress" xml:space="preserve"><value>Esta questão já tem uma revisão em andamento.</value></data>
+  <data name="question_review.not_awaiting_decision" xml:space="preserve"><value>Esta revisão não está aguardando decisão.</value></data>
+  <data name="question_review.item_already_decided" xml:space="preserve"><value>Este item já foi decidido por outra pessoa.</value></data>
+  <data name="question_review.item_outdated" xml:space="preserve"><value>A questão mudou desde a revisão; este item não pode mais ser aplicado. Você pode recusá-lo.</value></data>
+  <data name="question_review.changes_mismatch" xml:space="preserve"><value>As mudanças deste item mudaram. Recarregue a revisão e decida de novo.</value></data>
+  <data name="question_review.invalid_classification" xml:space="preserve"><value>A classificação ficaria inválida: a área ou alguma subárea está vazia ou passa de 120 caracteres.</value></data>
+  <data name="question_review.record_unavailable" xml:space="preserve"><value>Não foi possível carregar o resultado da revisão. Tente de novo.</value></data>
+  <data name="question_unification.question_missing" xml:space="preserve"><value>Alguma questão do grupo não existe mais. Nada foi alterado; refaça a análise.</value></data>
+  <data name="question_unification.not_in_public_notice" xml:space="preserve"><value>Alguma questão não pertence mais a este edital. Nada foi alterado.</value></data>
+  <data name="question_unification.same_exam" xml:space="preserve"><value>O grupo tem questões diferentes da mesma prova. Nada foi alterado.</value></data>
+  <data name="question_unification.content_changed" xml:space="preserve"><value>O texto de alguma questão mudou. Nada foi alterado; confira o grupo de novo.</value></data>
+  <data name="question_unification.published_not_confirmed" xml:space="preserve"><value>Há questões publicadas no grupo. Confirme a exclusão delas.</value></data>
+  <data name="question_unification.outdated" xml:space="preserve"><value>A questão mudou durante a operação. Nada foi alterado; refaça a análise.</value></data>
+  <data name="question_unification.incomplete" xml:space="preserve"><value>A unificação não terminou: alguma cópia não foi excluída. Tente de novo.</value></data>
+  <data name="Validation.QuestionRequired" xml:space="preserve"><value>Informe a questão.</value></data>
+  <data name="Validation.QuestionNumberInvalid" xml:space="preserve"><value>O número da questão deve ser maior que zero.</value></data>
+  <data name="Validation.StatementRequired" xml:space="preserve"><value>Preencha o enunciado.</value></data>
+  <data name="Validation.ChoiceRequired" xml:space="preserve"><value>Preencha o texto da alternativa.</value></data>
+  <data name="Validation.SupportRequired" xml:space="preserve"><value>Informe o texto de apoio.</value></data>
+  <data name="Validation.SupportContentRequired" xml:space="preserve"><value>Preencha o texto de apoio.</value></data>
+  <data name="Validation.PublicNoticeRequired" xml:space="preserve"><value>Informe o edital.</value></data>
+  <data name="Validation.PublicNoticeInvalid" xml:space="preserve"><value>O edital informado é inválido.</value></data>
+  <data name="Validation.ExamRequired" xml:space="preserve"><value>Informe a prova.</value></data>
+  <data name="Validation.ExtractionRequired" xml:space="preserve"><value>Informe os dados extraídos da prova.</value></data>
+  <data name="Validation.ExamFileRequired" xml:space="preserve"><value>Escolha o arquivo da prova.</value></data>
+  <data name="Validation.ExamFileInvalid" xml:space="preserve"><value>A prova deve ser um PDF de até {0} MB.</value></data>
+  <data name="Validation.AnswerKeyFileRequired" xml:space="preserve"><value>Escolha o arquivo do gabarito.</value></data>
+  <data name="Validation.AnswerKeyFileInvalid" xml:space="preserve"><value>O gabarito deve ser um PDF de até {0} MB.</value></data>
+  <data name="Validation.ImageRequired" xml:space="preserve"><value>Escolha uma imagem.</value></data>
+  <data name="Validation.ImageTooLarge" xml:space="preserve"><value>A imagem deve ter no máximo {0} MB.</value></data>
+  <data name="Validation.ImageTypeInvalid" xml:space="preserve"><value>Use uma imagem PNG, JPEG ou WebP.</value></data>
+  <data name="Validation.AreaRequired" xml:space="preserve"><value>Informe a área.</value></data>
+  <data name="Validation.AreaNameRequired" xml:space="preserve"><value>Informe o nome da área.</value></data>
+  <data name="Validation.AreaNameTooLong" xml:space="preserve"><value>O nome da área deve ter no máximo {0} caracteres.</value></data>
+  <data name="Validation.AreaTypeInvalid" xml:space="preserve"><value>Escolha um tipo de área válido.</value></data>
+  <data name="Validation.RequesterInvalid" xml:space="preserve"><value>Não foi possível identificar quem fez o pedido. Entre de novo.</value></data>
+  <data name="Validation.ReviewRequired" xml:space="preserve"><value>Informe a revisão.</value></data>
+  <data name="Validation.ReviewItemInvalid" xml:space="preserve"><value>Informe um item válido da revisão.</value></data>
+  <data name="Validation.ReviewChangesRequired" xml:space="preserve"><value>Decida todas as mudanças do item.</value></data>
+  <data name="Validation.ReviewChangeInvalid" xml:space="preserve"><value>Alguma mudança do item é inválida. Recarregue a revisão.</value></data>
+  <data name="Validation.ReviewDecisionInvalid" xml:space="preserve"><value>Aceite ou recuse a mudança.</value></data>
+  <data name="Validation.ReviewNoteNotAllowed" xml:space="preserve"><value>Só uma mudança recusada pode ter observação.</value></data>
+  <data name="Validation.ReviewNoteInvalid" xml:space="preserve"><value>A observação deve ter de 1 a {0} caracteres.</value></data>
+  <data name="Validation.GroupSizeInvalid" xml:space="preserve"><value>Escolha de 2 a {0} questões diferentes.</value></data>
+  <data name="Validation.ContentHashRequired" xml:space="preserve"><value>Falta a versão do texto de alguma questão. Refaça a análise.</value></data>
+  <data name="Validation.KeptQuestionInvalid" xml:space="preserve"><value>A questão mantida deve estar no grupo.</value></data>
+  <data name="Validation.ReferenceQuestionInvalid" xml:space="preserve"><value>A questão de referência deve estar no grupo.</value></data>
+  <data name="Validation.SimilarityInvalid" xml:space="preserve"><value>A semelhança mínima deve ser uma destas: {0}.</value></data>
+  <data name="Validation.NameRequired" xml:space="preserve"><value>Informe seu nome.</value></data>
+  <data name="Validation.EmailRequired" xml:space="preserve"><value>Informe seu e-mail.</value></data>
+  <data name="Validation.EmailInvalid" xml:space="preserve"><value>Informe um e-mail válido.</value></data>
+  <data name="Validation.IssueTypeRequired" xml:space="preserve"><value>Selecione o tipo do problema.</value></data>
+  <data name="Validation.IssueDescriptionTooLong" xml:space="preserve"><value>A descrição deve ter no máximo {0} caracteres.</value></data>
+  <data name="Validation.PageInvalid" xml:space="preserve"><value>A página deve ser maior ou igual a 1.</value></data>
+</root>

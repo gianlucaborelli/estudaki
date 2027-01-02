@@ -1,4 +1,5 @@
 ﻿using Estudaki.Commons.Core.CQRS;
+using Estudaki.Modules.Questions.Application.Errors;
 using Estudaki.Modules.Questions.Domain.Repositories;
 using FluentValidation;
 using FluentValidation.Results;
@@ -25,7 +26,7 @@ public class DeleteQuestionSupportCommandHandler : CommandHandler, ICommandHandl
         var questionSupport = await _questionSupportRepository.GetById(command.QuestionSupportId);
         if (questionSupport == null)
         {
-            AddError("Question support not found.");
+            AddError(QuestionErrors.QuestionSupportNotFound);
             return Result();
         }
 

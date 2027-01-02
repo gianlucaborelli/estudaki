@@ -1,8 +1,8 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { Component, ElementRef, ViewChild, inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { ApiErrorService } from '../../../../../core/services/api-error.service';
 import { MATERIAL_MODULES } from '../../../../../shared/imports/material.imports';
 import { ExamService } from '../../../services/exam.service';
 import { UploadExamFilesDialogData } from './upload-exam-files-dialog-data';
@@ -20,6 +20,8 @@ export class UploadExamFilesDialog {
 
   private readonly examService = inject(ExamService);
 
+  private readonly errors = inject(ApiErrorService);
+
   @ViewChild('examFileInput')
   private examFileInputRef!: ElementRef<HTMLInputElement>;
 
@@ -29,7 +31,7 @@ export class UploadExamFilesDialog {
   readonly examFile = signal<File | null>(null);
   readonly answerKeyFile = signal<File | null>(null);
   readonly isUploading = signal(false);
-  readonly errorMessage = signal<string | null>(null);
+  readonly fieldErrors = signal<Record<string, string>>({});
 
   get canSave(): boolean {
     return !!this.examFile() && !!this.answerKeyFile() && !this.isUploading();
@@ -71,7 +73,7 @@ export class UploadExamFilesDialog {
       return;
     }
 
-    this.errorMessage.set(null);
+    this.fieldErrors.set({});
     this.isUploading.set(true);
 
     this.examService
@@ -83,14 +85,8 @@ export class UploadExamFilesDialog {
         },
         error: (error: unknown) => {
           this.isUploading.set(false);
-
-          this.errorMessage.set(
-            error instanceof HttpErrorResponse && error.status === 400
-              ? 'Envie a prova e o gabarito em PDF, com até 25 MB cada.'
-              : 'Não foi possível enviar os arquivos. Tente novamente.',
-          );
-
-          console.error(error);
+          this.fieldErrors.set(this.errors.fieldErrors(error));
+          this.errors.notify(error, ['examFile', 'answerKeyFile']);
         },
       });
   }

@@ -2,6 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
+import { GENERIC_ERROR_MESSAGE } from '../../../../core/services/api-error.service';
+import { apiError, validationError } from '../../../../shared/testing/api-error.fixture';
 import { AuthService } from '../../auth.service';
 import { SignInComponent } from './sign-in.component';
 
@@ -31,10 +33,8 @@ describe('SignInComponent', () => {
     await fixture.whenStable();
   }
 
-  function failWith(status: number): void {
-    authService.login.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status, url: '/api/identity/login' })),
-    );
+  function failWith(error: HttpErrorResponse): void {
+    authService.login.mockReturnValue(throwError(() => error));
   }
 
   function shownText(): string {
@@ -53,48 +53,49 @@ describe('SignInComponent', () => {
   });
 
   // Issue #19 (A3): a wrong password used to send the user back to the form in silence.
-  it('shows "E-mail ou senha inválidos" when the API answers 401', async () => {
-    failWith(401);
+  it.each([
+    [401, 'auth.invalid_credentials', 'E-mail ou senha inválidos.'],
+    [423, 'auth.locked_out', 'Conta bloqueada. Tente em 30 minutos.'],
+    [429, 'rate_limit.exceeded', 'Aguarde um minuto.'],
+  ])('shows the API message for %i', async (status, code, message) => {
+    failWith(apiError(code, message, { status }));
     await createComponent();
 
     component.login('admin@example.com', 'wrong-password');
 
-    expect(component.errorMessage()).toBe('E-mail ou senha inválidos.');
-    expect(shownText()).toContain('E-mail ou senha inválidos.');
+    expect(component.errorMessage()).toBe(message);
+    expect(shownText()).toContain(message);
     expect(router.navigateByUrl).not.toHaveBeenCalled();
+    expect(component.isSubmitting()).toBe(false);
   });
 
-  it('tells the user the account is locked when the API answers 423', async () => {
-    failWith(423);
+  it('highlights the refused fields and clears them on the next try', async () => {
+    failWith(validationError({ email: ['E-mail inválido.'], password: ['Senha vazia.'] }));
     await createComponent();
 
-    component.login('admin@example.com', 'wrong-password');
+    component.login('admin', 'x');
 
-    expect(component.errorMessage()).toBe(
-      'Conta bloqueada por excesso de tentativas. Tente novamente em 30 minutos.',
-    );
-  });
+    shownText();
+    const errors = () =>
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('mat-error')).map(
+        (error) => error.textContent,
+      );
+    expect(errors()).toEqual(['E-mail inválido.', 'Senha vazia.']);
+    expect(component.errorMessage()).toBeNull();
 
-  it('asks the user to wait when the API answers 429', async () => {
-    failWith(429);
-    await createComponent();
-
-    component.login('admin@example.com', 'any-password');
-
-    expect(component.errorMessage()).toBe(
-      'Muitas tentativas em pouco tempo. Aguarde um minuto e tente novamente.',
-    );
+    authService.login.mockReturnValue(of({}));
+    component.login('admin@example.com', 'right-password');
+    expect(component.fieldErrors()).toEqual({});
   });
 
   it('shows a generic message when the API is unreachable', async () => {
-    failWith(0);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    failWith(new HttpErrorResponse({ status: 0 }));
     await createComponent();
 
     component.login('admin@example.com', 'any-password');
 
-    expect(component.errorMessage()).toBe(
-      'Não foi possível entrar agora. Tente novamente em instantes.',
-    );
+    expect(component.errorMessage()).toBe(GENERIC_ERROR_MESSAGE);
   });
 
   it('asks for e-mail and password before calling the API', async () => {

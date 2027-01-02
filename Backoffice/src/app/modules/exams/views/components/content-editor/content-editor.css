@@ -24,6 +24,16 @@
   font-size: 0.95rem;
 }
 
+:host ::ng-deep .ql-container.has-error {
+  border-color: var(--mat-sys-error, #b3261e);
+}
+
+.field-error {
+  margin: 0.25rem 0 0;
+  color: var(--mat-sys-error, #b3261e);
+  font-size: 0.875rem;
+}
+
 :host ::ng-deep .ql-toolbar.ql-snow {
   border-color: #d1d5db;
   background: #f9fafb;

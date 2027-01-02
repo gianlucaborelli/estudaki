@@ -8,6 +8,11 @@ O `Estudaki.Api` referencia só o `Estudaki.Infrastructure.Crosscutting`, que re
 mensageria, workers e módulos. Guia completo (limites de upload, políticas de timeout e novas tentativas,
 variáveis do OpenTelemetry): [`docs/009-adequacao-constituicao`](docs/009-adequacao-constituicao/README.md).
 
+## Contrato de erros
+
+Toda falha sai em Problem Details, com `code` estável e texto localizado. Como criar um erro, incluir um
+idioma e o que mudou nos status: [`docs/003-contrato-de-erros`](docs/003-contrato-de-erros/README.md).
+
 ## Analytics
 
 Guia completo da feature (uso, variáveis de ambiente e script SQL):

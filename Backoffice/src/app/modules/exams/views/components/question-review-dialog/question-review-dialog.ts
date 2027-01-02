@@ -87,7 +87,7 @@ export class QuestionReviewDialog implements OnInit {
       },
       error: (error) => {
         this.isLoading.set(false);
-        this.message.set(this.errors.message(error));
+        this.message.set(this.errors.inlineMessage(error));
       },
     });
   }
@@ -117,7 +117,7 @@ export class QuestionReviewDialog implements OnInit {
       },
       error: (error) => {
         this.isSending.set(false);
-        this.message.set(this.errors.message(error));
+        this.errors.notify(error);
       },
     });
   }
@@ -137,7 +137,7 @@ export class QuestionReviewDialog implements OnInit {
       },
       error: (error) => {
         this.isSending.set(false);
-        this.message.set(this.errors.message(error));
+        this.errors.notify(error);
       },
     });
   }

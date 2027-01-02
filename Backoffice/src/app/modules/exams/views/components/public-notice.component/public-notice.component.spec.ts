@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { of, throwError } from 'rxjs';
+import { apiError, snackbarMessages } from '../../../../../shared/testing/api-error.fixture';
 import { ExamService } from '../../../services/exam.service';
 import { PublicNotice } from '../../../models/publicNotice';
 import { PublicNoticeComponent } from './public-notice.component';
@@ -72,13 +73,15 @@ describe('PublicNoticeComponent', () => {
 
   it('reports an error without marking the notice as published', () => {
     dialog.open.mockReturnValue({ afterClosed: () => of(true) });
-    examService.publishPublicNotice.mockReturnValue(throwError(() => new Error('failed')));
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    examService.publishPublicNotice.mockReturnValue(
+      throwError(() => apiError('public_notice.not_found', 'Edital não encontrado.')),
+    );
+    const messages = snackbarMessages();
     component.publishPublicNotice();
     expect(component.publicNotice?.isPublished).toBe(false);
-    expect(component.publicationMessage()).toContain('Não foi possível');
+    expect(messages()).toEqual(['Edital não encontrado.']);
+    expect(component.publicationMessage()).toBeNull();
     expect(component.isPublishing()).toBe(false);
-    consoleError.mockRestore();
   });
 
   it.each([true, false])(

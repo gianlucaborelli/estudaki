@@ -27,13 +27,17 @@ public class CompositionTests
         return builder;
     }
 
-    [Fact]
-    public void AllRegisteredServicesCanBeConstructed()
+    internal static WebApplication CreateApplication()
     {
         var builder = CreateBuilder();
         builder.AddCrosscutting();
+        return builder.Build();
+    }
 
-        using var app = builder.Build();
+    [Fact]
+    public void AllRegisteredServicesCanBeConstructed()
+    {
+        using var app = CreateApplication();
 
         Assert.NotNull(app.Services.GetService<IHostedService>());
     }
@@ -51,6 +55,6 @@ public class CompositionTests
     }
 
     /// <summary>Backend/src, derived from this source file's path at compile time.</summary>
-    private static string SourceRoot([CallerFilePath] string thisFile = "")
+    internal static string SourceRoot([CallerFilePath] string thisFile = "")
         => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", ".."));
 }

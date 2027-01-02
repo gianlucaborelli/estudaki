@@ -1,4 +1,6 @@
 using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Errors;
+using Estudaki.Modules.Questions.Application.Errors;
 using Estudaki.Modules.Questions.Domain.ValueObjects;
 using FluentValidation;
 using FluentValidation.Results;
@@ -13,16 +15,16 @@ public class UpdateAreaCommandValidator : AbstractValidator<UpdateAreaCommand>
     {
         RuleFor(x => x.Id)
             .NotEmpty()
-            .WithMessage("Area ID is required.");
+            .WithLocalizedMessage(QuestionMessages.AreaRequired);
 
         RuleFor(x => x.Name)
             .NotEmpty()
-            .WithMessage("Area name is required.")
-            .MaximumLength(120)
-            .WithMessage("Area name must be at most 120 characters long.");
+            .WithLocalizedMessage(QuestionMessages.AreaNameRequired)
+            .MaximumLength(CreateAreaCommandValidator.MaximumNameLength)
+            .WithLocalizedMessage(QuestionMessages.AreaNameTooLong, CreateAreaCommandValidator.MaximumNameLength);
 
         RuleFor(x => x.Type)
             .IsInEnum()
-            .WithMessage("Area type is invalid.");
+            .WithLocalizedMessage(QuestionMessages.AreaTypeInvalid);
     }
 }

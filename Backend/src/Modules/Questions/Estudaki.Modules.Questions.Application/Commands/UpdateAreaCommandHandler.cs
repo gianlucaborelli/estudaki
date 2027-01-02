@@ -1,4 +1,5 @@
 using Estudaki.Commons.Core.CQRS;
+using Estudaki.Modules.Questions.Application.Errors;
 using Estudaki.Modules.Questions.Domain.Repositories;
 using FluentValidation;
 using FluentValidation.Results;
@@ -27,7 +28,7 @@ public class UpdateAreaCommandHandler : CommandHandler, ICommandHandler<UpdateAr
         var area = await _areaRepository.GetByIdAsync(command.Id);
         if (area == null)
         {
-            AddError("Area not found.");
+            AddError(QuestionErrors.AreaNotFound);
             return Result();
         }
 

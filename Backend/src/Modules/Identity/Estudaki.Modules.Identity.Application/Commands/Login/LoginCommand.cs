@@ -1,4 +1,6 @@
 using Estudaki.Commons.Core.CQRS;
+using Estudaki.Commons.Core.Errors;
+using Estudaki.Modules.Identity.Application.Errors;
 using FluentValidation;
 
 namespace Estudaki.Modules.Identity.Application.Commands.Login;
@@ -16,18 +18,23 @@ public record LoginCommandResult(
 );
 public class LoginCommandValidator : AbstractValidator<LoginCommand>
 {
+    internal const int MinimumPasswordLength = 6;
+
     public LoginCommandValidator()
     {
+        // An empty field gets only one message.
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
         RuleFor(x => x.Email)
             .NotEmpty()
-            .WithMessage("Email is required.")
+            .WithLocalizedMessage(AuthMessages.EmailRequired)
             .EmailAddress()
-            .WithMessage("Email is invalid.");
+            .WithLocalizedMessage(AuthMessages.EmailInvalid);
 
         RuleFor(x => x.Password)
             .NotEmpty()
-            .WithMessage("Password is required.")
-            .MinimumLength(6)
-            .WithMessage("Password must be at least 6 characters long.");
+            .WithLocalizedMessage(AuthMessages.PasswordRequired)
+            .MinimumLength(MinimumPasswordLength)
+            .WithLocalizedMessage(AuthMessages.PasswordTooShort, MinimumPasswordLength);
     }
 }

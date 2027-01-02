@@ -1,8 +1,8 @@
-import { API_URL } from '$env/static/private';
 import type { Question } from '$lib/questions/types/question';
 import type { QuestionFilters } from '$lib/questions/types/questionFilters';
 import type { CreateQuestionIssueRequest } from '$lib/questions/types/question-issue';
-import { ApiRequestError } from '$lib/api/api-request-error';
+import { readApiError } from '$lib/api/api-request-error';
+import { apiFetch } from '$lib/server/api';
 import type { PaginatedResponse } from '$lib/shared/types/PaginatedResponse';
 
 function buildQuestionsQuery(filters: QuestionFilters): string {
@@ -61,7 +61,7 @@ export async function getQuestions(
 ): Promise<PaginatedResponse<Question>> {
 	try {
 		const query = buildQuestionsQuery(filters);
-		const response = await fetch(`${API_URL}/api/questions?${query}`);
+		const response = await apiFetch(fetch, `/api/questions?${query}`);
 
 		if (!response.ok) {
 			throw new Error(`Failed to fetch questions: ${response.status}`);
@@ -78,7 +78,7 @@ export async function getFilterParameters(
 	fetch: typeof globalThis.fetch
 ): Promise<QuestionFilters> {
 	try {
-		const response = await fetch(`${API_URL}/api/questions/parameters`);
+		const response = await apiFetch(fetch, '/api/questions/parameters');
 
 		if (!response.ok) {
 			throw new Error(`Failed to fetch questions: ${response.status}`);
@@ -95,7 +95,7 @@ export async function getQuestionById(
 	fetch: typeof globalThis.fetch,
 	id: string
 ): Promise<Question | undefined> {
-	const response = await fetch(`${API_URL}/api/questions/${id}`);
+	const response = await apiFetch(fetch, `/api/questions/${id}`);
 
 	if (response.status === 404) {
 		return undefined;
@@ -114,16 +114,13 @@ export async function createQuestionIssue(
 	issue: CreateQuestionIssueRequest,
 	forwardedHeaders: Record<string, string> = {}
 ): Promise<void> {
-	const response = await fetch(`${API_URL}/api/questions/${questionId}/issues`, {
+	const response = await apiFetch(fetch, `/api/questions/${questionId}/issues`, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json', ...forwardedHeaders },
 		body: JSON.stringify(issue)
 	});
 
 	if (!response.ok) {
-		throw new ApiRequestError(
-			`Failed to report question issue: ${response.status}`,
-			response.status
-		);
+		throw await readApiError(response, 'Failed to report question issue');
 	}
 }

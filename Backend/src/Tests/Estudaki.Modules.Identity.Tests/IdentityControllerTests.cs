@@ -6,6 +6,7 @@ using Estudaki.Modules.Identity.Application.Commands.Login;
 using Estudaki.Modules.Identity.Application.Commands.Logout;
 using Estudaki.Modules.Identity.Domain.Interfaces;
 using Estudaki.Commons.Core.Models;
+using Estudaki.Infrastructure.Crosscutting.Errors;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
@@ -77,15 +78,12 @@ public class IdentityControllerTests
         };
     }
 
-    private static ProblemDetails AssertProblem(IActionResult result, int status, string code)
+    private static ApiErrorResult AssertProblem(IActionResult result, int status, string code)
     {
-        var objectResult = Assert.IsType<ObjectResult>(result);
-        Assert.Equal(status, objectResult.StatusCode);
-        var problem = Assert.IsAssignableFrom<ProblemDetails>(objectResult.Value);
-        Assert.Equal(status, problem.Status);
-        Assert.Equal(code, problem.Extensions["code"]);
-        Assert.True(problem.Extensions.ContainsKey("traceId"));
-        return problem;
+        var error = Assert.IsType<ApiErrorResult>(result);
+        Assert.Equal(status, error.StatusCode);
+        Assert.Equal(code, error.Definition.Code);
+        return error;
     }
 
     [Fact]
@@ -108,12 +106,24 @@ public class IdentityControllerTests
         AssertProblem(result, StatusCodes.Status423Locked, AuthErrorCodes.LockedOut);
     }
 
+    [Theory]
+    [InlineData(AuthErrorCodes.EmailNotConfirmed, 403, AuthErrorCodes.EmailNotConfirmed)]
+    [InlineData("unexpected", 401, AuthErrorCodes.InvalidCredentials)]
+    public async Task Login_answers_the_code_of_the_service_or_invalid_credentials(string answered, int status, string code)
+    {
+        _auth.LoginResponse = ServiceResponse<LoginResult>.Fail(answered);
+
+        AssertProblem(await _controller.Login(new LoginCommand("admin@example.com", "any-password")), status, code);
+    }
+
     [Fact]
     public async Task Login_with_invalid_input_returns_400_validation_problem()
     {
         var result = await _controller.Login(new LoginCommand("not-an-email", ""));
 
-        AssertProblem(result, StatusCodes.Status400BadRequest, "validation.failed");
+        var error = AssertProblem(result, StatusCodes.Status400BadRequest, "validation.failed");
+        Assert.Equal(["Informe um e-mail válido."], error.FieldErrors!["email"]);
+        Assert.Contains("Informe a senha.", error.FieldErrors["password"]);
     }
 
     [Fact]

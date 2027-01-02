@@ -83,7 +83,7 @@ export class QuestionUnifyDialog implements OnInit {
       },
       error: (error) => {
         this.isLoading.set(false);
-        this.error.set(this.errors.message(error));
+        this.error.set(this.errors.inlineMessage(error));
       },
     });
   }

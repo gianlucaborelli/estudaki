@@ -1,4 +1,5 @@
 ﻿using Estudaki.Commons.Core.CQRS;
+using Estudaki.Modules.Questions.Application.Errors;
 using Estudaki.Modules.Questions.Domain.Entities;
 using Estudaki.Modules.Questions.Domain.Repositories;
 using Estudaki.Modules.Questions.Domain.ValueObjects;
@@ -29,14 +30,14 @@ public class CreateQuestionCommandHandler : CommandHandler, ICommandHandler<Crea
         var publicNotice = await _publicNoticeRepository.GetById(command.Question.PublicNoticeId);
         if (publicNotice == null)
         {
-            AddError("Public notice not found.", QuestionErrorCodes.PublicNoticeNotFound);
+            AddError(QuestionErrors.PublicNoticeNotFound);
             return Result();
         }
 
         var exam = publicNotice.Exams.FirstOrDefault(e => e.Id == command.Question.ExamId);
         if (exam == null)
         {
-            AddError("Exam not found for the question.", QuestionErrorCodes.ExamNotFound);
+            AddError(QuestionErrors.ExamNotFound);
             return Result();
         }
 

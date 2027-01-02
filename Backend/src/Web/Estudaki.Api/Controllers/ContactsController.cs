@@ -4,9 +4,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Estudaki.Api.Security;
+using Estudaki.Infrastructure.Crosscutting.Errors;
 
 namespace Estudaki.Api.Controllers;
 
+[ApiController]
 [Route("api/[controller]")]
 public class ContactsController : ControllerBase
 {
@@ -24,6 +26,6 @@ public class ContactsController : ControllerBase
     {
         var result = await _commandDispatcher.DispatchAsync<CreateContactMessageCommand, CommandResult>(command);
 
-        return result.ValidationResult.IsValid ? Ok() : BadRequest(result.ValidationResult);
+        return result.Success ? Ok() : this.Failure(result);
     }
 }

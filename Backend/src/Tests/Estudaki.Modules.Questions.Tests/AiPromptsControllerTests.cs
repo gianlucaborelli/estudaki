@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Security.Claims;
 using System.Text.Json;
 using Estudaki.Api.Controllers.Backoffice;
+using Estudaki.Infrastructure.Crosscutting.Errors;
 using Estudaki.Modules.Ai.Application.Prompts;
 using FluentValidation;
 using FluentValidation.Results;
@@ -36,9 +37,8 @@ public class AiPromptsControllerTests
 
     private static void AssertProblem(IActionResult result, int status, string code)
     {
-        Assert.Equal(status, Assert.IsType<ObjectResult>(result).StatusCode);
+        Assert.Equal(status, Assert.IsType<ApiErrorResult>(result).StatusCode);
         Assert.Equal(code, Code(result));
-        Assert.True(((ProblemDetails)((ObjectResult)result).Value!).Extensions.ContainsKey("traceId"));
     }
 
     [Fact]
@@ -95,14 +95,12 @@ public class AiPromptsControllerTests
     }
 
     [Fact]
-    public async Task Validation_errors_are_answered_by_field()
+    public async Task Validation_errors_are_left_to_the_exception_handler()
     {
         _dispatcher.Handle = _ => throw new ValidationException([new ValidationFailure("content", "Prompt content is required.")]);
 
-        var result = await _controller.Save(Name, new SaveAiPromptRequest(null, null, null), default);
-
-        AssertProblem(result, 400, "validation.failed");
-        Assert.True(Json(result).GetProperty("errors").TryGetProperty("content", out _));
+        await Assert.ThrowsAsync<ValidationException>(
+            () => _controller.Save(Name, new SaveAiPromptRequest(null, null, null), default));
     }
 
     [Theory]
@@ -153,8 +151,7 @@ public class AiPromptsControllerTests
         Assert.Equal(new RevertAIPromptCommand(Name, Hash, 4, "ana@example.com"), Assert.Single(_dispatcher.Dispatched));
 
         _dispatcher.Handle = _ => throw new ValidationException([new ValidationFailure("hash", "Invalid hash.")]);
-        var result = await _controller.Revert(Name, new RevertAiPromptRequest(null, null), default);
-        AssertProblem(result, 400, "validation.failed");
-        Assert.True(Json(result).GetProperty("errors").TryGetProperty("hash", out _));
+        await Assert.ThrowsAsync<ValidationException>(
+            () => _controller.Revert(Name, new RevertAiPromptRequest(null, null), default));
     }
 }

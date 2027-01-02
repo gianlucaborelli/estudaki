@@ -9,12 +9,15 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Estudaki.Api.Security;
+using Estudaki.Infrastructure.Crosscutting.Errors;
+using Estudaki.Modules.Questions.Application.Errors;
 
 namespace Estudaki.Api.Controllers;
 
+[ApiController]
 [Route("api/[controller]")]
 [AllowAnonymous]
-public class QuestionsController (ICommandDispatcher commandDispatcher, IQueryDispatcher queryDispatcher) : Controller
+public class QuestionsController (ICommandDispatcher commandDispatcher, IQueryDispatcher queryDispatcher) : ControllerBase
 {
     public ICommandDispatcher CommandDispatcher = commandDispatcher;
     public IQueryDispatcher QueryDispatcher = queryDispatcher;
@@ -23,7 +26,7 @@ public class QuestionsController (ICommandDispatcher commandDispatcher, IQueryDi
     public async Task<IActionResult> GetQuestions([FromQuery] FilterParameters query)
     {
         if (query.Page < 1)
-            return BadRequest("Page must be greater than or equal to 1.");
+            return this.ValidationError("page", QuestionMessages.PageInvalid);
 
         var queryRequest = new SearchQuestionsPaginatedQuery(query);
         var result = await QueryDispatcher.DispatchAsync<SearchQuestionsPaginatedQuery, PagedResult<QuestionDto>>(queryRequest);
@@ -44,7 +47,7 @@ public class QuestionsController (ICommandDispatcher commandDispatcher, IQueryDi
         var queryRequest = new GetQuestionByIdQuery(id);
         var result = await QueryDispatcher.DispatchAsync<GetQuestionByIdQuery, QuestionDto?>(queryRequest);
 
-        return result is null ? NotFound() : Ok(result);
+        return result is null ? this.Error(QuestionErrors.QuestionNotFound) : Ok(result);
     }
 
     [HttpPost("{id}/issues")]
@@ -53,6 +56,6 @@ public class QuestionsController (ICommandDispatcher commandDispatcher, IQueryDi
     {
         command.QuestionId = id;
         var result = await CommandDispatcher.DispatchAsync<CreateQuestionIssueCommand, CommandResult>(command);
-        return result.Success ? Ok(result.Data) : BadRequest(result.ValidationResult.Errors);
+        return result.Success ? Ok(result.Data) : this.Failure(result);
     }
 }

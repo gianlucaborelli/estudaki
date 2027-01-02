@@ -24,7 +24,7 @@ public class SaveAIPromptCommandHandlerTests
         var error = await Assert.ThrowsAsync<ValidationException>(() => Save(content));
 
         Assert.Equal(field, Assert.Single(error.Errors).PropertyName);
-        Assert.Equal("Prompt content is required.", error.Errors.Single().ErrorMessage);
+        Assert.Equal("O texto do prompt não pode ficar vazio.", error.Errors.Single().ErrorMessage);
         Assert.Empty(_prompts.Items);
     }
 

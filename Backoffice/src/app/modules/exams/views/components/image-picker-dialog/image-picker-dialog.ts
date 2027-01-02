@@ -1,8 +1,8 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { ApiErrorService } from '../../../../../core/services/api-error.service';
 import { MATERIAL_MODULES } from '../../../../../shared/imports/material.imports';
 
 import { ImagePickerDialogData } from './image-picker-dialog-data';
@@ -25,6 +25,8 @@ export class ImagePickerDialog implements OnInit {
   private readonly data = inject<ImagePickerDialogData>(MAT_DIALOG_DATA);
 
   private readonly examService = inject(ExamService);
+
+  private readonly errors = inject(ApiErrorService);
 
   @ViewChild('fileInput')
   private fileInput!: ElementRef<HTMLInputElement>;
@@ -114,12 +116,8 @@ export class ImagePickerDialog implements OnInit {
       },
       error: (error: unknown) => {
         this.isUploading.set(false);
-
-        this.errorMessage.set(
-          error instanceof HttpErrorResponse && error.status === 400
-            ? UNSUPPORTED_IMAGE_MESSAGE
-            : 'Não foi possível enviar a imagem. Tente novamente.',
-        );
+        this.errorMessage.set(this.errors.fieldErrors(error)['file'] ?? null);
+        this.errors.notify(error, ['file']);
       },
     });
   }
@@ -143,9 +141,9 @@ export class ImagePickerDialog implements OnInit {
           }
         }
       },
-      error: () => {
+      error: (error: unknown) => {
         this.isLoading.set(false);
-        this.errorMessage.set('Não foi possível carregar as imagens.');
+        this.errorMessage.set(this.errors.inlineMessage(error));
       },
     });
   }

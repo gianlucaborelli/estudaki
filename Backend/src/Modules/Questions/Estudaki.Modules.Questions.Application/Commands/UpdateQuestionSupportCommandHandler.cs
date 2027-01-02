@@ -1,4 +1,5 @@
 ﻿using Estudaki.Commons.Core.CQRS;
+using Estudaki.Modules.Questions.Application.Errors;
 using Estudaki.Modules.Questions.Application.Mappers;
 using Estudaki.Modules.Questions.Domain.Repositories;
 using FluentValidation;
@@ -26,7 +27,7 @@ public class UpdateQuestionSupportCommandHandler : CommandHandler, ICommandHandl
 
         if (questionSupport == null)
         {
-            AddError("Question support not found.");
+            AddError(QuestionErrors.QuestionSupportNotFound);
             return Result();
         }
 

@@ -1,8 +1,8 @@
-import { API_URL } from '$env/static/private';
+import { apiFetch } from '$lib/server/api';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ fetch }) => {
-	const response = await fetch(`${API_URL}/sitemap.xml`);
+	const response = await apiFetch(fetch, '/sitemap.xml');
 
 	if (!response.ok) {
 		return new Response('Sitemap indisponível', { status: response.status });
